@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.ShareSheet"
+             x:DataType="vm:ShareSheetViewModel"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <Style Selector="Button.tile">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="82" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Button.tile TextBlock.label">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <!-- 流式字号：标签最多两行居中换行，不用单行省略把名字截掉 -->
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="MaxLines" Value="2" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="0,9,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Border.ring">
+            <Setter Property="Width" Value="64" />
+            <Setter Property="Height" Value="64" />
+            <Setter Property="CornerRadius" Value="32" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Divider}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.ring PathIcon">
+            <Setter Property="Width" Value="25" />
+            <Setter Property="Height" Value="25" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="0,26,0,14">
+        <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,26" />
+
+        <!-- 平台 App（IShareService.GetTargets） -->
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Targets}" Margin="14,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ShareTargetViewModel">
+                        <Button Classes="tile" Command="{Binding ShareCommand}">
+                            <StackPanel>
+                                <Panel Width="64" Height="64">
+                                    <Border Classes="ring" IsVisible="{Binding Framed}" />
+                                    <Image c:RemoteImage.Url="{Binding IconUrl}" Width="49" Height="49" IsVisible="{Binding Framed}" />
+                                    <Image c:RemoteImage.Url="{Binding IconUrl}" Width="64" Height="64" IsVisible="{Binding !Framed}" />
+                                </Panel>
+                                <TextBlock Classes="label" Text="{Binding Name}" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="0,14,0,14" />
+
+        <!-- 复制链接 / 分享方式… / 保存 / 转载 -->
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal" Margin="14,0">
+                <Button Classes="tile" Command="{Binding CopyLinkCommand}">
+                    <StackPanel>
+                        <Border Classes="ring"><PathIcon Data="{StaticResource Ph.Link}" /></Border>
+                        <TextBlock Classes="label" Text="{loc:Tr common.copyLink}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="tile" Command="{Binding MoreCommand}">
+                    <StackPanel>
+                        <Border Classes="ring"><PathIcon Data="{StaticResource Ph.ShareNetwork}" /></Border>
+                        <TextBlock Classes="label" Text="{loc:Tr share.shareVia}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="tile" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}">
+                    <StackPanel>
+                        <Border Classes="ring"><PathIcon Data="{StaticResource Ph.BookmarkSimple}" /></Border>
+                        <TextBlock Classes="label" Text="{Binding SaveText}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="tile" Command="{Binding CrosspostCommand}" IsVisible="{Binding CanCrosspost}">
+                    <StackPanel>
+                        <Border Classes="ring"><PathIcon Data="{StaticResource Ph.ArrowsClockwise}" /></Border>
+                        <TextBlock Classes="label" Text="{loc:Tr post.menu.crosspost}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="tile" Command="{Binding CrosspostToProfileCommand}" IsVisible="{Binding CanCrosspost}">
+                    <StackPanel>
+                        <Border Classes="ring"><PathIcon Data="{StaticResource Ph.UserCircle}" Width="30" Height="30" /></Border>
+                        <TextBlock Classes="label" Text="{loc:Tr share.crosspostProfile}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </StackPanel>
+</UserControl>

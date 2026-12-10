@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Auth"
+             x:Class="Duxiva.Views.Auth.RegisterView"
+             x:DataType="vm:RegisterViewModel"
+             Background="#0C1214" Foreground="White">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Auth/AuthFieldStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <!-- 顶栏：返回 + 步骤进度 -->
+        <DockPanel DockPanel.Dock="Top" Margin="6,6,18,0">
+            <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}"
+                    Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock DockPanel.Dock="Right" Text="{Binding StepText}" FontSize="13" Foreground="#8BA2AD"
+                       VerticalAlignment="Center" Margin="12,0,0,0" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="4" MinHeight="4" CornerRadius="2"
+                         Background="#1A2226" Foreground="{DynamicResource Dx.Brush.Brand}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        </DockPanel>
+
+        <!-- 底部：主按钮 + 已有账户 -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,12" Spacing="4">
+            <Button Theme="{StaticResource Dx.OutlinePillButton}" Classes="solid"
+                    Height="48" HorizontalContentAlignment="Center" Command="{Binding NextCommand}">
+                <TextBlock Text="{Binding PrimaryText}" />
+            </Button>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock Text="已经有账户？" FontSize="15" Foreground="#8BA2AD" VerticalAlignment="Center" />
+                <Button Classes="link" Content="登录" Command="{Binding GoSignInCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Margin="18,16,18,0" Spacing="12">
+            <TextBlock Text="{Binding Title}" FontSize="27" FontWeight="Bold" />
+            <TextBlock Text="{Binding Subtitle}" FontSize="15" Foreground="#B8C5C9" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <!-- 第 1 步：用户名（实时校验 + 可用性） -->
+            <StackPanel Spacing="8" IsVisible="{Binding IsNameStep}">
+                <Panel>
+                    <TextBox Classes="field" Classes.ok="{Binding NameOk}" Classes.bad="{Binding NameBad}"
+                             PlaceholderText="用户名" Text="{Binding Username}" MaxLength="20" Padding="18,0,50,0" />
+                    <PathIcon Data="{StaticResource Ph.Check}" Width="20" Height="20" HorizontalAlignment="Right" Margin="0,0,18,0"
+                              Foreground="{DynamicResource Dx.Brush.Brand}" IsVisible="{Binding NameOk}" IsHitTestVisible="False" />
+                    <PathIcon Data="{StaticResource Ph.XCircle}" Width="20" Height="20" HorizontalAlignment="Right" Margin="0,0,18,0"
+                              Foreground="#FF6666" IsVisible="{Binding NameBad}" IsHitTestVisible="False" />
+                </Panel>
+                <TextBlock Classes="hint" Text="{Binding NameHint}"
+                           Classes.ok="{Binding NameOk}" Classes.bad="{Binding NameBad}">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{DynamicResource Dx.Brush.Brand}" /></Style>
+                        <Style Selector="TextBlock.bad"><Setter Property="Foreground" Value="#FF6666" /></Style>
+                    </TextBlock.Styles>
+                </TextBlock>
+                <TextBlock Classes="hint" Text="{Binding Username, StringFormat='你的主页：m/{0}'}"
+                           IsVisible="{Binding NameOk}" Foreground="#B8C5C9" />
+            </StackPanel>
+
+            <!-- 第 2 步：密码 -->
+            <StackPanel Spacing="8" IsVisible="{Binding IsPasswordStep}">
+                <Panel>
+                    <TextBox Classes="field" Classes.bad="{Binding PasswordBad}" PlaceholderText="密码" PasswordChar="●"
+                             RevealPassword="{Binding ShowPassword}" Text="{Binding Password}" Padding="18,0,54,0" />
+                    <Button Margin="-2,-2,4,-2" Height="48" Width="48" Classes="eye dx-bare hitpad" Command="{Binding ToggleShowPasswordCommand}">
+                        <Panel>
+                            <PathIcon Data="{StaticResource Ph.Eye}" Width="22" Height="22" IsVisible="{Binding !ShowPassword}" />
+                            <PathIcon Data="{StaticResource Ph.EyeSlash}" Width="22" Height="22" IsVisible="{Binding ShowPassword}" />
+                        </Panel>
+                    </Button>
+                </Panel>
+                <TextBlock Classes="hint" Text="{Binding PasswordHint}" />
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="18,2,0,0" IsVisible="{Binding HasStrength}">
+                    <Border Width="36" Height="4" CornerRadius="2" Background="{Binding StrengthBrush}" />
+                    <Border Width="36" Height="4" CornerRadius="2" Background="{Binding StrengthBrush}" Opacity="{Binding Bar2Opacity}" />
+                    <Border Width="36" Height="4" CornerRadius="2" Background="{Binding StrengthBrush}" Opacity="{Binding Bar3Opacity}" />
+                    <TextBlock Text="{Binding StrengthText}" FontSize="12" Foreground="#8BA2AD" Margin="6,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 第 3 步：邮箱 + 用户协议 -->
+            <StackPanel Spacing="8" IsVisible="{Binding IsEmailStep}">
+                <TextBox Classes="field" Classes.bad="{Binding EmailBad}" PlaceholderText="电子邮件" Text="{Binding Email}" />
+                <TextBlock Classes="hint" Text="{Binding EmailHint}" Foreground="#FF6666" IsVisible="{Binding EmailHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <DockPanel Margin="2,12,0,0">
+                    <Button Classes="dx-bare hitpad" DockPanel.Dock="Left" Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Top"
+                            Margin="0,-6,10,-6" Command="{Binding ToggleAgreeCommand}">
+                        <Panel Width="25" Height="25">
+                            <PathIcon Data="{StaticResource Ph.Square}" Width="25" Height="25" Foreground="#DCE4E6" IsVisible="{Binding !AgreeTerms}" />
+                            <PathIcon Data="{StaticResource Ph.CheckSquareFill}" Width="25" Height="25" Foreground="{DynamicResource Dx.Brush.Brand}" IsVisible="{Binding AgreeTerms}" />
+                        </Panel>
+                    </Button>
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="我已阅读并同意" FontSize="15" Foreground="#B8C5C9" VerticalAlignment="Center" />
+                        <Button Classes="link" Padding="2,0" Content="用户协议" Command="{Binding OpenTermsCommand}" />
+                        <TextBlock Text="和" FontSize="15" Foreground="#B8C5C9" VerticalAlignment="Center" />
+                        <Button Classes="link" Padding="2,0" Content="隐私政策" Command="{Binding OpenPrivacyCommand}" />
+                    </WrapPanel>
+                </DockPanel>
+            </StackPanel>
+
+            <Border Background="#2A1416" CornerRadius="14" Padding="14,10" IsVisible="{Binding HasError}">
+                <DockPanel>
+                    <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Warning}" Width="18" Height="18" Foreground="#FF6666" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Error}" Foreground="#FF8A8A" TextWrapping="Wrap" FontSize="14" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </DockPanel>
+</UserControl>

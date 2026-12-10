@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Controls.RunnerMascot"
+             Classes="anim"
+             Width="62" Height="62" IsHitTestVisible="False">
+    <!--
+      整页加载动画：橙色对话气泡里一个奔跑的白色小机器人（手脚交替摆动 + 身体上下起伏）。
+      全部矢量自绘、只用 Avalonia 关键帧动画，不依赖 Lottie。
+      形象只是仿照风格的占位，正式发布请换成你自己的品牌形象。
+    -->
+    <UserControl.Styles>
+        <!-- 只驱动一个 0→1 的步态进度，手脚角度 / 身体起伏在 code-behind 里按正弦算（一个周期 = 左右各一步） -->
+        <Style Selector="c|RunnerMascot.anim">
+            <Style.Animations>
+                <Animation Duration="0:0:0.72" IterationCount="INFINITE">
+                    <KeyFrame Cue="0%"><Setter Property="Progress" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Progress" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.limb">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="RenderTransformOrigin" Value="50%,8%" />
+        </Style>
+        <Style Selector="Border.limb.back">
+            <Setter Property="Background" Value="#E3E8EA" />
+        </Style>
+    </UserControl.Styles>
+
+    <Viewbox>
+        <Canvas Width="64" Height="64">
+            <!-- 气泡：圆 + 左下角尾巴 -->
+            <Path Fill="#22D36B"
+                  Data="M33,2 A30,30 0 1 1 33,62 L5,62 Q2,62 4,59.5 L9.5,53 A30,30 0 0 1 33,2 Z" />
+
+            <Canvas Name="Runner" Width="64" Height="64" ClipToBounds="False" RenderTransformOrigin="50%,60%">
+                <Canvas.RenderTransform>
+                    <TransformGroup>
+                        <RotateTransform Angle="10" />
+                        <TranslateTransform />
+                    </TransformGroup>
+                </Canvas.RenderTransform>
+                <!-- 后侧手脚（颜色略暗，在身体后面） -->
+                <Border Name="BackLeg" Classes="limb back" Canvas.Left="29.8" Canvas.Top="39.5" Width="4.4" Height="13.5" CornerRadius="2.1">
+                    <Border.RenderTransform><RotateTransform /></Border.RenderTransform>
+                </Border>
+                <Border Name="BackArm" Classes="limb back" Canvas.Left="36.4" Canvas.Top="31.5" Width="3.4" Height="10" CornerRadius="1.7">
+                    <Border.RenderTransform><RotateTransform /></Border.RenderTransform>
+                </Border>
+
+                <!-- 身体 -->
+                <Ellipse Canvas.Left="27.8" Canvas.Top="28.5" Width="11.6" Height="14" Fill="White" />
+
+                <!-- 前侧手脚 -->
+                <Border Name="FrontLeg" Classes="limb" Canvas.Left="32.6" Canvas.Top="39.5" Width="4.4" Height="13.5" CornerRadius="2.1">
+                    <Border.RenderTransform><RotateTransform /></Border.RenderTransform>
+                </Border>
+                <Border Name="FrontArm" Classes="limb" Canvas.Left="27.2" Canvas.Top="31.5" Width="3.4" Height="10" CornerRadius="1.7">
+                    <Border.RenderTransform><RotateTransform /></Border.RenderTransform>
+                </Border>
+
+                <!-- 头：天线、耳朵、脸、眼睛、嘴 -->
+                <Path Data="M33.5,13.5 L32.5,8.5 L36.5,7.5" Stroke="White" StrokeThickness="1.4" StrokeLineCap="Round" />
+                <Ellipse Canvas.Left="35" Canvas.Top="5.3" Width="4.4" Height="4.4" Fill="White" />
+                <Ellipse Canvas.Left="20.5" Canvas.Top="15.5" Width="6" Height="6" Fill="White" />
+                <Ellipse Canvas.Left="41" Canvas.Top="15.5" Width="6" Height="6" Fill="White" />
+                <Ellipse Canvas.Left="22.5" Canvas.Top="12.5" Width="23" Height="17" Fill="White" />
+                <Ellipse Canvas.Left="27.5" Canvas.Top="18" Width="4.2" Height="4.4" Fill="#22D36B" />
+                <Ellipse Canvas.Left="36.5" Canvas.Top="18" Width="4.2" Height="4.4" Fill="#22D36B" />
+                <Ellipse Canvas.Left="28.6" Canvas.Top="18.6" Width="1.4" Height="1.4" Fill="White" />
+                <Ellipse Canvas.Left="37.6" Canvas.Top="18.6" Width="1.4" Height="1.4" Fill="White" />
+                <Path Data="M31,25 Q34.2,27.2 37.4,25" Stroke="#8A9AA0" StrokeThickness="0.9" StrokeLineCap="Round" />
+            </Canvas>
+        </Canvas>
+    </Viewbox>
+</UserControl>

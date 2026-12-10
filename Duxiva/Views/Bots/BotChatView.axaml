@@ -1,0 +1,169 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotChatView"
+             x:DataType="vm:BotChatViewModel"
+             x:Name="Root">
+    <!-- 与 bot 私聊：顶栏（头像、名字、心情状态）+ Discord 式左对齐消息列表 + 输入框 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Styles/Bots.axaml" />
+        <Style Selector="SelectableTextBlock.msg">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="LineHeight" Value="21" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="SelectableTextBlock.msg.pending">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="SelectableTextBlock.msg.failed">
+            <Setter Property="Foreground" Value="#FF6B7D" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- 顶栏 -->
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="0,0,0,1">
+            <DockPanel Height="60" Margin="6,0,12,0">
+                <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}"
+                        Command="{Binding BackCommand}" VerticalAlignment="Center" />
+                <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Command="{Binding OpenProfileCommand}"
+                        ToolTip.Tip="查看 bot 主页">
+                <DockPanel>
+                <Panel DockPanel.Dock="Left" Width="38" Height="38" Margin="6,0,10,0" VerticalAlignment="Center">
+                    <Border CornerRadius="19" Background="#2A4A9EFF">
+                        <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold" Foreground="#4A9EFF"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Border CornerRadius="19" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                        <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                    </Border>
+                </Panel>
+                <StackPanel VerticalAlignment="Center" Spacing="1">
+                    <DockPanel HorizontalAlignment="Left">
+                        <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,1" Margin="6,0,0,0" Background="#2622D36B" VerticalAlignment="Center"
+                                IsVisible="{Binding HasTitle}">
+                            <TextBlock Text="{Binding CustomTitle}" FontSize="11" FontWeight="Bold" MaxWidth="72" TextTrimming="CharacterEllipsis"
+                                       Foreground="{StaticResource Dx.Brush.Brand}" />
+                        </Border>
+                        <c:AiBadge DockPanel.Dock="Right" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding StatusLine}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </StackPanel>
+                </DockPanel>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <!-- 输入栏 -->
+        <StackPanel DockPanel.Dock="Bottom" Classes="dx-content">
+            <Border Margin="12,6,12,0" Padding="10,8" CornerRadius="10" Background="#26EB001F" IsVisible="{Binding IsSuspended}">
+                <TextBlock Text="bot 已暂停，恢复运行后才能收到消息" FontSize="13" Foreground="#FF6B7D" TextWrapping="Wrap" />
+            </Border>
+            <Grid ColumnDefinitions="*,Auto" Margin="10,8,10,10">
+                <Border CornerRadius="22" Padding="16,4" MinHeight="44" Background="{DynamicResource Dx.Brush.InputFill}">
+                    <Panel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name, StringFormat='发消息给 {0}'}" FontSize="15" IsHitTestVisible="False" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextDisabled}"
+                                   IsVisible="{Binding Draft, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        <TextBox Name="Input" Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding Draft}" MaxLength="2000"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" IsEnabled="{Binding !IsSuspended}" />
+                    </Panel>
+                </Border>
+                <Panel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Bottom">
+                    <Button Margin="-2" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Background="{StaticResource Dx.Brush.Brand}"
+                            Foreground="{StaticResource Dx.Brush.OnBrand}" Content="{StaticResource Ph.PaperPlaneRight}"
+                            Command="{Binding SendCommand}" IsVisible="{Binding CanSendNow}" ToolTip.Tip="发送" />
+                    <Button Margin="-2" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Background="{DynamicResource Dx.Brush.Fill}"
+                            Foreground="{DynamicResource Dx.Brush.TextDisabled}" Content="{StaticResource Ph.PaperPlaneRight}"
+                            IsEnabled="False" IsVisible="{Binding !CanSendNow}" />
+                </Panel>
+            </Grid>
+        </StackPanel>
+
+        <!-- 消息：Discord 式，全部左对齐；组首条 = 头像 36dp + 名字（bot 带 AI + 头衔）+ 时间，同一人 5 分钟内的后续消息叠放 -->
+        <Panel>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <StackPanel IsVisible="{Binding Load.HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
+                <TextBlock Text="{Binding Load.Error}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" />
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                        Command="{Binding RetryLoadCommand}" />
+            </StackPanel>
+            <ScrollViewer Name="Scroller">
+                <StackPanel Classes="dx-content" Margin="0,4,0,12">
+                    <Button Classes="dx-bare hitpad" HorizontalAlignment="Center" Command="{Binding LoadOlderCommand}" IsVisible="{Binding HasMore}">
+                        <TextBlock Text="加载更早的消息" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Link}" Margin="8,6" />
+                    </Button>
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="24,60,24,0" Spacing="8" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.Robot}" Width="44" Height="44" Foreground="{DynamicResource Dx.Brush.TextDisabled}" />
+                        <TextBlock Text="{Binding Name, StringFormat='和 {0} 打个招呼吧'}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
+                        <TextBlock Text="消息会转交给这个 bot 的程序，它的回复会出现在这里。" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                                   MaxWidth="260" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                    <ItemsControl Name="MessageList" ItemsSource="{Binding Messages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BotMessageRow">
+                                <StackPanel>
+                                    <!-- 日期分隔线 -->
+                                    <Grid ColumnDefinitions="*,Auto,*" Margin="16,16,16,2" IsVisible="{Binding HasDay}">
+                                        <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DayLabel}" FontSize="12" FontWeight="Bold" Margin="10,0"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                        <Border Grid.Column="2" Height="1" Background="{DynamicResource Dx.Brush.Divider}" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Border Classes="bx-msg" Classes.head="{Binding IsGroupStart}" Classes.peek="{Binding IsPeek}">
+                                        <Grid ColumnDefinitions="52,*">
+                                            <!-- 组首条：头像 -->
+                                            <Panel Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                   IsVisible="{Binding IsGroupStart}">
+                                                <Border CornerRadius="18" Background="#2A4A9EFF">
+                                                    <TextBlock Text="{Binding Author.Initial}" FontSize="15" FontWeight="Bold" Foreground="#4A9EFF"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border CornerRadius="18" ClipToBounds="True" IsVisible="{Binding Author.HasAvatar}">
+                                                    <Image c:RemoteImage.Url="{Binding Author.AvatarUrl}" Stretch="UniformToFill" />
+                                                </Border>
+                                            </Panel>
+                                            <!-- 叠放行：悬停 / 长按显示时间 -->
+                                            <TextBlock Classes="bx-hover-time" Text="{Binding TimeText}" IsVisible="{Binding IsStacked}"
+                                                       HorizontalAlignment="Left" Width="40" TextAlignment="Center" />
+                                            <StackPanel Grid.Column="1">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsGroupStart}">
+                                                    <TextBlock Text="{Binding Author.Name}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                                               MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                                    <c:AiBadge VerticalAlignment="Center" IsVisible="{Binding Author.IsBot}" />
+                                                    <Border Classes="bx-title" IsVisible="{Binding Author.HasTitle}">
+                                                        <TextBlock Text="{Binding Author.Title}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding TimeText}" FontSize="12" VerticalAlignment="Center" Margin="2,1,0,0"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" ToolTip.Tip="{Binding FullTime}" />
+                                                </StackPanel>
+                                                <SelectableTextBlock Classes="msg" Classes.pending="{Binding IsPending}" Classes.failed="{Binding IsFailed}"
+                                                                     Text="{Binding Text}" ToolTip.Tip="{Binding FullTime}" />
+                                                <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" IsVisible="{Binding IsFailed}" Margin="0,-4,0,-4"
+                                                        Command="{Binding #Root.((vm:BotChatViewModel)DataContext).RetryCommand}" CommandParameter="{Binding}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <PathIcon Data="{StaticResource Ph.Warning}" Width="14" Height="14" Foreground="#FF6B7D" />
+                                                        <TextBlock Text="发送失败，点按重试" FontSize="12" Foreground="#FF6B7D" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- 正在输入：和消息正文对齐 -->
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="68,8,16,0" IsVisible="{Binding IsBotTyping}">
+                        <c:AiBadge VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TypingText}" FontSize="13" FontStyle="Italic" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

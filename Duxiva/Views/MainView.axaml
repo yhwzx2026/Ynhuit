@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             x:Class="Duxiva.Views.MainView"
+             x:DataType="vm:MainViewModel"
+>
+    <!-- ThemeScope：当前页面实现 ILightPage 时切到浅色主题（编辑个人资料） -->
+    <ThemeVariantScope Name="ThemeScope">
+    <Panel Name="Root" Background="{DynamicResource Dx.Brush.Background}"
+           TextElement.Foreground="{DynamicResource Dx.Brush.TextPrimary}">
+        <!-- 页面宿主：当前页面由 NavigationService.Current 决定，ViewLocator 负责找到对应 View -->
+        <ContentControl Name="PageHost" Content="{Binding Nav.Current}" />
+        <!-- 底部弹窗层（覆盖在页面之上，含状态栏区域的遮罩） -->
+        <c:BottomSheetHost Name="SheetHost" Sheet="{Binding Sheets.Current, Mode=TwoWay}" />
+        <!-- 轻提示（AppServices.Toast / ReportError） -->
+        <!-- 轻提示：液态玻璃胶囊（出现 = Jelly.Appear 水滴弹入，消失 = 收缩 + 淡出；玻璃 Off → 不透明实色） -->
+        <g:OverlayGlass Name="ToastHost" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                        Margin="24,0,24,96" MaxWidth="560" CornerRadius="999" TintAlpha="206" Refraction="0.45" ShadowOpacity="0.6"
+                        Background="Transparent">
+            <DockPanel Margin="20,13">
+                <!-- 操作按钮（撤销等）：只有 Toast(text, actionText, action) 时显示 -->
+                <Button Name="ToastAction" DockPanel.Dock="Right" IsVisible="False" Classes="dx-bare hitpad" Padding="16,0,0,0"
+                        VerticalAlignment="Center" Click="OnToastAction">
+                    <TextBlock Name="ToastActionText" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Brand}" />
+                </Button>
+                <TextBlock Name="ToastText" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+            </DockPanel>
+        </g:OverlayGlass>
+    </Panel>
+    </ThemeVariantScope>
+</UserControl>

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Duxiva.Android/Duxiva.Android.csproj">
+    <Deploy />
+  </Project>
+  <Project Path="Duxiva.Desktop/Duxiva.Desktop.csproj" />
+  <Project Path="Duxiva/Duxiva.csproj" />
+</Solution>

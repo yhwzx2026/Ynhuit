@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Inbox"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Inbox.ForwardSheetView"
+             x:DataType="vm:ForwardSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Styles/FluidType.axaml" />
+    </UserControl.Styles>
+    <StackPanel Margin="0,18,0,10">
+        <DockPanel Margin="18,0,18,10">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="{Binding Title}"
+                       FontSize="20" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <TextBlock Margin="18,20,18,20" FontSize="15" TextWrapping="Wrap" TextAlignment="Center"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsEmpty}"
+                   Text="{Binding EmptyText}" />
+        <ItemsControl ItemsSource="{Binding Conversations}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:UserConversationRow">
+                    <Button Classes="fluid-sheet-row" MinHeight="64" Padding="18,0"
+                            Command="{Binding #Root.((vm:ForwardSheetViewModel)DataContext).ForwardCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <Panel DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <Border CornerRadius="20" Background="#2A4A9EFF">
+                                    <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold" Foreground="#4A9EFF"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Border CornerRadius="20" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                    <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                                </Border>
+                            </Panel>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Preview}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

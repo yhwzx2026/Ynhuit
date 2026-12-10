@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotSettingsSection"
+             x:DataType="vm:BotSettingsViewModel"
+             x:Name="Root">
+    <!-- bot 管理面板「行为与权限」：GET / PATCH me/bots/{ic}/settings；改动由面板底部的保存条提交 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Styles/Bots.axaml" />
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="vm:BotChoice">
+            <Border Classes="bx-choice">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Classes="bx-radio" Classes.on="{Binding IsSelected}">
+                        <Border />
+                    </Border>
+                    <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" />
+                        <TextBlock Classes="bx-hint" Text="{Binding Hint}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <StackPanel>
+        <TextBlock Classes="h" Text="行为与权限" />
+
+        <!-- 加载失败 -->
+        <Border Classes="card" IsVisible="{Binding Load.HasError}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试"
+                        Command="{Binding RetryCommand}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Load.Error}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <Border Classes="card" IsVisible="{Binding Load.IsInitialLoading}">
+            <TextBlock Classes="bx-hint" Text="正在读取设置…" FontSize="14" />
+        </Border>
+
+        <Border Classes="card" Padding="0,2,0,10" IsVisible="{Binding IsLoaded}">
+            <StackPanel>
+                <!-- 活动范围 + 主板块 -->
+                <TextBlock Classes="bx-sub" Text="活动范围" />
+                <ItemsControl ItemsSource="{Binding ScopeOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BotChoice">
+                            <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding #Root.((vm:BotSettingsViewModel)DataContext).PickScopeCommand}" CommandParameter="{Binding}">
+                                <ContentControl Content="{Binding}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel IsVisible="{Binding NeedsHome}" Margin="0,2,0,0">
+                    <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding PickHomeCommand}">
+                        <Border Classes="bx-choice">
+                            <DockPanel>
+                                <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.HouseFill}" Width="20" Height="20" Margin="0,0,12,0"
+                                          Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" Width="18" Height="18"
+                                          Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding HomeText}" FontSize="14" FontWeight="Bold" Margin="8,0,4,0"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="180"
+                                           Foreground="{StaticResource Dx.Brush.Brand}" />
+                                <TextBlock Text="主板块" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                    </Button>
+                    <TextBlock Classes="bx-hint" Classes.warn="{Binding HomeMissing}" Text="{Binding HomeHint}" Margin="46,0,14,4" />
+                </StackPanel>
+
+                <Border Classes="bx-sep" />
+                <TextBlock Classes="bx-sub" Text="谁能私聊" />
+                <ItemsControl ItemsSource="{Binding ChatOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BotChoice">
+                            <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding #Root.((vm:BotSettingsViewModel)DataContext).PickChatCommand}" CommandParameter="{Binding}">
+                                <ContentControl Content="{Binding}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Classes="bx-sep" />
+                <TextBlock Classes="bx-sub" Text="谁能把它拉进社区" />
+                <ItemsControl ItemsSource="{Binding InviteOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BotChoice">
+                            <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding #Root.((vm:BotSettingsViewModel)DataContext).PickInviteCommand}" CommandParameter="{Binding}">
+                                <ContentControl Content="{Binding}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Classes="bx-sep" />
+                <c:ListRow Icon="{StaticResource Ph.Rows}" Title="在 Bots 目录中展示"
+                           Subtitle="别人能在 Bots 目录里找到它；关闭后只能通过主页链接访问" ShowChevron="False" Command="{Binding ToggleListedCommand}">
+                    <c:ListRow.Trailing>
+                        <c:DxSwitch Classes="brand" IsChecked="{Binding Listed, Mode=OneWay}" IsHitTestVisible="False" />
+                    </c:ListRow.Trailing>
+                </c:ListRow>
+                <c:ListRow Icon="{StaticResource Ph.BellRinging}" Title="允许被 @ 触发"
+                           Subtitle="帖子或评论里 @ 它时，把内容转交给 bot；关闭后 @ 不会通知它" ShowChevron="False" Command="{Binding ToggleMentionsCommand}">
+                    <c:ListRow.Trailing>
+                        <c:DxSwitch Classes="brand" IsChecked="{Binding AllowMentions, Mode=OneWay}" IsHitTestVisible="False" />
+                    </c:ListRow.Trailing>
+                </c:ListRow>
+
+                <!-- 私聊频率 -->
+                <Border Classes="bx-sep" />
+                <StackPanel Margin="14,4,14,0" Spacing="6">
+                    <TextBlock Text="私聊频率" FontSize="15" FontWeight="Bold" />
+                    <TextBlock Text="{Binding DmRateText}" FontSize="14" Foreground="{StaticResource Dx.Brush.Brand}" FontWeight="Bold" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left" Classes="dx-bare hitpad" Command="{Binding DecRateCommand}" ToolTip.Tip="减少">
+                            <Border Classes="bx-step"><TextBlock Text="−" /></Border>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Classes="dx-bare hitpad" Command="{Binding IncRateCommand}" ToolTip.Tip="增加">
+                            <Border Classes="bx-step"><TextBlock Text="+" /></Border>
+                        </Button>
+                        <Slider Margin="10,0" Minimum="{Binding MinDmRate}" Maximum="{Binding MaxDmRate}" Value="{Binding DmRate}"
+                                SmallChange="1" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"
+                                Foreground="{StaticResource Dx.Brush.Brand}">
+                            <!-- Fluent 滑块默认用系统强调色（蓝）：拇指和已选轨道统一换成品牌绿 -->
+                            <Slider.Resources>
+                                <SolidColorBrush x:Key="SliderThumbBackground" Color="#22D36B" />
+                                <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#22D36B" />
+                                <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#1DB85D" />
+                                <SolidColorBrush x:Key="SliderTrackValueFill" Color="#22D36B" />
+                                <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#22D36B" />
+                                <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#1DB85D" />
+                            </Slider.Resources>
+                        </Slider>
+                    </DockPanel>
+                    <TextBlock Classes="bx-hint" Text="{Binding DmRateHint}" />
+                </StackPanel>
+
+                <!-- 免打扰 -->
+                <Border Classes="bx-sep" />
+                <c:ListRow Icon="{StaticResource Ph.Moon}" Title="免打扰时段" Subtitle="{Binding QuietSummary}" ShowChevron="False"
+                           Command="{Binding ToggleQuietCommand}">
+                    <c:ListRow.Trailing>
+                        <c:DxSwitch Classes="brand" IsChecked="{Binding QuietEnabled, Mode=OneWay}" IsHitTestVisible="False" />
+                    </c:ListRow.Trailing>
+                </c:ListRow>
+                <StackPanel IsVisible="{Binding QuietEnabled}" Margin="14,2,14,0" Spacing="8">
+                    <DockPanel>
+                        <TextBlock Text="开始" FontSize="14" Width="44" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="dx-bare hitpad" Command="{Binding StartEarlierCommand}" ToolTip.Tip="提前 30 分钟">
+                                <Border Classes="bx-step"><PathIcon Data="{StaticResource Ph.CaretLeft}" Width="18" Height="18" /></Border>
+                            </Button>
+                            <Border Classes="bx-time"><TextBlock Text="{Binding QuietStart}" /></Border>
+                            <Button Classes="dx-bare hitpad" Command="{Binding StartLaterCommand}" ToolTip.Tip="推迟 30 分钟">
+                                <Border Classes="bx-step"><PathIcon Data="{StaticResource Ph.CaretRight}" Width="18" Height="18" /></Border>
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel>
+                        <TextBlock Text="结束" FontSize="14" Width="44" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="dx-bare hitpad" Command="{Binding EndEarlierCommand}" ToolTip.Tip="提前 30 分钟">
+                                <Border Classes="bx-step"><PathIcon Data="{StaticResource Ph.CaretLeft}" Width="18" Height="18" /></Border>
+                            </Button>
+                            <Border Classes="bx-time"><TextBlock Text="{Binding QuietEnd}" /></Border>
+                            <Button Classes="dx-bare hitpad" Command="{Binding EndLaterCommand}" ToolTip.Tip="推迟 30 分钟">
+                                <Border Classes="bx-step"><PathIcon Data="{StaticResource Ph.CaretRight}" Width="18" Height="18" /></Border>
+                            </Button>
+                            <TextBlock Text="次日" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding QuietOvernight}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Classes="bx-hint">
+                        <Run Text="时区：" /><Run Text="{Binding TzLabel}" /><Run Text="（" /><Run Text="{Binding QuietTz}" /><Run Text="）" />
+                    </TextBlock>
+                    <TextBlock Classes="bx-hint" Text="{Binding QuietHint}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

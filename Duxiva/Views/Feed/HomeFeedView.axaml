@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Feed"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             x:Class="Duxiva.Views.Feed.HomeFeedView"
+             x:DataType="vm:HomeFeedViewModel">
+    <Panel>
+        <!-- 下拉刷新 + 滚到底自动加载下一页。内容铺满整页，从透明顶栏下面滚过；TopBarInset.PadTop 让第一张卡片从顶栏下方开始 -->
+        <c:PullRefresh RefreshCommand="{Binding RefreshCommand}" LoadMoreCommand="{Binding LoadMoreCommand}">
+            <ScrollViewer Name="FeedScroller" c:DockInset.PadBottom="True" c:TopBarInset.PadTop="True">
+                <StackPanel>
+                    <!-- 下拉刷新中：列表顶部露 2 行骨架屏（已有内容时），不用小人动画 -->
+                    <c:PostSkeleton Rows="2" IsVisible="{Binding IsRefreshing}" />
+                    <ItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
+                    <!-- 加载完成但什么都没有：空状态页（带重试），放在滚动内容里、不盖顶栏 -->
+                    <c:EmptyState IsVisible="{Binding IsEmpty}" Icon="{StaticResource Ph.Tray}"
+                                  Title="{loc:Tr empty.feedTitle}" Subtitle="{loc:Tr empty.feedSubtitle}"
+                                  RetryCommand="{Binding RefreshCommand}" />
+                    <!-- 首次加载就失败：错误 + 重试 -->
+                    <StackPanel IsVisible="{Binding ShowError}" HorizontalAlignment="Center" Spacing="12" Margin="32,64,32,0">
+                        <TextBlock Text="{Binding Load.Error}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="{loc:Tr common.retry}" HorizontalAlignment="Center" Command="{Binding RefreshCommand}" />
+                    </StackPanel>
+                    <!-- 列表尾部：加载中 / 已经到底了 -->
+                    <c:Spinner Margin="0,20" HorizontalAlignment="Center" IsVisible="{Binding IsLoadingMore}" />
+                    <TextBlock Text="{loc:Tr common.endOfList}" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" HorizontalAlignment="Center" Margin="0,22,0,24"
+                               IsVisible="{Binding ShowEnd}" />
+                </StackPanel>
+            </ScrollViewer>
+        </c:PullRefresh>
+
+        <!-- 首次加载：骨架屏占位（按卡片形状，顶栏留白和信息流一致），不再用奔跑小机器人。
+             放在顶栏前面：顶栏的玻璃按钮/搜索胶囊始终盖在上面，加载中也能点 -->
+        <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding Load.IsInitialLoading}" IsHitTestVisible="False">
+            <ScrollViewer c:TopBarInset.PadTop="True" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" IsHitTestVisible="False">
+                <c:PostSkeleton />
+            </ScrollViewer>
+        </Panel>
+
+        <!-- 顶栏：全透明 + 顶部渐进模糊（与底部 dock 的渐进模糊对称）。圆形玻璃菜单按钮（带红点）+ 微量折射的玻璃胶囊搜索框 -->
+        <g:GlassTopBar>
+            <!-- 顶栏 68 / 搜索胶囊 53 是定高 chrome：胶囊文字 17pt 在 1.3 倍下约 22pt、行高约 31，53 够放；
+                 这里不能用 MinHeight——Grid 单元格会把没写 Height 的按钮拉满整格，胶囊会变成 68 高。只加省略。
+                 小字号跟随：高度在 code-behind 里按 FontScale.Chrome 缩放（HomeFeedView.ApplyChrome），别改回固定值。 -->
+            <Grid Name="TopBarRow" Height="64" ColumnDefinitions="Auto,*" Margin="12,0,70,0">
+                <Panel VerticalAlignment="Center">
+                    <Button Name="MenuButton" Theme="{StaticResource Dx.GlassIconButton}" Width="48" Height="48" Content="{StaticResource Ph.List}"
+                            Command="{Binding OpenDrawerCommand}" ToolTip.Tip="{loc:Tr common.menu}" />
+                    <Ellipse Width="9" Height="9" Fill="{DynamicResource Dx.Brush.Brand}" IsHitTestVisible="False" IsVisible="{Binding NotIncognito}"
+                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,9,0" />
+                    <!-- 隐身徽标：菜单按钮右上角 -->
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#2A2F45" BorderBrush="{DynamicResource Dx.Brush.Background}"
+                            BorderThickness="1.5" IsHitTestVisible="False" IsVisible="{Binding IsIncognito}"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,0,0">
+                        <PathIcon Data="{StaticResource Ph.Detective}" Width="13" Height="13" Foreground="#EBF0F5" />
+                    </Border>
+                </Panel>
+                <Button Name="SearchCapsule" Grid.Column="1" Theme="{StaticResource Dx.GlassPill}" Height="48" Margin="12,0,0,0" Padding="8,0"
+                        HorizontalAlignment="Stretch" Command="{Binding OpenSearchCommand}">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <c:BrandLogo Width="32" Height="32" IsVisible="{Binding NotIncognito}" />
+                        <Image Width="32" Height="32" c:RemoteImage.Url="avatar_incognito.png" IsVisible="{Binding IsIncognito}" />
+                        <!-- 文字在整个胶囊里居中（向左补回 Logo 宽度） -->
+                        <TextBlock Grid.Column="1" Text="{loc:Tr feed.searchYnhuit}" FontSize="16" Margin="0,0,37,1" IsVisible="{Binding NotIncognito}"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" TextTrimming="CharacterEllipsis"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{loc:Tr feed.searchIncognito}" FontSize="16" Margin="0,0,37,1" IsVisible="{Binding IsIncognito}"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" TextTrimming="CharacterEllipsis"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+            </Grid>
+        </g:GlassTopBar>
+    </Panel>
+</UserControl>

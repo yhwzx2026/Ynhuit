@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Shell"
+             xmlns:sh="using:Duxiva.Views.Shell"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             x:Class="Duxiva.Views.Shell.MainShellView"
+             x:DataType="vm:MainShellViewModel">
+
+    <Panel>
+        <!-- 内容铺满，液态玻璃 Dock 盖在上面（内容从它下面滚过，页面滚动区用 DockInset.PadBottom 让出最后一条） -->
+        <Panel>
+            <ContentControl Content="{Binding CurrentPage}" />
+            <sh:GlassDock DataContext="{Binding Tabs}" />
+        </Panel>
+
+        <!-- 抽屉：暗化遮罩（不透明度跟随抽屉位置）+ 液态玻璃面板（弹簧滑入、右缘水滴形变、左拖关闭；见 MainShellView.axaml.cs） -->
+        <Border Name="DrawerScrim" Background="#8C000000" Opacity="0" IsHitTestVisible="False" IsVisible="False"
+                PointerPressed="OnScrimPressed" />
+        <g:OverlayGlass Name="DrawerPanel" Width="330" HorizontalAlignment="Left" IsVisible="False"
+                        CornerRadius="22" Bleed="48,0,0,0" TintAlpha="214" Refraction="0.3" Background="Transparent">
+            <sh:DrawerView DataContext="{Binding Drawer}" />
+        </g:OverlayGlass>
+    </Panel>
+</UserControl>

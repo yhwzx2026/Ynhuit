@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Home"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Home.DevHomeView"
+             x:DataType="vm:DevHomeViewModel">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="title" Text="页面预览" Margin="18,14,18,8" />
+        <ScrollViewer>
+        <StackPanel>
+            <TextBlock Classes="section" Text="第一阶段" Margin="18,12,18,6" />
+            <c:ListRow Icon="{StaticResource Ph.GearSix}" Title="设置" Command="{Binding OpenSettingsCommand}" />
+            <TextBlock Classes="section" Text="第二阶段" Margin="18,18,18,6" />
+            <c:ListRow Icon="{StaticResource Ph.Globe}" Title="创建社区向导" Command="{Binding OpenCreateCommunityCommand}" />
+            <TextBlock Classes="section" Text="第三阶段" Margin="18,18,18,6" />
+            <c:ListRow Icon="{StaticResource Ph.ChatCircle}" Title="帖子详情 + 评论" Command="{Binding OpenPostDetailCommand}" />
+            <TextBlock Classes="section" Text="第四阶段" Margin="18,18,18,6" />
+            <c:ListRow Icon="{StaticResource Ph.User}" Title="个人主页" Command="{Binding OpenProfileCommand}" />
+            <c:ListRow Icon="{StaticResource Ph.IdentificationCard}" Title="账户切换弹窗" Command="{Binding OpenAccountSheetCommand}" />
+            <c:ListRow Icon="{StaticResource Ph.PencilSimple}" Title="编辑个人资料（浅色）" Command="{Binding OpenEditProfileCommand}" />
+            <c:ListRow Icon="{StaticResource Ph.MagnifyingGlass}" Title="搜索" Command="{Binding OpenSearchCommand}" />
+            <c:ListRow Icon="{StaticResource Ph.UsersThree}" Title="社区主页（已订阅）" Command="{Binding OpenCommunityCommand}" />
+            <c:ListRow Icon="{StaticResource Ph.ShieldCheck}" Title="新社区 + 版主欢迎弹窗" Command="{Binding OpenNewCommunityCommand}" />
+            <c:ListRow Icon="{StaticResource Ph.Megaphone}" Title="广告个性化弹窗" Command="{Binding OpenAdSheetCommand}" />
+            <TextBlock Classes="section" Text="第五阶段" Margin="18,18,18,6" />
+            <c:ListRow Icon="{StaticResource Ph.Video}" Title="视频帖（沉浸播放 + 对话面板）" Command="{Binding OpenVideoCommand}" />
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

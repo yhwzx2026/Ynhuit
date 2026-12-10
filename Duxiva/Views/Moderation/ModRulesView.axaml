@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Moderation"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Moderation.ModRulesView"
+             x:DataType="vm:ModRulesViewModel">
+    <!-- 社区规则：增改删、上下移动；「保存」整组替换 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*,Auto" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="社区规则" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="{Binding CountText}" Classes="secondary" />
+            </StackPanel>
+            <Button Margin="0,-4" Grid.Column="2" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="40" Content="保存" Command="{Binding SaveCommand}" />
+        </Grid>
+        <Panel>
+            <ScrollViewer c:DockInset.PadBottom="True">
+                <StackPanel Classes="dx-content" Margin="0,0,0,12">
+                    <!-- 编辑器 -->
+                    <Border Classes="mod-card" IsVisible="{Binding IsEditing}" BorderBrush="{StaticResource Dx.Brush.Brand}" BorderThickness="1.5">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding EditorTitle}" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="标题" Classes="label" />
+                            <Border Classes="field">
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding EditTitle}" MaxLength="100" Watermark="例如：友善交流" />
+                            </Border>
+                            <TextBlock Text="说明" Classes="label" />
+                            <Border Classes="field">
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding EditDescription}" MaxLength="500"
+                                         TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" Watermark="详细说明这条规则（可选）" />
+                            </Border>
+                            <TextBlock Text="适用于" Classes="label" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="dx-bare hitpad" Command="{Binding SetAppliesBothCommand}">
+                                    <Border Classes="chip" Classes.on="{Binding AppliesBoth}"><TextBlock Text="帖子和评论" /></Border>
+                                </Button>
+                                <Button Classes="dx-bare hitpad" Command="{Binding SetAppliesPostCommand}">
+                                    <Border Classes="chip" Classes.on="{Binding AppliesPost}"><TextBlock Text="仅帖子" /></Border>
+                                </Button>
+                                <Button Classes="dx-bare hitpad" Command="{Binding SetAppliesCommentCommand}">
+                                    <Border Classes="chip" Classes.on="{Binding AppliesComment}"><TextBlock Text="仅评论" /></Border>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,4,0,0">
+                                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="取消"
+                                        Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                        Command="{Binding CancelEditCommand}" />
+                                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="完成" Command="{Binding CommitEditCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Rules}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModRuleRowViewModel">
+                                <Border Classes="mod-card" Padding="14,12,8,6">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Number}" FontSize="16" FontWeight="Bold" Width="26"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" Margin="0,1,0,0" />
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Description}" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasDescription}"
+                                                       Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+                                                    <Button Margin="-7" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Content="{StaticResource Ph.CaretUp}" Command="{Binding MoveUpCommand}" ToolTip.Tip="上移" />
+                                                    <Button Margin="-7" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Content="{StaticResource Ph.CaretDown}" Command="{Binding MoveDownCommand}" ToolTip.Tip="下移" />
+                                                    <Button Margin="-7" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Content="{StaticResource Ph.PencilSimple}" Command="{Binding EditCommand}" ToolTip.Tip="编辑" />
+                                                    <Button Margin="-7" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Content="{StaticResource Ph.Trash}" Command="{Binding DeleteCommand}" ToolTip.Tip="删除" />
+                                                </StackPanel>
+                                                <Border Classes="tag" HorizontalAlignment="Left" VerticalAlignment="Center"><TextBlock Text="{Binding AppliesText}" /></Border>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Classes="dx-bare" HorizontalAlignment="Stretch" Margin="12,6" IsVisible="{Binding CanAdd}" Command="{Binding AddCommand}">
+                        <Border CornerRadius="16" Height="48" BorderThickness="1.5" BorderBrush="{DynamicResource Dx.Brush.Divider}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource Ph.Plus}" Width="18" Height="18" />
+                                <TextBlock Text="添加规则" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="32,40,32,12" Spacing="8" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.Scroll}" Width="48" Height="48" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="还没有规则" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                        <TextBlock Text="规则帮助成员了解社区的基调，也是举报时可选的原因。" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,48,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center" Command="{Binding LoadCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+    </DockPanel>
+</UserControl>

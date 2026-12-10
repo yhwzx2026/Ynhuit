@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Auth"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Auth.AuthSheet"
+             x:DataType="vm:AuthSheetViewModel"
+             c:BottomSheetHost.SheetBackground="#0C1214"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <Style Selector="Button.way">
+            <Setter Property="Height" Value="56" />
+            <Setter Property="Padding" Value="17,0" />
+        </Style>
+        <Style Selector="Button.way PathIcon">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+        </Style>
+        <Style Selector="Button.way TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,22,0" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="18,22,18,12">
+        <TextBlock Text="{Binding Title}" FontSize="27" FontWeight="Bold" HorizontalAlignment="Center"
+                   Foreground="White" Margin="0,0,0,25" />
+
+        <StackPanel Spacing="15">
+            <Button Classes="way" Theme="{StaticResource Dx.OutlinePillButton}" Command="{Binding GoogleCommand}">
+                <DockPanel>
+                    <Image DockPanel.Dock="Left" Width="22" Height="22" c:RemoteImage.Url="icon_google.png" />
+                    <TextBlock Text="通过 Google 继续" />
+                </DockPanel>
+            </Button>
+            <Button Classes="way" Theme="{StaticResource Dx.OutlinePillButton}" Command="{Binding PhoneCommand}">
+                <DockPanel>
+                    <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Phone}" />
+                    <TextBlock Text="通过电话号码继续" />
+                </DockPanel>
+            </Button>
+            <Button Classes="way" Theme="{StaticResource Dx.OutlinePillButton}" Command="{Binding EmailCommand}">
+                <DockPanel>
+                    <Panel DockPanel.Dock="Left">
+                        <PathIcon Data="{StaticResource Ph.EnvelopeSimple}" IsVisible="{Binding IsSignUp}" />
+                        <PathIcon Data="{StaticResource Ph.User}" IsVisible="{Binding !IsSignUp}" />
+                    </Panel>
+                    <TextBlock Text="{Binding EmailText}" />
+                </DockPanel>
+            </Button>
+        </StackPanel>
+
+        <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Foreground="#FF6666"
+                   HorizontalAlignment="Center" Margin="0,12,0,0" />
+
+        <!-- 营销邮件勾选 -->
+        <!-- 触控热区例外（四件批量第一件）：营销邮件勾选行不扩——整行 380px 宽就是目标，
+             扩到 48 会把行高顶到 70，吃掉下方内容间距。 -->
+        <Button Classes="dx-bare" Background="Transparent" BorderThickness="0" Padding="2,0" Margin="0,22,0,0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleOptInCommand}">
+            <DockPanel>
+                <Panel DockPanel.Dock="Left" Width="25" Height="25" VerticalAlignment="Top" Margin="0,2,10,0">
+                    <PathIcon Data="{StaticResource Ph.Square}" Width="25" Height="25"
+                              Foreground="#DCE4E6" IsVisible="{Binding !MarketingOptIn}" />
+                    <PathIcon Data="{StaticResource Ph.CheckSquareFill}" Width="25" Height="25"
+                              Foreground="#DCE4E6" IsVisible="{Binding MarketingOptIn}" />
+                </Panel>
+                <TextBlock Text="我同意接收有关 Ynhuit 上精彩内容的电子邮件。" FontSize="16" LineHeight="23"
+                           TextWrapping="Wrap" Foreground="#B8C5C9" />
+            </DockPanel>
+        </Button>
+
+        <!-- 用户协议 / 隐私政策：加粗部分可点（code-behind 按点击位置判断） -->
+        <TextBlock Name="Legal" Margin="0,16,0,0" FontSize="13" LineHeight="19" Foreground="#8BA2AD"
+                   TextAlignment="Center" TextWrapping="Wrap" Cursor="Hand">
+            <Run Text="继续操作，即表示你同意我们的" /><Run Text="用户协议" FontWeight="Bold" Foreground="#DCE4E6" /><Run Text="并确认已了解" /><Run Text="隐私政策" FontWeight="Bold" Foreground="#DCE4E6" /><Run Text="。" />
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+            <TextBlock Text="{Binding SwitchPrompt}" FontSize="15" Foreground="#8BA2AD" VerticalAlignment="Center" />
+            <Button Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" Padding="6,8" Command="{Binding SwitchModeCommand}">
+                <TextBlock Text="{Binding SwitchText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.Brand}" />
+            </Button>
+        </StackPanel>
+
+        <Button Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" HorizontalAlignment="Center" Margin="0,-4,0,-6"
+                Padding="24,10" Command="{Binding CancelCommand}">
+            <TextBlock Text="取消" FontSize="16" FontWeight="Bold" Foreground="#DCE4E6" />
+        </Button>
+    </StackPanel>
+</UserControl>

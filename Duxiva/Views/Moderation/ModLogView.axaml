@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Moderation"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Moderation.ModLogView"
+             x:DataType="vm:ModLogViewModel">
+    <!-- 版务日志：按动作筛选 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <Grid Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+                <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+                <TextBlock Grid.Column="1" Text="版务日志" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+                <ItemsControl ItemsSource="{Binding Filters}" Margin="12,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ModLogFilter">
+                            <Button Classes="dx-bare hitpad" Command="{Binding SelectCommand}">
+                                <Border Classes="chip" Classes.on="{Binding IsSelected}"><TextBlock Text="{Binding Text}" /></Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+        <Panel>
+            <ScrollViewer c:DockInset.PadBottom="True">
+                <StackPanel Classes="dx-content" Margin="0,0,0,12">
+                    <ItemsControl ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModLogRowViewModel">
+                                <DockPanel Margin="16,8">
+                                    <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Dx.Brush.Fill}"
+                                            Margin="0,0,12,0" VerticalAlignment="Top">
+                                        <PathIcon Data="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}" Width="18" Height="18" />
+                                    </Border>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Classes="secondary" FontSize="12" Margin="8,2,0,0" />
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Summary}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Detail}" Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="加载更多" HorizontalAlignment="Center" Margin="0,1"
+                            Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                            IsVisible="{Binding HasMore}" Command="{Binding LoadMoreCommand}" />
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="32,80,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.ListBullets}" Width="48" Height="48" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="暂无记录" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,48,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center" Command="{Binding LoadCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+    </DockPanel>
+</UserControl>

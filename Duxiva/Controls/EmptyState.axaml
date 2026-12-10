@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Duxiva.Localization"
+             x:Class="Duxiva.Controls.EmptyState"
+             x:Name="Self">
+    <!-- 空状态页：图标 + 标题 + 副标题 + 刷新/重试入口。标题 / 副标题 / 图标由页面传（走 i18n），不要空白页、不要一直转圈。 -->
+    <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32,48,32,48">
+        <PathIcon x:Name="IconHost" Data="{Binding Icon, ElementName=Self}" Width="44" Height="44"
+                  HorizontalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="False" />
+        <TextBlock Text="{Binding Title, ElementName=Self}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Text="{Binding Subtitle, ElementName=Self}" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <Button x:Name="RetryButton" Theme="{StaticResource Dx.PillButton}" Classes="small" HorizontalAlignment="Center"
+                Content="{loc:Tr common.retry}" Command="{Binding RetryCommand, ElementName=Self}" IsVisible="False" />
+    </StackPanel>
+</UserControl>

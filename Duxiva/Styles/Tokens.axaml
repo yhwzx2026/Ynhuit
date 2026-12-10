@@ -1,0 +1,196 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:svc="using:Duxiva.Services">
+    <!-- 颜色取样自截图（深色主题），浅色主题用于「编辑个人资料」等页面 -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <Color x:Key="Dx.Color.Background">#0C1214</Color>
+            <Color x:Key="Dx.Color.Surface">#181C1F</Color>
+            <Color x:Key="Dx.Color.SurfaceRaised">#20272B</Color>
+            <Color x:Key="Dx.Color.SurfaceDisabled">#191D20</Color>
+            <Color x:Key="Dx.Color.Divider">#2A3236</Color>
+            <Color x:Key="Dx.Color.TextPrimary">#E5EBEE</Color>
+            <Color x:Key="Dx.Color.TextSecondary">#7C929D</Color>
+            <Color x:Key="Dx.Color.TextDisabled">#4F5B61</Color>
+            <Color x:Key="Dx.Color.ButtonPrimary">#EDF1F4</Color>
+            <Color x:Key="Dx.Color.OnButtonPrimary">#0C1214</Color>
+            <Color x:Key="Dx.Color.ButtonSecondary">#343F45</Color>
+            <Color x:Key="Dx.Color.OnButtonSecondary">#E5EBEE</Color>
+            <Color x:Key="Dx.Color.ToggleOnTrack">#EDF1F4</Color>
+            <Color x:Key="Dx.Color.ToggleOnKnob">#181C1F</Color>
+            <Color x:Key="Dx.Color.ToggleOffTrack">#0C1214</Color>
+            <Color x:Key="Dx.Color.ToggleOffBorder">#8BA2AD</Color>
+            <Color x:Key="Dx.Color.ToggleOffKnob">#8BA2AD</Color>
+            <Color x:Key="Dx.Color.Pressed">#1F2629</Color>
+            <Color x:Key="Dx.Color.InputFill">#20272B</Color>
+            <!-- 画刷放在主题字典内，ThemeVariantScope（浅色页面）才能取到对应主题的画刷 -->
+            <SolidColorBrush x:Key="Dx.Brush.Background" Color="{StaticResource Dx.Color.Background}" />
+            <SolidColorBrush x:Key="Dx.Brush.Surface" Color="{StaticResource Dx.Color.Surface}" />
+            <SolidColorBrush x:Key="Dx.Brush.SurfaceRaised" Color="{StaticResource Dx.Color.SurfaceRaised}" />
+            <SolidColorBrush x:Key="Dx.Brush.SurfaceDisabled" Color="{StaticResource Dx.Color.SurfaceDisabled}" />
+            <SolidColorBrush x:Key="Dx.Brush.Divider" Color="{StaticResource Dx.Color.Divider}" />
+            <SolidColorBrush x:Key="Dx.Brush.TextPrimary" Color="{StaticResource Dx.Color.TextPrimary}" />
+            <SolidColorBrush x:Key="Dx.Brush.TextSecondary" Color="{StaticResource Dx.Color.TextSecondary}" />
+            <SolidColorBrush x:Key="Dx.Brush.TextDisabled" Color="{StaticResource Dx.Color.TextDisabled}" />
+            <SolidColorBrush x:Key="Dx.Brush.ButtonPrimary" Color="{StaticResource Dx.Color.ButtonPrimary}" />
+            <SolidColorBrush x:Key="Dx.Brush.OnButtonPrimary" Color="{StaticResource Dx.Color.OnButtonPrimary}" />
+            <SolidColorBrush x:Key="Dx.Brush.ButtonSecondary" Color="{StaticResource Dx.Color.ButtonSecondary}" />
+            <SolidColorBrush x:Key="Dx.Brush.OnButtonSecondary" Color="{StaticResource Dx.Color.OnButtonSecondary}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOnTrack" Color="{StaticResource Dx.Color.ToggleOnTrack}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOnKnob" Color="{StaticResource Dx.Color.ToggleOnKnob}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffTrack" Color="{StaticResource Dx.Color.ToggleOffTrack}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffBorder" Color="{StaticResource Dx.Color.ToggleOffBorder}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffKnob" Color="{StaticResource Dx.Color.ToggleOffKnob}" />
+            <SolidColorBrush x:Key="Dx.Brush.Pressed" Color="{StaticResource Dx.Color.Pressed}" />
+            <!-- 呼吸点按反馈遮罩（Controls/BreathFeedback）：深色 12% 白 / 浅色 8% 黑 -->
+            <SolidColorBrush x:Key="Dx.Brush.Breath" Color="#1FFFFFFF" />
+            <SolidColorBrush x:Key="Dx.Brush.InputFill" Color="{StaticResource Dx.Color.InputFill}" />
+            <!-- 语义色：替换各页面里写死的深色值，便于浅色主题 -->
+            <SolidColorBrush x:Key="Dx.Brush.TabBar" Color="#000000" />
+            <SolidColorBrush x:Key="Dx.Brush.SearchOutline" Color="#3E4A50" />
+            <SolidColorBrush x:Key="Dx.Brush.Drawer" Color="#111111" />
+            <SolidColorBrush x:Key="Dx.Brush.DrawerText" Color="#B8C5CA" />
+            <SolidColorBrush x:Key="Dx.Brush.Gap" Color="#000000" />
+            <SolidColorBrush x:Key="Dx.Brush.ChipOn" Color="#3A4448" />
+            <SolidColorBrush x:Key="Dx.Brush.Fill" Color="#283336" />
+            <SolidColorBrush x:Key="Dx.Brush.FillStrong" Color="#3A4448" />
+            <SolidColorBrush x:Key="Dx.Brush.TextSoft" Color="#AFBEC5" />
+            <SolidColorBrush x:Key="Dx.Brush.CommentAuthor" Color="#9FB3BA" />
+            <!-- Bots Tab（Discord 式服务器栏）：左栏更暗，右侧圆角卡片 -->
+            <SolidColorBrush x:Key="Dx.Brush.BotRail" Color="#06090A" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRailItem" Color="#1C2427" />
+            <SolidColorBrush x:Key="Dx.Brush.BotPane" Color="#11171A" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRowSelected" Color="#1E272B" />
+            <SolidColorBrush x:Key="Dx.Brush.BotBubbleBot" Color="#20292D" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRailPill" Color="#E5EBEE" />
+            <Color x:Key="Dx.Color.ProfileTop">#0A3A66</Color>
+            <Color x:Key="Dx.Color.ProfileMid">#06172A</Color>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <Color x:Key="Dx.Color.Background">#FFFFFF</Color>
+            <Color x:Key="Dx.Color.Surface">#F2F4F5</Color>
+            <Color x:Key="Dx.Color.SurfaceRaised">#E5EBEE</Color>
+            <Color x:Key="Dx.Color.SurfaceDisabled">#EDF1F4</Color>
+            <Color x:Key="Dx.Color.Divider">#DCE2E5</Color>
+            <Color x:Key="Dx.Color.TextPrimary">#0C1214</Color>
+            <Color x:Key="Dx.Color.TextSecondary">#67767F</Color>
+            <Color x:Key="Dx.Color.TextDisabled">#A8B4BA</Color>
+            <Color x:Key="Dx.Color.ButtonPrimary">#0C1214</Color>
+            <Color x:Key="Dx.Color.OnButtonPrimary">#FFFFFF</Color>
+            <Color x:Key="Dx.Color.ButtonSecondary">#D5DBDF</Color>
+            <Color x:Key="Dx.Color.OnButtonSecondary">#0C1214</Color>
+            <Color x:Key="Dx.Color.ToggleOnTrack">#0C1214</Color>
+            <Color x:Key="Dx.Color.ToggleOnKnob">#FFFFFF</Color>
+            <Color x:Key="Dx.Color.ToggleOffTrack">#FFFFFF</Color>
+            <Color x:Key="Dx.Color.ToggleOffBorder">#5C6C74</Color>
+            <Color x:Key="Dx.Color.ToggleOffKnob">#5C6C74</Color>
+            <Color x:Key="Dx.Color.Pressed">#EDF1F4</Color>
+            <Color x:Key="Dx.Color.InputFill">#E7EAF2</Color>
+            <SolidColorBrush x:Key="Dx.Brush.Background" Color="{StaticResource Dx.Color.Background}" />
+            <SolidColorBrush x:Key="Dx.Brush.Surface" Color="{StaticResource Dx.Color.Surface}" />
+            <SolidColorBrush x:Key="Dx.Brush.SurfaceRaised" Color="{StaticResource Dx.Color.SurfaceRaised}" />
+            <SolidColorBrush x:Key="Dx.Brush.SurfaceDisabled" Color="{StaticResource Dx.Color.SurfaceDisabled}" />
+            <SolidColorBrush x:Key="Dx.Brush.Divider" Color="{StaticResource Dx.Color.Divider}" />
+            <SolidColorBrush x:Key="Dx.Brush.TextPrimary" Color="{StaticResource Dx.Color.TextPrimary}" />
+            <SolidColorBrush x:Key="Dx.Brush.TextSecondary" Color="{StaticResource Dx.Color.TextSecondary}" />
+            <SolidColorBrush x:Key="Dx.Brush.TextDisabled" Color="{StaticResource Dx.Color.TextDisabled}" />
+            <SolidColorBrush x:Key="Dx.Brush.ButtonPrimary" Color="{StaticResource Dx.Color.ButtonPrimary}" />
+            <SolidColorBrush x:Key="Dx.Brush.OnButtonPrimary" Color="{StaticResource Dx.Color.OnButtonPrimary}" />
+            <SolidColorBrush x:Key="Dx.Brush.ButtonSecondary" Color="{StaticResource Dx.Color.ButtonSecondary}" />
+            <SolidColorBrush x:Key="Dx.Brush.OnButtonSecondary" Color="{StaticResource Dx.Color.OnButtonSecondary}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOnTrack" Color="{StaticResource Dx.Color.ToggleOnTrack}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOnKnob" Color="{StaticResource Dx.Color.ToggleOnKnob}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffTrack" Color="{StaticResource Dx.Color.ToggleOffTrack}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffBorder" Color="{StaticResource Dx.Color.ToggleOffBorder}" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffKnob" Color="{StaticResource Dx.Color.ToggleOffKnob}" />
+            <SolidColorBrush x:Key="Dx.Brush.Pressed" Color="{StaticResource Dx.Color.Pressed}" />
+            <!-- 呼吸点按反馈遮罩（Controls/BreathFeedback）：深色 12% 白 / 浅色 8% 黑 -->
+            <SolidColorBrush x:Key="Dx.Brush.Breath" Color="#14000000" />
+            <SolidColorBrush x:Key="Dx.Brush.InputFill" Color="{StaticResource Dx.Color.InputFill}" />
+            <SolidColorBrush x:Key="Dx.Brush.TabBar" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Dx.Brush.SearchOutline" Color="#CCCCCC" />
+            <SolidColorBrush x:Key="Dx.Brush.Drawer" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Dx.Brush.DrawerText" Color="#3C4A50" />
+            <SolidColorBrush x:Key="Dx.Brush.Gap" Color="#EDEFF1" />
+            <SolidColorBrush x:Key="Dx.Brush.ChipOn" Color="#DCE2E5" />
+            <SolidColorBrush x:Key="Dx.Brush.Fill" Color="#EAEDEF" />
+            <SolidColorBrush x:Key="Dx.Brush.FillStrong" Color="#D5DCDF" />
+            <SolidColorBrush x:Key="Dx.Brush.TextSoft" Color="#55636B" />
+            <SolidColorBrush x:Key="Dx.Brush.CommentAuthor" Color="#4A585F" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRail" Color="#E9ECEE" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRailItem" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Dx.Brush.BotPane" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRowSelected" Color="#EEF1F3" />
+            <SolidColorBrush x:Key="Dx.Brush.BotBubbleBot" Color="#EEF1F3" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRailPill" Color="#0C1214" />
+            <Color x:Key="Dx.Color.ProfileTop">#4A90D9</Color>
+            <Color x:Key="Dx.Color.ProfileMid">#CFE3F7</Color>
+        </ResourceDictionary>
+        <!-- 「暗黑」深色主题：纯黑背景，其余资源回退到 Dark -->
+        <ResourceDictionary x:Key="{x:Static svc:DxThemeVariants.Amoled}">
+            <SolidColorBrush x:Key="Dx.Brush.Background" Color="#000000" />
+            <SolidColorBrush x:Key="Dx.Brush.Surface" Color="#101314" />
+            <SolidColorBrush x:Key="Dx.Brush.SurfaceRaised" Color="#181C1F" />
+            <SolidColorBrush x:Key="Dx.Brush.ToggleOffTrack" Color="#000000" />
+            <SolidColorBrush x:Key="Dx.Brush.Pressed" Color="#14181A" />
+            <SolidColorBrush x:Key="Dx.Brush.InputFill" Color="#181C1F" />
+            <SolidColorBrush x:Key="Dx.Brush.Drawer" Color="#000000" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRail" Color="#000000" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRailItem" Color="#15191B" />
+            <SolidColorBrush x:Key="Dx.Brush.BotPane" Color="#0B0E0F" />
+            <SolidColorBrush x:Key="Dx.Brush.BotRowSelected" Color="#171C1E" />
+            <SolidColorBrush x:Key="Dx.Brush.BotBubbleBot" Color="#181D20" />
+            <Color x:Key="Dx.Color.Background">#000000</Color>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- 与主题无关的品牌色 -->
+    <Color x:Key="Dx.Color.Brand">#22D36B</Color>
+    <Color x:Key="Dx.Color.BrandDark">#16A653</Color>
+    <Color x:Key="Dx.Color.Link">#648EFC</Color>
+    <Color x:Key="Dx.Color.Danger">#EB001F</Color>
+    <SolidColorBrush x:Key="Dx.Brush.Brand" Color="{StaticResource Dx.Color.Brand}" />
+    <!-- 投票色：「顶」红、「踩」紫（VoteButton 的变色 / 扩散圆环取自已投状态的前景色） -->
+    <Color x:Key="Dx.Color.Upvote">#FF3B3B</Color>
+    <Color x:Key="Dx.Color.Downvote">#6A5CFF</Color>
+    <SolidColorBrush x:Key="Dx.Brush.Upvote" Color="{StaticResource Dx.Color.Upvote}" />
+    <SolidColorBrush x:Key="Dx.Brush.Downvote" Color="{StaticResource Dx.Color.Downvote}" />
+    <SolidColorBrush x:Key="Dx.Brush.Link" Color="{StaticResource Dx.Color.Link}" />
+    <SolidColorBrush x:Key="Dx.Brush.Danger" Color="{StaticResource Dx.Color.Danger}" />
+    <SolidColorBrush x:Key="Dx.Brush.BrandDark" Color="{StaticResource Dx.Color.BrandDark}" />
+    <!-- 品牌色上的文字（我的消息气泡、Bots 栏选中的私聊按钮） -->
+    <SolidColorBrush x:Key="Dx.Brush.OnBrand" Color="#06210F" />
+
+
+    <!-- 尺寸（dp）：截图 900px 宽 ≈ 411dp，约 2.19px/dp -->
+    <x:Double x:Key="Dx.Size.TopBar">56</x:Double>
+    <x:Double x:Key="Dx.Size.ListRow">55</x:Double>
+    <x:Double x:Key="Dx.Size.Icon">24</x:Double>
+    <x:Double x:Key="Dx.Size.IconButton">40</x:Double>
+    <x:Double x:Key="Dx.Size.PillButton">48</x:Double>
+    <Thickness x:Key="Dx.Padding.Page">18,0,18,0</Thickness>
+    <CornerRadius x:Key="Dx.Radius.Pill">999</CornerRadius>
+    <CornerRadius x:Key="Dx.Radius.Card">16</CornerRadius>
+    <CornerRadius x:Key="Dx.Radius.Input">20</CornerRadius>
+    <CornerRadius x:Key="Dx.Radius.Sheet">24,24,0,0</CornerRadius>
+
+    <!-- Emoji 字体：首位是本地 Noto Color Emoji（Assets/Fonts/NotoColorEmoji.ttf，
+         按 README 从上游下载，仓库里不含该文件；OFL 1.1），不再依赖安卓系统字体按名字解析
+         （用户真机上 "Noto Color Emoji" 名字解析不到，Emoji 变空白/方框）；后面是系统字体兜底。
+         旧的 1428 码点子集是自行裁剪、不随仓库提供，构建者直接用上游完整字体即可。 -->
+    <FontFamily x:Key="Dx.Font.Emoji">fonts:Duxiva#Noto Color Emoji, Noto Color Emoji, Segoe UI Emoji, Apple Color Emoji</FontFamily>
+    <!-- 正文回退链：帖子/评论正文与输入框用这个。本地 Noto Sans SC 子集不含 Emoji 字形，
+         只靠全局回退链时正文 TextBlock 经常不走 Emoji 字体（安卓上 Emoji 变空白/方框），
+         这里显式把本地 Emoji 字体写进正文的 FontFamily，让 Emoji 在正文里也能显示。 -->
+    <FontFamily x:Key="Dx.Font.BodyText">fonts:Duxiva#Noto Sans SC, fonts:Duxiva#Noto Color Emoji, Noto Color Emoji, Segoe UI Emoji, Apple Color Emoji</FontFamily>
+    <FontFamily x:Key="Dx.Font.Mono">monospace, Droid Sans Mono, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono</FontFamily>
+    <!-- 自适应：平板 / 桌面上内容列最大宽度、弹窗最大宽度 -->
+    <x:Double x:Key="Dx.Size.ContentMax">720</x:Double>
+
+    <!-- 字号（sp） -->
+    <x:Double x:Key="Dx.Font.Display">24</x:Double>
+    <x:Double x:Key="Dx.Font.Title">20</x:Double>
+    <x:Double x:Key="Dx.Font.Body">16</x:Double>
+    <x:Double x:Key="Dx.Font.Label">14</x:Double>
+    <x:Double x:Key="Dx.Font.Caption">12</x:Double>
+</ResourceDictionary>

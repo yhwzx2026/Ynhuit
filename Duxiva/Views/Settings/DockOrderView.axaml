@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Settings"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:loc="using:Duxiva.Localization"
+             x:Class="Duxiva.Views.Settings.DockOrderView"
+             x:DataType="vm:DockOrderViewModel"
+             x:Name="Root">
+    <UserControl.Styles>
+        <Style Selector="Button:disabled">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="50" ColumnDefinitions="Auto,*,Auto">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="12,0,0,0"
+                    Content="{StaticResource Rx.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Classes="title" Text="{loc:Tr settings.appearance.dockOrder}" VerticalAlignment="Center" Margin="13,0,0,0" />
+            <Button Grid.Column="2" Theme="{StaticResource Dx.PillButton}" Classes="small" Margin="0,-7,14,-7"
+                    Content="{loc:Tr settings.dock.reset}" Command="{Binding ResetCommand}" />
+        </Grid>
+        <ScrollViewer>
+            <StackPanel Margin="0,6,0,24" Classes="dx-content">
+                <TextBlock Text="{loc:Tr settings.dock.note}" FontSize="13"
+                           TextWrapping="Wrap" Margin="22,8,22,12" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DockItem">
+                            <Grid Height="58" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Background="Transparent">
+                                <!-- 拖拽手柄 -->
+                                <Border Grid.Column="0" Width="52" Height="58" Background="Transparent" Cursor="SizeNorthSouth"
+                                        PointerPressed="OnHandlePressed" PointerMoved="OnHandleMoved"
+                                        PointerReleased="OnHandleReleased" PointerCaptureLost="OnHandleCaptureLost">
+                                    <PathIcon Data="{StaticResource Rx.DragHandleDots2}" Width="20" Height="20"
+                                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </Border>
+                                <PathIcon Grid.Column="1" Data="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}"
+                                          Width="22" Height="22" Margin="0,0,18,0" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="17" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Rx.ArrowUp}"
+                                        IsEnabled="{Binding CanMoveUp}"
+                                        Command="{Binding #Root.((vm:DockOrderViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding}" />
+                                <Button Grid.Column="4" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Rx.ArrowDown}" Margin="0,0,10,0"
+                                        IsEnabled="{Binding CanMoveDown}"
+                                        Command="{Binding #Root.((vm:DockOrderViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

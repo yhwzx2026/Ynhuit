@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.ConfirmSheet"
+             x:DataType="vm:ConfirmSheetViewModel"
+             c:BottomSheetHost.ShowHandle="False">
+    <!-- 与「放弃提交帖子？」同一版式：右上关闭、居中大标题、说明、取消 / 红色确认 -->
+    <StackPanel Margin="20,14,18,22">
+        <Button HorizontalAlignment="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                Content="{StaticResource Ph.X}" Command="{Binding CancelCommand}" />
+        <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,0"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="16" TextWrapping="Wrap" TextAlignment="Center"
+                   HorizontalAlignment="Center" Margin="8,10,8,0" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <Grid ColumnDefinitions="*,*" Margin="0,22,0,0">
+            <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    MinHeight="56" FontSize="16" FontWeight="Bold" Content="{loc:Tr common.cancel}" Command="{Binding CancelCommand}" />
+            <Button Grid.Column="1" Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch" MinHeight="56"
+                    Background="#D2141C" Foreground="White" FontSize="16" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

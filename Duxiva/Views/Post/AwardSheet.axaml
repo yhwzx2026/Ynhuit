@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.AwardSheet"
+             x:DataType="vm:AwardSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <!-- 「给予奖励」：余额 + 标题 + 关闭；5 列奖励网格；说明；消息输入；赠送按钮；条款 -->
+    <StackPanel Margin="0,16,0,8">
+        <!-- 顶栏 44 / 余额胶囊 40 是定高 chrome：余额文字 15pt 在 1.3 倍下约 20pt、行高约 27，40 够放；
+             这里不能用 MinHeight——Grid 单元格会把没写 Height 的胶囊拉满整行，变成 44 高。 -->
+        <Grid ColumnDefinitions="*,Auto,*" Margin="16,0,16,0" Height="44">
+            <Border HorizontalAlignment="Left" Height="40" CornerRadius="20" Padding="12,0,14,0"
+                    Background="{DynamicResource Dx.Brush.Fill}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Width="18" Height="18" CornerRadius="9" BorderThickness="2" VerticalAlignment="Center"
+                            BorderBrush="{DynamicResource Dx.Brush.TextPrimary}">
+                        <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource Dx.Brush.TextPrimary}" />
+                    </Border>
+                    <TextBlock Text="{Binding Balance}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="1" Text="{loc:Tr award.title}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button Grid.Column="2" HorizontalAlignment="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding Awards}" Margin="10,14,10,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AwardItemViewModel">
+                    <Button BorderThickness="0" Padding="0" Margin="0,0,0,8" CornerRadius="10"
+                            HorizontalAlignment="Center" Width="76" MinHeight="102"
+                            Classes.sel="{Binding IsSelected}"
+                            Command="{Binding #Root.((vm:AwardSheetViewModel)DataContext).SelectCommand}"
+                            CommandParameter="{Binding}">
+                        <Button.Styles>
+                            <Style Selector="Button">
+                                <Setter Property="Background" Value="Transparent" />
+                            </Style>
+                            <Style Selector="Button.sel">
+                                <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+                            </Style>
+                            <Style Selector="Button.sel /template/ ContentPresenter">
+                                <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+                            </Style>
+                        </Button.Styles>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <Image c:RemoteImage.Url="{Binding IconUrl}" Width="62" Height="62" />
+                            <Border HorizontalAlignment="Center" CornerRadius="8" Padding="7,1" Background="#1C3A27"
+                                    IsVisible="{Binding IsFree}">
+                                <TextBlock Text="{loc:Tr common.free}" FontSize="12.5" FontWeight="Bold" Foreground="#3FBF5F" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center"
+                                        IsVisible="{Binding !IsFree}">
+                                <Border Width="14" Height="14" CornerRadius="7" BorderThickness="1.6" VerticalAlignment="Center"
+                                        BorderBrush="{DynamicResource Dx.Brush.TextSecondary}">
+                                    <Border Width="5" Height="5" CornerRadius="2.5" Background="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </Border>
+                                <TextBlock Text="{Binding CostText}" FontSize="14.5" FontWeight="Bold"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="{Binding Notice}" FontSize="15" Margin="20,10,20,0" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Dx.Brush.TextSoft}"
+                   IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Border Margin="20,16,20,0" MinHeight="50" CornerRadius="25" Background="{DynamicResource Dx.Brush.InputFill}" Padding="20,0">
+            <Panel>
+                <TextBlock Text="{loc:Tr award.addMessage}" FontSize="17" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding Message}" MaxLength="100"
+                         VerticalAlignment="Center" />
+            </Panel>
+        </Border>
+        <TextBlock Text="{Binding RemainingText}" HorizontalAlignment="Right" Margin="0,6,40,0" FontSize="13.5"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+
+        <Button Theme="{StaticResource Dx.PillButton}" Margin="20,18,20,0" HorizontalAlignment="Stretch" MinHeight="52"
+                FontSize="16" Content="{Binding GiveText}" Command="{Binding GiveCommand}" />
+        <TextBlock HorizontalAlignment="Center" Margin="0,12,0,4" FontSize="12.5"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}">
+            <Run Text="{loc:Tr award.terms}" /><Run Text="Econ Terms" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+        </TextBlock>
+    </StackPanel>
+</UserControl>

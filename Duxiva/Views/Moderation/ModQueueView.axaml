@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Moderation"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Moderation.ModQueueView"
+             x:DataType="vm:ModQueueViewModel">
+    <!-- 举报队列：待处理 / 已处理；卡片「⋯」打开操作菜单，移除时内联填写原因 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <Grid Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+                <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+                <TextBlock Grid.Column="1" Text="举报队列" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0,16,8">
+                <Button Classes="dx-bare hitpad" Command="{Binding ShowOpenCommand}">
+                    <Border Classes="chip" Classes.on="{Binding IsOpenTab}"><TextBlock Text="待处理" /></Border>
+                </Button>
+                <Button Classes="dx-bare hitpad" Command="{Binding ShowDoneCommand}">
+                    <Border Classes="chip" Classes.on="{Binding ShowResolved}"><TextBlock Text="已处理" /></Border>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+        <Panel>
+            <ScrollViewer c:DockInset.PadBottom="True">
+                <StackPanel Classes="dx-content" Margin="0,0,0,12">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModQueueRowViewModel">
+                                <Border Classes="mod-card">
+                                    <StackPanel Spacing="6">
+                                        <DockPanel>
+                                            <Button Margin="-6" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48"
+                                                    Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}"
+                                                    IsVisible="{Binding !IsBusy}" ToolTip.Tip="处理" />
+                                            <c:Spinner DockPanel.Dock="Right" Width="20" Height="20" Margin="8" IsVisible="{Binding IsBusy}" />
+                                            <TextBlock Text="{Binding Meta}" Classes="secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Body}" FontSize="14" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSoft}" IsVisible="{Binding HasBody}" />
+                                        <Border Background="{DynamicResource Dx.Brush.Divider}" Height="1" Margin="0,4" />
+                                        <DockPanel>
+                                            <PathIcon Data="{StaticResource Ph.Flag}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{StaticResource Dx.Brush.Danger}" />
+                                            <TextBlock Text="{Binding CountText}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Reasons}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Border Classes="tag" Margin="0,0,6,6"><TextBlock Text="{Binding}" /></Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Margin="0,0,0,2" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding Badges}" FontSize="12" FontWeight="Bold" IsVisible="{Binding HasBadges}"
+                                                   Foreground="{StaticResource Dx.Brush.Brand}" />
+                                        <!-- 移除原因（内联） -->
+                                        <StackPanel Spacing="8" IsVisible="{Binding IsRemoving}" Margin="0,4,0,0">
+                                            <TextBlock Text="移除原因（会显示给作者）" Classes="label" />
+                                            <Border Classes="field">
+                                                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding RemoveReason}" MaxLength="300"
+                                                         TextWrapping="Wrap" AcceptsReturn="True" MinHeight="40" Watermark="例如：违反规则 3：禁止广告" />
+                                            </Border>
+                                            <CheckBox IsChecked="{Binding NotifyAuthor}" Content="通知作者" FontSize="13" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="取消"
+                                                        Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                                        Command="{Binding CancelRemoveCommand}" />
+                                                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="移除"
+                                                        Background="{StaticResource Dx.Brush.Danger}" Foreground="White"
+                                                        Command="{Binding ConfirmRemoveCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="加载更多" HorizontalAlignment="Center" Margin="0,1"
+                            Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                            IsVisible="{Binding HasMore}" Command="{Binding LoadMoreCommand}" />
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="32,80,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.ShieldCheck}" Width="52" Height="52" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="{Binding EmptyText}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,48,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center" Command="{Binding LoadCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+    </DockPanel>
+</UserControl>

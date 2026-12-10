@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Auth"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Auth.WelcomeView"
+             x:DataType="vm:WelcomeViewModel"
+             Background="#0C1214">
+    <!-- 开始界面：全屏背景图（预留给看板娘插画，Brand.WelcomeBackground），Logo + 标语在上，按钮固定在底部 -->
+    <Grid RowDefinitions="*,Auto">
+        <Panel Grid.RowSpan="2">
+            <Image c:RemoteImage.Url="{Binding HeroImageUrl}" Stretch="UniformToFill"
+                   HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+            <!-- 上下压暗，保证标语和按钮可读 -->
+            <Border Height="260" VerticalAlignment="Top">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Offset="0" Color="#B30C1214" />
+                        <GradientStop Offset="1" Color="#000C1214" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border Height="200" VerticalAlignment="Bottom">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Offset="0" Color="#000C1214" />
+                        <GradientStop Offset="1" Color="#CC0C1214" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+        </Panel>
+
+        <StackPanel VerticalAlignment="Top" c:SafeArea.TopMargin="32">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                <c:BrandLogo Width="40" Height="40" />
+                <TextBlock Text="ynhuit" FontSize="36" FontWeight="Black" Foreground="#22D36B"
+                           VerticalAlignment="Center" Margin="0,-6,0,0" />
+            </StackPanel>
+            <!-- 标语保持一行：窄屏（≤360dp）整体等比缩小，不会折出孤字 -->
+            <Viewbox Margin="16,40,16,0" MaxWidth="340" HorizontalAlignment="Center"
+                     Stretch="Uniform" StretchDirection="DownOnly">
+                <TextBlock Text="{Binding Tagline}" TextAlignment="Center"
+                           FontSize="33" LineHeight="42" FontWeight="Bold" Foreground="White" />
+            </Viewbox>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="18,2,18,19" Spacing="10">
+            <Button Margin="0,-2" Theme="{StaticResource Dx.OutlinePillButton}" Classes="solid" Height="48"
+                    HorizontalContentAlignment="Center" Command="{Binding GetStartedCommand}">
+                <TextBlock Text="开始" />
+            </Button>
+            <Button Margin="0,-2" Theme="{StaticResource Dx.OutlinePillButton}" Height="48"
+                    HorizontalContentAlignment="Center" Command="{Binding HaveAccountCommand}">
+                <TextBlock Text="已经有账户" />
+            </Button>
+            <!-- 云湖模式：登录入口注明用的是云湖账户 -->
+            <TextBlock Text="使用云湖账户登录" FontSize="14" Foreground="#8BA2AD" HorizontalAlignment="Center"
+                       IsVisible="{Binding IsYunhu}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

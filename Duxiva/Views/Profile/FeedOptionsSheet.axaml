@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Profile"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Profile.FeedOptionsSheet"
+             x:DataType="vm:FeedOptionsSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <!-- 流式字号：菜单行共用样式（只给最小行高，文字变大时行自动长高） -->
+        <StyleInclude Source="avares://Duxiva/Styles/FluidType.axaml" />
+    </UserControl.Styles>
+    <StackPanel Margin="0,18,0,16">
+        <DockPanel Margin="20,0,18,12">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="信息流选项" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <Border Height="1" Margin="20,0" Background="{DynamicResource Dx.Brush.Divider}" />
+        <ItemsControl ItemsSource="{Binding Sorts}" Margin="0,4,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FeedSortOption">
+                    <Button Classes="fluid-sheet-row" MinHeight="60" Padding="20,0,18,0"
+                            Command="{Binding #Root.((vm:FeedOptionsSheetViewModel)DataContext).PickSortCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <Panel DockPanel.Dock="Right">
+                                <PathIcon Data="{StaticResource Ph.Check}" Width="26" Height="26"
+                                          IsVisible="{Binding IsSelected}" />
+                                <PathIcon Data="{StaticResource Ph.CaretRight}" Width="26" Height="26"
+                                          IsVisible="{Binding HasTime}" />
+                            </Panel>
+                            <PathIcon DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,16,0"
+                                      Data="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Text}" FontSize="17" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding TimeText}" FontSize="13.5" IsVisible="{Binding HasTime}"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Border Height="1" Margin="20,4,20,0" Background="{DynamicResource Dx.Brush.Divider}" />
+        <TextBlock Text="筛选" FontSize="16" Margin="20,18,20,12" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <ItemsControl ItemsSource="{Binding Filters}" Margin="20,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FilterChip">
+                    <Button Height="48" Theme="{StaticResource Dx.OutlinePill}" MinHeight="38" Padding="12,0,14,0" Margin="0,-5,10,-5"
+                            Classes.on="{Binding IsSelected}"
+                            Command="{Binding #Root.((vm:FeedOptionsSheetViewModel)DataContext).PickFilterCommand}"
+                            CommandParameter="{Binding}">
+                        <Button.Styles>
+                            <Style Selector="Button.on">
+                                <Setter Property="Background" Value="{DynamicResource Dx.Brush.ChipOn}" />
+                            </Style>
+                        </Button.Styles>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource Ph.Check}" Width="18" Height="18" IsVisible="{Binding IsSelected}" />
+                            <TextBlock Text="{Binding Text}" FontSize="15" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Community"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Community.BestContentSheet"
+             x:DataType="vm:BestContentSheetViewModel"
+             c:BottomSheetHost.ShowHandle="False">
+    <StackPanel Margin="0,16,0,14">
+        <DockPanel Margin="20,0,16,12">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <Border Height="1" Margin="20,0" Background="{DynamicResource Dx.Brush.Divider}" />
+        <TextBlock Text="不要错过该社区的热门帖子或热门内容。" FontSize="16" Margin="20,16,20,0" TextWrapping="Wrap" />
+        <Button Theme="{StaticResource Dx.PillButton}" Classes="secondary" Margin="20,28,20,0" HorizontalAlignment="Stretch"
+                MinHeight="52" FontSize="16" Content="获取社区提醒" Command="{Binding EnableCommand}" />
+        <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                MinHeight="52" Margin="20,4,20,0" FontSize="16" FontWeight="Bold" Content="暂不" Command="{Binding CloseCommand}" />
+    </StackPanel>
+</UserControl>

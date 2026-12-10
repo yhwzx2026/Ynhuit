@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotHomeCommunitySheet"
+             x:DataType="vm:BotHomeCommunitySheetViewModel">
+    <!-- 「行为与权限」→ 选择主板块：只列出已加入的社区 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Styles/Bots.axaml" />
+    </UserControl.Styles>
+    <StackPanel Margin="0,0,0,12">
+        <TextBlock Text="选择主板块" FontSize="19" FontWeight="Bold" Margin="18,2,18,2" />
+        <TextBlock Classes="bx-hint" Text="bot 的主板块必须是你加入的社区" Margin="18,0,18,8" />
+        <TextBlock Text="你还没有加入任何社区" Margin="18,8" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                   IsVisible="{Binding IsEmpty}" />
+        <ScrollViewer MaxHeight="460">
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BotHomeCommunityItem">
+                        <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding PickCommand}">
+                            <Border Classes="bx-choice" Padding="18,8">
+                                <DockPanel>
+                                    <Panel DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,12,0">
+                                        <Border CornerRadius="18" Background="{Binding IconBrush}">
+                                            <TextBlock Text="{Binding Initial}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="White" />
+                                        </Border>
+                                        <Border CornerRadius="18" ClipToBounds="True" IsVisible="{Binding HasIcon}">
+                                            <Image c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill" />
+                                        </Border>
+                                    </Panel>
+                                    <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.Check}" Width="20" Height="20"
+                                              Foreground="{StaticResource Dx.Brush.Brand}" IsVisible="{Binding IsSelected}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="bx-hint" Text="{Binding StatsLine}"
+                                                   IsVisible="{Binding StatsLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </StackPanel>
+</UserControl>

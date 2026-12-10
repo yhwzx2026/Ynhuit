@@ -1,0 +1,79 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 帖子 / 评论通用样式：投票按钮、小图标按钮、描边胶囊 -->
+
+    <!-- 小号图标按钮（评论操作栏） -->
+    <Style Selector="Button.sm">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+    </Style>
+
+    <!-- 投票：Content 由样式给出，便于在已投票时换成实心图标 -->
+    <Style Selector="Button.vote-up">
+        <Setter Property="Content" Value="{StaticResource Ph.ArrowFatUp}" />
+    </Style>
+    <Style Selector="Button.vote-up.on">
+        <Setter Property="Content" Value="{StaticResource Ph.ArrowFatUpFill}" />
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+    </Style>
+    <Style Selector="Button.vote-down">
+        <Setter Property="Content" Value="{StaticResource Ph.ArrowFatDown}" />
+    </Style>
+    <Style Selector="Button.vote-down.on">
+        <Setter Property="Content" Value="{StaticResource Ph.ArrowFatDownFill}" />
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Downvote}" />
+    </Style>
+    <Style Selector="TextBlock.score">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+    </Style>
+    <Style Selector="TextBlock.score.up">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+    </Style>
+    <Style Selector="TextBlock.score.down">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Downvote}" />
+    </Style>
+
+    <!-- 帖子操作栏里的描边胶囊容器 -->
+    <!-- Reddit 实测：投票/评论胶囊高约 28-30dp（原 40 太高） -->
+    <Style Selector="Border.action-pill">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Divider}" />
+    </Style>
+    <Style Selector="Border.action-pill Button">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="37" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+    </Style>
+    <!-- 已投票的图标色要盖过上面胶囊里按钮的统一前景色 -->
+    <Style Selector="Border.action-pill Button.vote-up.on">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+    </Style>
+    <Style Selector="Border.action-pill Button.vote-down.on">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Downvote}" />
+    </Style>
+    <Style Selector="Border.action-pill TextBlock.score">
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+    </Style>
+    <Style Selector="Border.action-pill TextBlock.score.up">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+    </Style>
+    <Style Selector="Border.action-pill TextBlock.score.down">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Downvote}" />
+    </Style>
+
+    <!-- 评论编辑器发送按钮：可用时浅色，不可用时深灰 -->
+    <Style Selector="Button#SendButton">
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonPrimary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.OnButtonPrimary}" />
+    </Style>
+    <Style Selector="Button#SendButton:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonSecondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+    </Style>
+</Styles>

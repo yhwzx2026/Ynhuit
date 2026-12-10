@@ -1,0 +1,55 @@
+{
+  "id": "t3_pcbuild_alienware",
+  "subduxiva": "PcBuild",
+  "subduxivaColor": "#E8E8E8",
+  "author": "TheMiskeenBoy",
+  "age": "3 天",
+  "title": "Alienware PC: Be Honest, was this a Good Deal?",
+  "flair": "Completed Build - Rate My Setup / Setup Advice",
+  "image": "avares://Duxiva/Assets/Images/post_pcbuild.jpg",
+  "imageAspect": 0.75,
+  "body": "Since I was a kid, I’ve always wanted an Alienware, and I finally pulled the trigger. What sold me is that this generation uses a standard motherboard and PSU, a case that doesn’t use proprietary parts, so I can actually swap components out in the future.\n\nAs someone who’s new to the PC scene, and considering today’s prices for prebuilts vs. building my own, was this a good deal, or am I $6,650 in the hole? 😭",
+  "score": 796,
+  "commentCount": 356,
+  "crosspostCount": 2,
+  "comments": [
+    {
+      "author": "AutoModerator", "isApp": true, "collapsed": true, "age": "3 天", "score": 1, "avatarColor": "#46D160",
+      "body": "We're part of a wider community! Please make sure to read the rules and join our Discord for faster help."
+    },
+    {
+      "author": "Ka-Chow-mf", "age": "3 天", "edited": true, "score": 212, "awards": 1, "avatarColor": "#FF8FA3",
+      "body": "Besides the deal I did not know alienware changed their build for these systems. There is intakes for gpu, the motherboard seems to be an actual standard form factor. And that case seems a lot less restrictive than their older stuff. Good on them honestly.",
+      "replies": [
+        {
+          "author": "Real-Phrase-5738", "age": "3 天", "score": 40, "avatarColor": "#D9DDE0",
+          "body": "Yeah they did this recently if I recall. Its all ATX standardized now so you can upgrade and not worry about proprietary parts.",
+          "replies": [
+            {
+              "author": "TheMiskeenBoy", "age": "3 天", "score": 18, "avatarColor": "#8FB58C",
+              "body": "Big reason why I didn’t purchase before , although I don’t understand everything about PC’s I wanted the freedom to swap out parts in the future !"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "author": "QuietFrameRate", "age": "3 天", "score": 154, "avatarColor": "#7FB6FF",
+      "body": "Price check aside, that cable management is clean. Post your full specs and people can tell you exactly what a DIY build would have cost.",
+      "replies": [
+        {
+          "author": "TheMiskeenBoy", "age": "3 天", "score": 31, "avatarColor": "#8FB58C",
+          "body": "Will do! It's a 9800X3D with a 5090, 64GB RAM and 4TB storage."
+        },
+        {
+          "author": "ThermalPasteChef", "age": "2 天", "score": 12, "avatarColor": "#FFB86B",
+          "body": "With those parts you're within a few hundred of DIY honestly. Warranty is worth something too."
+        }
+      ]
+    },
+    {
+      "author": "u_r_overthinking", "age": "2 天", "score": 87, "avatarColor": "#C59BFF",
+      "body": "If you're happy with it and it plays everything you want, it was a good deal. Enjoy the machine!"
+    }
+  ]
+}

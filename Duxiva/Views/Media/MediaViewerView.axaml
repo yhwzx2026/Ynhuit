@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Duxiva.ViewModels.Media"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             xmlns:m="using:Duxiva.Controls.Motion"
+             mc:Ignorable="d" d:DesignWidth="411" d:DesignHeight="914"
+             x:Class="Duxiva.Views.Media.MediaViewerView"
+             x:DataType="vm:MediaViewerViewModel">
+    <Design.DataContext>
+        <vm:MediaViewerViewModel />
+    </Design.DataContext>
+    <UserControl.Styles>
+        <!-- 黑底上的白色图标 / 文字，带轻微阴影（亮画面上也看得清） -->
+        <Style Selector="Button.ctl">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Effect" Value="drop-shadow(0 1 4 #99000000)" />
+        </Style>
+        <Style Selector="Button.ctl.vote-up.on">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+        </Style>
+        <Style Selector="Button.ctl.vote-down.on">
+            <Setter Property="Foreground" Value="#8A80FF" />
+        </Style>
+        <Style Selector="TextBlock.score">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="TextBlock.score.up">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+        </Style>
+        <Style Selector="TextBlock.score.down">
+            <Setter Property="Foreground" Value="#8A80FF" />
+        </Style>
+        <Style Selector="Button.pp"><Setter Property="Content" Value="{StaticResource Ph.PlayFill}" /></Style>
+        <Style Selector="Button.pp.playing"><Setter Property="Content" Value="{StaticResource Ph.PauseFill}" /></Style>
+        <!-- 底部操作胶囊：液态玻璃（整颗胶囊随按下果冻形变 + 透镜鼓起；玻璃 Off → 不透明实色） -->
+        <Style Selector="g|LiquidGlass.vpill">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Refraction" Value="0.5" />
+            <Setter Property="Profile" Value="Soft" />
+            <Setter Property="ShadowOpacity" Value="0.5" />
+            <Setter Property="m:Jelly.IsEnabled" Value="True" />
+            <Setter Property="m:Jelly.Depth" Value="0.05" />
+            <Setter Property="m:Jelly.Shrink" Value="0.015" />
+        </Style>
+        <Style Selector="g|LiquidGlass.vpill Button">
+            <Setter Property="c:BreathFeedback.IsEnabled" Value="False" />
+        </Style>
+        <Style Selector="g|LiquidGlass.vpill Button.ctl">
+            <Setter Property="Effect" Value="{x:Null}" />
+        </Style>
+        <Style Selector="g|LiquidGlass.vpill Button.ctl">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+        </Style>
+        <!-- 界面显示 / 隐藏（点画面切换）：淡入淡出 -->
+        <Style Selector="Panel.chrome">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="SineEaseOut" /></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel.chrome.hidden">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Name="Root">
+        <!-- 黑色背景：下滑关闭时随手势淡出 -->
+        <Border Background="Black" Opacity="{Binding BackdropOpacity}" />
+
+        <!-- 图片 / 视频画面：左右翻页、双击 / 捏合缩放、下滑关闭；单击 = 切换界面（图片）或播放 / 暂停（视频） -->
+        <c:MediaPager Name="Pager" Sources="{Binding PagerSources}" Index="{Binding Index}" Stretch="Uniform"
+                      DecodeWidth="1440" ZoomEnabled="{Binding IsImage}" DismissEnabled="True" ShowIndicator="False" PageGap="16"
+                      TapCommand="{Binding TapCommand}" />
+
+        <!-- 视频暂停时的中央播放按钮 -->
+        <Border Width="76" Height="76" CornerRadius="38" Background="#80000000" IsHitTestVisible="False"
+                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowCenterPlay}">
+            <PathIcon Data="{StaticResource Ph.PlayFill}" Width="40" Height="40" Foreground="White" Margin="4,0,0,0" />
+        </Border>
+
+        <!-- 界面层固定深色（玻璃底色 / 文字在黑底媒体上始终可读） -->
+        <ThemeVariantScope RequestedThemeVariant="Dark">
+        <Panel Classes="chrome" Classes.hidden="{Binding !ChromeVisible}" Opacity="{Binding BackdropOpacity}">
+            <!-- 顶栏：玻璃圆钮（关闭 / 分享，按下果冻形变）+ 玻璃页码胶囊 -->
+            <Grid VerticalAlignment="Top" Height="60" ColumnDefinitions="Auto,*,Auto" Margin="10,0"
+                  c:SafeArea.TopMargin="0">
+                <Button Theme="{StaticResource Dx.GlassIconButton}" Foreground="White" Content="{StaticResource Ph.X}"
+                        Command="{Binding CloseCommand}" AutomationProperties.Name="关闭" />
+                <g:LiquidGlass Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Height="30"
+                               CornerRadius="999" Refraction="0.3" Profile="Soft" ShadowOpacity="0.4" IsVisible="{Binding ShowIndex}">
+                    <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="Bold" Foreground="White"
+                               Margin="12,0" VerticalAlignment="Center" />
+                </g:LiquidGlass>
+                <Button Grid.Column="2" Theme="{StaticResource Dx.GlassIconButton}" Foreground="White"
+                        Content="{StaticResource Ph.ShareFat}" Command="{Binding ShareCommand}" AutomationProperties.Name="分享" />
+            </Grid>
+
+            <!-- 底栏：标题、视频控制、赞 / 评论 / 分享 -->
+            <StackPanel VerticalAlignment="Bottom">
+                <StackPanel.Background>
+                    <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
+                        <GradientStop Color="#00000000" Offset="0" />
+                        <GradientStop Color="#80000000" Offset="0.45" />
+                        <GradientStop Color="#A6000000" Offset="1" />
+                    </LinearGradientBrush>
+                </StackPanel.Background>
+                <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Margin="12,40,12,0" Command="{Binding OpenPostCommand}">
+                    <StackPanel Margin="4" Spacing="2">
+                        <TextBlock Text="{Binding Community}" FontSize="13" FontWeight="Bold" Foreground="#CCFFFFFF" />
+                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="White"
+                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+
+                <!-- 视频：播放 / 暂停 + 可拖动进度条 + 时间 -->
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,6,14,0" Height="44" IsVisible="{Binding IsVideo}">
+                    <Button Theme="{StaticResource Dx.IconButton}" Classes="ctl pp" Classes.playing="{Binding IsPlaying}"
+                            Command="{Binding TogglePlayCommand}" />
+                    <c:VideoScrubber Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Value="{Binding Progress}" />
+                    <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontSize="13" Foreground="White" VerticalAlignment="Center" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,10,12,16">
+                    <g:LiquidGlass Classes="vpill">
+                        <StackPanel Orientation="Horizontal">
+                            <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="ctl vote-up"
+                                    Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                            <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}" Classes.down="{Binding Vote.IsDown}"
+                                       Text="{Binding Vote.ScoreText}" />
+                            <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="ctl vote-down"
+                                    Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                        </StackPanel>
+                    </g:LiquidGlass>
+                    <g:LiquidGlass Classes="vpill">
+                        <Button Classes="dx-bare hitpad" Padding="0" Command="{Binding OpenPostCommand}"
+                                c:BreathFeedback.CornerRadius="20">
+                            <StackPanel Orientation="Horizontal" Margin="10,0,16,0" Spacing="6" VerticalAlignment="Center" Height="40">
+                                <PathIcon Data="{StaticResource Ph.ChatCircle}" Width="22" Height="22" Foreground="White" />
+                                <TextBlock Classes="score" Text="{Binding CommentText}" />
+                            </StackPanel>
+                        </Button>
+                    </g:LiquidGlass>
+                    <g:LiquidGlass Classes="vpill">
+                        <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="ctl" Content="{StaticResource Ph.ShareFat}"
+                                Command="{Binding ShareCommand}" />
+                    </g:LiquidGlass>
+                </StackPanel>
+            </StackPanel>
+        </Panel>
+        </ThemeVariantScope>
+    </Grid>
+</UserControl>

@@ -1,0 +1,87 @@
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Duxiva.Services;
+using Duxiva.ViewModels.Community;
+using Duxiva.ViewModels.Inbox;
+using Duxiva.ViewModels.Feed;
+using Duxiva.ViewModels.Profile;
+
+namespace Duxiva.ViewModels.Shell;
+
+/// <summary>
+/// 根页面：底部 Tab + 左侧抽屉。各 Tab 页面常驻，切换时保留滚动位置等状态。
+/// 返回键：先关抽屉，再回到「主页」Tab，最后交给系统（退出）。
+/// </summary>
+public partial class MainShellViewModel : ViewModelBase, IBackHandler, IFullBleedPage
+{
+    public MainShellViewModel(AppServices app)
+    {
+        App = app;
+        Home = new HomeFeedViewModel(app, OpenDrawer);
+        Bots = new Duxiva.ViewModels.Bots.BotsHubViewModel(app);
+        Inbox = new InboxViewModel(app);
+        Profile = new ProfileViewModel(app);
+        Drawer = new DrawerViewModel(app, () => IsDrawerOpen = false);
+        app.Tabs.PropertyChanged += OnTabsChanged;
+        // 设置 → 我的 Bots、其他页面「管理 bot」：切到 Bots Tab 并打开对应 bot 的面板（null = 第一个）
+        app.OpenBotPanel = ic =>
+        {
+            app.Nav.PopToRoot();
+            app.Tabs.Selected = AppTab.Bots;
+            _ = Bots.OpenBotAsync(ic);
+        };
+        CurrentPage = Home;
+    }
+
+    public MainShellViewModel() : this(new AppServices()) { }
+
+    public AppServices App { get; }
+    public TabBarViewModel Tabs => App.Tabs;
+    public HomeFeedViewModel Home { get; }
+    /// <summary>Bots Tab（Discord 式服务器栏）。</summary>
+    public Duxiva.ViewModels.Bots.BotsHubViewModel Bots { get; }
+    public InboxViewModel Inbox { get; }
+    public ProfileViewModel Profile { get; }
+    public DrawerViewModel Drawer { get; }
+    /// <summary>「社区推荐」Tab（只对注册 1 个月内的成员显示），首次切到时创建。</summary>
+    public CommunitiesTabViewModel Discover => _discover ??= new CommunitiesTabViewModel(App, discover: true);
+    private CommunitiesTabViewModel? _discover;
+
+    [ObservableProperty]
+    public partial ViewModelBase CurrentPage { get; private set; }
+
+    /// <summary>只有「你」Tab（个人主页）的头图延伸到状态栏下。</summary>
+    public bool IsFullBleed => CurrentPage == Profile;
+
+    partial void OnCurrentPageChanged(ViewModelBase value) => OnPropertyChanged(nameof(IsFullBleed));
+
+    [ObservableProperty]
+    public partial bool IsDrawerOpen { get; set; }
+
+    private void OpenDrawer() => IsDrawerOpen = true;
+
+    [RelayCommand]
+    private void CloseDrawer() => IsDrawerOpen = false;
+
+    private void OnTabsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(TabBarViewModel.Selected)) return;
+        CurrentPage = Tabs.Selected switch
+        {
+            AppTab.Bots => Bots,
+            AppTab.Inbox => Inbox,
+            AppTab.Profile => Profile,
+            AppTab.Discover => Discover,
+            _ => Home,
+        };
+        if (Tabs.Selected == AppTab.Inbox) Inbox.Activate();   // 回到收件箱：刷新通知 / 消息和角标
+    }
+
+    public bool HandleBack()
+    {
+        if (IsDrawerOpen) { IsDrawerOpen = false; return true; }
+        if (Tabs.Selected != AppTab.Home) { Tabs.Selected = AppTab.Home; return true; }
+        return false;
+    }
+}

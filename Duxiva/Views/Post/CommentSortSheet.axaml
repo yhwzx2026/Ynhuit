@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.CommentSortSheet"
+             x:DataType="vm:CommentSortSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <!-- 流式字号：菜单行共用样式（只给最小行高，文字变大时行自动长高） -->
+        <StyleInclude Source="avares://Duxiva/Styles/FluidType.axaml" />
+    </UserControl.Styles>
+    <StackPanel Margin="0,18,0,10">
+        <DockPanel Margin="18,0,18,10">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SortOption">
+                    <StackPanel>
+                    <Button Classes="fluid-sheet-row" MinHeight="55" Padding="25,0,18,0"
+                            Command="{Binding #Root.((vm:CommentSortSheetViewModel)DataContext).PickCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.Check}" Width="26" Height="26"
+                                      Foreground="{DynamicResource Dx.Brush.TextPrimary}" IsVisible="{Binding IsSelected}" />
+                            <StackPanel Orientation="Horizontal" Spacing="15">
+                                <PathIcon Width="24" Height="24" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                          Data="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}" />
+                                <TextBlock Text="{Binding Text}" FontSize="16.5" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                    <!-- 行内时间范围（社区排序「最佳」）-->
+                    <ItemsControl ItemsSource="{Binding Times}" IsVisible="{Binding ShowTimes}" Margin="64,0,18,10">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SortOption">
+                                <Button Theme="{StaticResource Dx.OutlinePill}" Classes="chip" Classes.on="{Binding IsSelected}"
+                                        Command="{Binding #Root.((vm:CommentSortSheetViewModel)DataContext).PickTimeCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Text}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

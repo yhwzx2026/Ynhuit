@@ -1,0 +1,62 @@
+[
+  {
+    "community": {
+      "id": "9e6db617-a0ea-5fa3-9892-e4bbe6483948",
+      "name": "classicwow",
+      "title": "classicwow",
+      "description": "World of Warcraft Classic.",
+      "visibility": "public",
+      "nsfw": false,
+      "icon_url": "http://127.0.0.1:8765/img/icon_classicwow.png",
+      "banner_url": "",
+      "member_count": 1100000,
+      "created_at": "2025-09-30T16:11:06Z"
+    },
+    "blurb": "Players critique lazy storytelling in Skyborne starting zone"
+  },
+  {
+    "community": {
+      "id": "21e6e7b6-106d-5416-bea5-f6c7475dca42",
+      "name": "TwentiesIndia",
+      "title": "TwentiesIndia",
+      "description": "A community for Indians in their twenties.",
+      "visibility": "public",
+      "nsfw": false,
+      "icon_url": "http://127.0.0.1:8765/img/icon_twentiesindia.png",
+      "banner_url": "",
+      "member_count": 512000,
+      "created_at": "2025-09-30T16:11:06Z"
+    },
+    "blurb": "Discussion on double standards in relationship roles and food choices"
+  },
+  {
+    "community": {
+      "id": "a93f7925-19fa-5fa6-8f8a-ff2b9fd2b549",
+      "name": "FitTheWord",
+      "title": "FitTheWord",
+      "description": "Fit the word into the picture.",
+      "visibility": "public",
+      "nsfw": false,
+      "icon_url": "http://127.0.0.1:8765/img/icon_fittheword.png",
+      "banner_url": "",
+      "member_count": 38000,
+      "created_at": "2025-09-30T16:11:06Z"
+    },
+    "blurb": "Users rank popular conspiracy theories in a community poll"
+  },
+  {
+    "community": {
+      "id": "fc6cc61d-c7fc-5ce2-beff-8bfb973eb7ac",
+      "name": "OnlineFriend",
+      "title": "OnlineFriend",
+      "description": "Find friends online.",
+      "visibility": "public",
+      "nsfw": false,
+      "icon_url": "http://127.0.0.1:8765/img/icon_onlinefriend.png",
+      "banner_url": "",
+      "member_count": 690000,
+      "created_at": "2025-09-30T16:11:06Z"
+    },
+    "blurb": "Young woman seeks gaming and running friends for casual chat"
+  }
+]

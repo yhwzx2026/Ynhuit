@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotDmListView"
+             x:DataType="vm:BotDmListViewModel"
+             x:Name="Root">
+    <!-- Bots Tab 右侧卡片：与机器人私聊列表（按截图「消息」页：标题、圆形搜索 + 宽胶囊按钮、会话行、右下角悬浮新建对话） -->
+    <UserControl.Styles>
+        <Style Selector="Border.row">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="8,9" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="16,14,14,6" Spacing="12" Classes="dx-content">
+                <TextBlock Text="Bots" FontSize="24" FontWeight="Bold" />
+                <Grid ColumnDefinitions="Auto,*">
+                    <Button Margin="-2" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Background="{DynamicResource Dx.Brush.Fill}"
+                            Content="{StaticResource Ph.MagnifyingGlass}" Command="{Binding ToggleSearchCommand}" />
+                    <Button Height="48" Grid.Column="1" Theme="{StaticResource Dx.PillButton}" MinHeight="44" Margin="10,-2,0,-2" Padding="12,0"
+                            HorizontalAlignment="Stretch" Background="{DynamicResource Dx.Brush.Fill}"
+                            Foreground="{DynamicResource Dx.Brush.TextPrimary}" Command="{Binding AddBotCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource Ph.Robot}" Width="20" Height="20" />
+                            <TextBlock Text="添加机器人" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border CornerRadius="22" Padding="14,2" Background="{DynamicResource Dx.Brush.InputFill}" IsVisible="{Binding IsSearching}">
+                    <DockPanel>
+                        <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.MagnifyingGlass}" Width="18" Height="18" Margin="0,0,8,0"
+                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <Panel>
+                            <TextBlock Text="搜索对话" FontSize="15" VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Foreground="{DynamicResource Dx.Brush.TextDisabled}"
+                                       IsVisible="{Binding Query, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding Query}" />
+                        </Panel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <ScrollViewer c:DockInset.PadBottom="True">
+                <StackPanel Classes="dx-content" Margin="0,4,0,8">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BotConversationRow">
+                                <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="8,1"
+                                        Command="{Binding #Root.((vm:BotDmListViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}">
+                                    <Border Classes="row">
+                                        <DockPanel>
+                                            <Panel DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <Border CornerRadius="23" Background="#2A4A9EFF">
+                                                    <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold" Foreground="#4A9EFF"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border CornerRadius="23" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                                    <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                                                </Border>
+                                            </Panel>
+                                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                                <!-- 左对齐 DockPanel：空间够时标签紧跟名字，不够时先截断名字 -->
+                                                <DockPanel HorizontalAlignment="Left">
+                                                    <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,1" Margin="6,0,0,0" Background="{DynamicResource Dx.Brush.Fill}"
+                                                            VerticalAlignment="Center" IsVisible="{Binding HasTitle}">
+                                                        <TextBlock Text="{Binding CustomTitle}" FontSize="12" FontWeight="Bold" MaxWidth="64"
+                                                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                                    </Border>
+                                                    <c:AiBadge DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding DateText}" FontSize="12" Margin="8,0,0,0"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                <TextBlock Grid.Row="1" Text="{Binding Preview}" FontSize="14" Margin="0,3,0,0"
+                                                           TextTrimming="CharacterEllipsis" MaxLines="1"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                <Border Grid.Row="1" Grid.Column="1" MinWidth="20" MinHeight="20" CornerRadius="10" Padding="5,0"
+                                                        Margin="8,3,0,0" HorizontalAlignment="Right" Background="{StaticResource Dx.Brush.Danger}"
+                                                        IsVisible="{Binding HasUnread}">
+                                                    <TextBlock Text="{Binding UnreadText}" FontSize="11" FontWeight="Bold" Foreground="White"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+                                        </DockPanel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="24,48,24,12" Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="44" Height="44" Foreground="{DynamicResource Dx.Brush.TextDisabled}" />
+                        <TextBlock Text="{Binding EmptyText}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="240"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- 右下角悬浮「新建对话」：始终在胶囊导航上方 -->
+        <Border Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,16,0" c:DockInset.Lift="14" BoxShadow="0 4 14 0 #59000000">
+            <Button Theme="{StaticResource Dx.IconButton}" Width="56" Height="56" Background="{StaticResource Dx.Brush.Brand}"
+                    Foreground="{StaticResource Dx.Brush.OnBrand}" Content="{StaticResource Ph.NotePencil}"
+                    Command="{Binding ComposeCommand}" ToolTip.Tip="新建对话" />
+        </Border>
+    </Panel>
+</UserControl>

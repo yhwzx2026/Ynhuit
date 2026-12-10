@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.CustomFeedSheet"
+             x:DataType="vm:CustomFeedSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <!-- 流式字号：菜单行共用样式（只给最小行高，文字变大时行自动长高） -->
+        <StyleInclude Source="avares://Duxiva/Styles/FluidType.axaml" />
+    </UserControl.Styles>
+    <StackPanel Margin="0,18,0,16">
+        <DockPanel Margin="20,0,18,0">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{loc:Tr customFeed.sheetTitle}" FontSize="20" FontWeight="Bold" />
+                <TextBlock Text="{Binding Subtitle}" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+        <Border Height="1" Margin="20,14,20,4" Background="{DynamicResource Dx.Brush.Divider}" />
+        <ItemsControl ItemsSource="{Binding Feeds}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CustomFeedRow">
+                    <Button Classes="fluid-sheet-row" MinHeight="64" Padding="20,0,18,0"
+                            Command="{Binding #Root.((vm:CustomFeedSheetViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}">
+                        <DockPanel>
+                            <Panel DockPanel.Dock="Right">
+                                <PathIcon Data="{StaticResource Ph.CheckSquareFill}" Width="26" Height="26" IsVisible="{Binding IsMember}" />
+                                <PathIcon Data="{StaticResource Ph.Square}" Width="26" Height="26" IsVisible="{Binding !IsMember}"
+                                          Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </Panel>
+                            <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="20" Background="{Binding IconBrush}" Margin="0,0,14,0">
+                                <TextBlock Text="{Binding Initial}" FontWeight="Bold" Foreground="White" FontSize="17"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontSize="16.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding CountText}" FontSize="13.5" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="fluid-sheet-row" MinHeight="60" Padding="20,0" HorizontalContentAlignment="Left"
+                Command="{Binding StartCreateCommand}"
+                IsVisible="{Binding !IsCreating}">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <Border Width="40" Height="40" CornerRadius="20" BorderThickness="1.5" BorderBrush="{DynamicResource Dx.Brush.Divider}">
+                    <PathIcon Data="{StaticResource Ph.Plus}" Width="22" Height="22" />
+                </Border>
+                <TextBlock Text="{loc:Tr customFeed.create}" FontSize="16.5" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <DockPanel Margin="20,10,18,0" IsVisible="{Binding IsCreating}">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="44" Margin="10,-2,0,-2"
+                    Content="{loc:Tr common.create}" Command="{Binding CreateCommand}" />
+            <Border MinHeight="46" CornerRadius="23" Background="{DynamicResource Dx.Brush.InputFill}" Padding="16,0">
+                <Panel VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Tr customFeed.namePlaceholder}" FontSize="16" IsHitTestVisible="False" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                               IsVisible="{Binding NewName, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="16" Text="{Binding NewName}" MaxLength="50" />
+                </Panel>
+            </Border>
+        </DockPanel>
+    </StackPanel>
+</UserControl>

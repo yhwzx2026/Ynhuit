@@ -1,0 +1,246 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             mc:Ignorable="d" d:DesignWidth="411" d:DesignHeight="914"
+             x:Class="Duxiva.Views.Post.PostDetailView"
+             x:DataType="vm:PostDetailViewModel">
+    <Design.DataContext>
+        <vm:PostDetailViewModel />
+    </Design.DataContext>
+
+    <Panel>
+    <DockPanel>
+        <!-- ===== 顶栏 ===== -->
+        <!-- 搜索评论模式：关闭 + 圆角搜索框 -->
+        <!-- 搜索行 64 / 搜索框 48 是定高 chrome：占位文字 17pt 在 1.3 倍下约 22pt、行高约 31，48 够放；
+             这里不能用 MinHeight——DockPanel 的填充子会被拉满整行，搜索框会变成 64 高。 -->
+        <DockPanel Name="SearchRow" DockPanel.Dock="Top" Height="64" Margin="6,0,12,0" IsVisible="{Binding IsSearching}">
+            <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.X}"
+                    Command="{Binding CancelSearchCommand}" />
+            <!-- 搜索框本身 Height 48 不跟字号缩：里面有个 48 高的清除按钮（热区键），框缩了按钮会戳出来；只缩外面的行高。 -->
+            <Border Height="48" CornerRadius="24" BorderThickness="1.5" Margin="6,0,0,0" Padding="14,0,6,0"
+                    BorderBrush="{DynamicResource Dx.Brush.TextSecondary}">
+                <DockPanel>
+                    <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.MagnifyingGlass}" Width="22" Height="22"
+                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" Margin="0,0,10,0" />
+                    <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                            Content="{StaticResource Ph.XCircle}" Command="{Binding ClearSearchCommand}" />
+                    <Panel VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Tr post.searchComments}" FontSize="16" IsHitTestVisible="False"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                   IsVisible="{Binding SearchQuery, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        <TextBox Name="SearchBox" Theme="{StaticResource Dx.BareTextBox}" Text="{Binding SearchQuery}" />
+                    </Panel>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+        <Grid Name="TopBar" DockPanel.Dock="Top" MinHeight="56" ColumnDefinitions="Auto,*,Auto" Margin="6,0,8,0" IsVisible="{Binding !IsSearching}">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.X}"
+                    Command="{Binding CloseCommand}" />
+            <TextBlock Grid.Column="1" Text="{Binding Subduxiva}" FontSize="17" FontWeight="Bold"
+                       VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding ShowTitleInBar}"
+                       TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.MagnifyingGlass}"
+                        Command="{Binding StartSearchCommand}" />
+                <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.SlidersHorizontal}"
+                        Command="{Binding OpenSortCommand}" />
+                <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.DotsThree}"
+                        Command="{Binding OpenMenuCommand}" />
+                <Button Classes="dx-bare hitpad" Command="{Binding OpenMyProfileCommand}" VerticalAlignment="Center">
+                    <!-- 顶栏右端：当前登录用户的头像（有图显示真图，没图显示本人首字母色块）；点它进自己的个人主页 -->
+                    <Border Width="28" Height="28" CornerRadius="14" ClipToBounds="True"
+                            Background="{Binding MeAvatarBrush}" Margin="6,0,0,0">
+                        <Panel>
+                            <TextBlock Text="{Binding MeInitial}" FontWeight="Bold" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding !HasMeAvatar}" />
+                            <Image c:RemoteImage.Url="{Binding MeAvatar}" IsVisible="{Binding HasMeAvatar}" Stretch="UniformToFill" />
+                        </Panel>
+                    </Border>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid>
+            <ScrollViewer Name="Scroller">
+                <StackPanel Margin="0,0,0,96" Classes="dx-content">
+                    <!-- 翻译提示条：只给最小高度；长文案省略，不挤右侧关闭按钮 -->
+                    <Border Background="{DynamicResource Dx.Brush.Surface}" MinHeight="54"
+                            IsVisible="{Binding ShowTranslateBanner}">
+                        <DockPanel Margin="16,0,6,0">
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Translate}" Width="24" Height="24"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                    Content="{StaticResource Ph.X}" Command="{Binding DismissTranslateCommand}" />
+                            <Button Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" Padding="0" Margin="14,-6,0,-6"
+                                    VerticalAlignment="Center" Command="{Binding ToggleOriginalCommand}">
+                                <TextBlock FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                           TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding TranslateBannerText}" /><Run Text="{Binding TranslateBannerAction}" Foreground="{StaticResource Dx.Brush.Link}" />
+                                </TextBlock>
+                            </Button>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 社区 + 作者 + 订阅 -->
+                    <DockPanel Margin="16,16,16,0">
+                        <!-- 触控热区例外（四件批量第一件）：板块主页按钮，不扩。头像 40x40 本身已够点；它紧贴右侧订阅按钮，垫层会盖住订阅按钮的点击。 -->
+                        <Button DockPanel.Dock="Left" Classes="dx-bare no-hitpad" Command="{Binding OpenCommunityCommand}" VerticalAlignment="Center">
+                            <!-- 社区头像（有图显示真图，没图显示社区名首字母色块；之前是写死的 "v/"，永远看不到真头像） -->
+                            <Border Width="28" Height="28" CornerRadius="14" ClipToBounds="True"
+                                    Background="{Binding SubduxivaBrush}" Margin="0,0,10,0">
+                                <Panel>
+                                    <TextBlock Text="{Binding SubduxivaInitial}" FontWeight="Bold" Foreground="#0C1214"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding !HasSubduxivaIcon}" />
+                                    <Image c:RemoteImage.Url="{Binding SubduxivaIcon}" IsVisible="{Binding HasSubduxivaIcon}" Stretch="UniformToFill" />
+                                </Panel>
+                            </Border>
+                        </Button>
+                        <Button Margin="0,-4" Height="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}"
+                                MinHeight="32" Padding="18,0" FontSize="14"
+                                Classes.secondary="{Binding IsSubscribed}"
+                                Content="{Binding SubscribeText}" Command="{Binding ToggleSubscribeCommand}" />
+                        <!-- 社区名 → 社区页；作者 → 用户主页 -->
+                        <!-- 流式字号：StackPanel 横向拉满（占满订阅按钮左边的余宽），超长名字省略，不挤订阅按钮 -->
+                        <StackPanel VerticalAlignment="Center">
+                            <!-- 触控热区例外（四件批量第一件）：板块主页按钮（板块名），不扩。文字行紧贴作者行，垫层会误触作者按钮。 -->
+                            <Button Classes="dx-bare no-hitpad" Command="{Binding OpenCommunityCommand}">
+                                <TextBlock Text="{Binding Subduxiva}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <!-- 年龄靠右固定、作者名作填充项：长作者名只省略自己，年龄（• 3 天）永远完整显示 -->
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                    <Run Text=" • " /><Run Text="{Binding Age}" />
+                                </TextBlock>
+                                <!-- 触控热区例外（四件批量第一件）：发帖人主页按钮，不扩。行高 22 的文字链，紧贴订阅按钮；垫层会盖住订阅按钮或把点正文误判成点作者。 -->
+                                <Button Classes="dx-bare no-hitpad" Command="{Binding OpenAuthorCommand}">
+                                    <!-- 发帖人头像（有图显示真图，没图显示作者首字母色块占位） -->
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10" ClipToBounds="True"
+                                                Background="{Binding AuthorAvatarBrush}" Margin="0,0,6,0">
+                                            <Panel>
+                                                <TextBlock Text="{Binding AuthorInitial}" FontSize="11" FontWeight="Bold" Foreground="#0C1214"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           IsVisible="{Binding !HasAuthorAvatar}" />
+                                                <Image c:RemoteImage.Url="{Binding AuthorAvatar}" IsVisible="{Binding HasAuthorAvatar}" Stretch="UniformToFill" />
+                                            </Panel>
+                                        </Border>
+                                        <TextBlock FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding AuthorText}" /><InlineUIContainer BaselineAlignment="Center"><c:AiBadge IsVisible="{Binding AuthorIsBot}" /></InlineUIContainer>
+                                        </TextBlock>
+                                    </DockPanel>
+                                </Button>
+                            </DockPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"
+                               FontFamily="{StaticResource Dx.Font.BodyText}"
+                               LineHeight="23" Margin="16,12,16,0" />
+
+                    <Border Background="#006CE0" CornerRadius="11" Padding="8,2,8,2"
+                            HorizontalAlignment="Left" Margin="16,8,16,0" IsVisible="{Binding HasFlair}">
+                        <TextBlock Text="{Binding Flair}" FontSize="13" Foreground="White" TextTrimming="CharacterEllipsis" />
+                    </Border>
+
+                    <!-- 图片 / 多图图集：左右滑动翻页（底部点式分页器，超过 7 张显示「1/N」），点按打开全屏查看器。
+                         正文里的图片（不论 contentType）原位内联（点图同样进查看器），此时不显示顶部轮播，避免同一张图出现两次 -->
+                    <Border CornerRadius="16" ClipToBounds="True" Margin="16,14,16,0" Background="Black"
+                            IsVisible="{Binding HasImages}">
+                        <c:MediaPager Sources="{Binding Images}" Index="{Binding MediaIndex}" AspectRatio="{Binding MediaAspect}"
+                                      DecodeWidth="1440" AutoAspect="True" TapCommand="{Binding OpenMediaCommand}" />
+                    </Border>
+
+                    <c:MarkdownView Text="{Binding Body}" IsMarkdown="True" FontSize="15" LineHeight="21"
+                                    ImageTapCommand="{Binding OpenInlineImageCommand}"
+                                    Margin="16,14,16,0" IsVisible="{Binding HasBody}" />
+                    <!-- 作者编辑过（服务端 edited_at） -->
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="16,8,16,0" IsVisible="{Binding IsEdited}">
+                        <PathIcon Data="{StaticResource Ph.PencilSimple}" Width="14" Height="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="{loc:Tr common.edited}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+
+                    <!-- 操作栏：投票 / 评论数 / 转帖 / 分享 -->
+                    <!-- 流式字号：左列是 WrapPanel——大字号 + 长计数时评论胶囊换到第二行，绝不把分享/转帖顶出屏幕；
+                         右两颗胶囊各占一列固定位，默认字号下仍是一行、分享贴右缘（与原来 DockPanel 效果相同）。
+                         胶囊内 48 高的热区按钮原样保留。 -->
+                    <Grid Margin="16,14,16,16" ColumnDefinitions="*,Auto,Auto">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Top" ItemSpacing="8" LineSpacing="8">
+                            <g:ActionLens><Border Classes="action-pill">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="vote-up"
+                                            Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                                    <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}"
+                                               Classes.down="{Binding Vote.IsDown}" Text="{Binding Vote.ScoreText}" />
+                                    <Border Width="1" Height="16" Margin="10,0,0,0" Background="{DynamicResource Dx.Brush.Divider}" />
+                                    <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="vote-down"
+                                            Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                                </StackPanel>
+                            </Border></g:ActionLens>
+                            <g:ActionLens><Border Classes="action-pill">
+                                <StackPanel Orientation="Horizontal" Margin="2,0,14,0">
+                                    <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ChatCircle}"
+                                            Command="{Binding JoinConversationCommand}" />
+                                    <TextBlock Classes="score" Text="{Binding CommentCountText}" />
+                                </StackPanel>
+                            </Border></g:ActionLens>
+                        </WrapPanel>
+                        <g:ActionLens Grid.Column="1" VerticalAlignment="Top"><Border Classes="action-pill">
+                            <StackPanel Orientation="Horizontal" Margin="2,0,12,0">
+                                <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.Repeat}"
+                                        Command="{Binding CrosspostCommand}" />
+                                <TextBlock Classes="score" Text="{Binding CrosspostText}" />
+                            </StackPanel>
+                        </Border></g:ActionLens>
+                        <g:ActionLens Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Top" Magnify="1.06"><Border Classes="action-pill">
+                            <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ShareFat}"
+                                    Command="{Binding ShareCommand}" />
+                        </Border></g:ActionLens>
+                    </Grid>
+
+                    <!-- 帖子与评论之间的黑色分隔带 -->
+                    <Border Height="10" Background="{DynamicResource Dx.Brush.Gap}" />
+
+                    <!-- ===== 评论（扁平化树） ===== -->
+                    <!-- 每条评论由 ViewLocator 映射到 CommentItemView（视频页对话面板复用） -->
+                    <ItemsControl Name="CommentList" ItemsSource="{Binding VisibleComments}" />
+                    <TextBlock Text="{loc:Tr post.noMatchingComments}" HorizontalAlignment="Center" Margin="0,40,0,0" FontSize="16"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding NoSearchResults}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 跳到下一条一级评论 -->
+            <Button Name="NextCommentButton" Theme="{StaticResource Dx.IconButton}"
+                    Width="52" Height="52" Background="{DynamicResource Dx.Brush.Fill}"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,92"
+                    Content="{StaticResource Ph.CaretDown}" />
+
+            <!-- 底部「加入对话」：MinHeight / CornerRadius 跟字号走（code-behind ApplyChrome），小字号变矮 -->
+            <Button Name="JoinButton" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                    Margin="10,0,10,10" MinHeight="48" CornerRadius="24" Padding="18,0"
+                    Background="{DynamicResource Dx.Brush.TabBar}" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1"
+                    Command="{Binding JoinConversationCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <PathIcon Data="{StaticResource Ph.Plus}" Width="20" Height="20"
+                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    <TextBlock Text="{loc:Tr comment.joinConversation}" FontSize="15" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </DockPanel>
+        <!-- 首次加载：骨架屏（一张帖子卡片形状），让出顶部返回栏；不挡点击，加载中也能返回 -->
+        <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding Load.IsInitialLoading}" IsHitTestVisible="False" Margin="0,60,0,0">
+            <c:PostSkeleton Rows="1" />
+        </Panel>
+    </Panel>
+</UserControl>

@@ -1,0 +1,295 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Inbox"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Inbox.ChatView"
+             x:DataType="vm:ChatViewModel"
+             x:Name="Root">
+    <!-- 1v1 私聊：顶栏（头像、名字）+ 气泡式消息列表（自己的右对齐绿底、对方的左对齐灰底）+ 输入框 -->
+    <UserControl.Styles>
+        <Style Selector="SelectableTextBlock.msg">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="LineHeight" Value="21" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="SelectableTextBlock.msg.pending">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="SelectableTextBlock.msg.failed">
+            <Setter Property="Foreground" Value="#FF6B7D" />
+        </Style>
+        <Style Selector="SelectableTextBlock.msg.mine">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.OnBrand}" />
+        </Style>
+        <Style Selector="TextBlock.dim.mine">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.OnBrand}" />
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="Border.bubble">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="MaxWidth" Value="280" />
+        </Style>
+        <Style Selector="Border.bubble.theirs">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <Style Selector="Border.bubble.mine">
+            <Setter Property="Background" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- 顶栏 -->
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="0,0,0,1">
+            <DockPanel Height="60" Margin="6,0,12,0">
+                <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}"
+                        Command="{Binding BackCommand}" VerticalAlignment="Center" />
+                <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Command="{Binding OpenProfileCommand}"
+                        ToolTip.Tip="查看对方主页">
+                    <DockPanel>
+                        <Panel DockPanel.Dock="Left" Width="38" Height="38" Margin="6,0,10,0" VerticalAlignment="Center">
+                            <Border CornerRadius="19" Background="#2A4A9EFF">
+                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold" Foreground="#4A9EFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border CornerRadius="19" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                            </Border>
+                        </Panel>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding StatusLine}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <!-- 输入栏 -->
+        <StackPanel DockPanel.Dock="Bottom" Classes="dx-content">
+            <!-- 回复引用预览条 -->
+            <Border Margin="12,6,12,0" Padding="10,8" CornerRadius="10" Background="{DynamicResource Dx.Brush.Fill}"
+                    IsVisible="{Binding QuoteRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled" Width="32" Height="32"
+                            Background="Transparent" Content="{StaticResource Ph.X}" Command="{Binding ClearQuoteCommand}" />
+                    <StackPanel Spacing="1">
+                        <TextBlock FontSize="12" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Brand}"
+                                   Text="{Binding QuoteRow.Author.Name, StringFormat='回复 {0}'}" />
+                        <TextBlock Text="{Binding QuoteRow.Text}" FontSize="13" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <!-- 正在编辑条 -->
+            <Border Margin="12,6,12,0" Padding="10,8" CornerRadius="10" Background="{DynamicResource Dx.Brush.Fill}"
+                    IsVisible="{Binding EditingRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled" Width="32" Height="32"
+                            Background="Transparent" Content="{StaticResource Ph.X}" Command="{Binding ClearQuoteCommand}" />
+                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Brand}"
+                               Text="正在编辑" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,8,10,10">
+                <Button Grid.Column="0" Margin="0,0,8,0" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48"
+                        Background="{DynamicResource Dx.Brush.Fill}" Content="{StaticResource Ph.Image}"
+                        Command="{Binding SendImageCommand}" ToolTip.Tip="发图片" VerticalAlignment="Bottom" />
+                <Border Grid.Column="1" CornerRadius="22" Padding="16,4" MinHeight="44" Background="{DynamicResource Dx.Brush.InputFill}">
+                    <Panel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name, StringFormat='发消息给 {0}'}" FontSize="15" IsHitTestVisible="False" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextDisabled}"
+                                   IsVisible="{Binding Draft, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        <TextBox Name="Input" Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding Draft}" MaxLength="2000"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" />
+                    </Panel>
+                </Border>
+                <Panel Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Bottom">
+                    <Button Margin="-2" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Background="{StaticResource Dx.Brush.Brand}"
+                            Foreground="{StaticResource Dx.Brush.OnBrand}" Content="{StaticResource Ph.PaperPlaneRight}"
+                            Command="{Binding SendCommand}" IsVisible="{Binding CanSendNow}" ToolTip.Tip="发送" />
+                    <Button Margin="-2" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48" Background="{DynamicResource Dx.Brush.Fill}"
+                            Foreground="{DynamicResource Dx.Brush.TextDisabled}" Content="{StaticResource Ph.PaperPlaneRight}"
+                            IsEnabled="False" IsVisible="{Binding !CanSendNow}" />
+                </Panel>
+            </Grid>
+        </StackPanel>
+
+        <!-- 消息列表 -->
+        <Panel>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <StackPanel IsVisible="{Binding Load.HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
+                <TextBlock Text="{Binding Load.Error}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" />
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                        Command="{Binding RetryLoadCommand}" />
+            </StackPanel>
+            <ScrollViewer Name="Scroller">
+                <StackPanel Classes="dx-content" Margin="0,4,0,12">
+                    <Button Classes="dx-bare hitpad" HorizontalAlignment="Center" Command="{Binding LoadOlderCommand}" IsVisible="{Binding HasMore}">
+                        <TextBlock Text="加载更早的消息" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Link}" Margin="8,6" />
+                    </Button>
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="24,60,24,0" Spacing="8" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="44" Height="44" Foreground="{DynamicResource Dx.Brush.TextDisabled}" />
+                        <TextBlock Text="{Binding Name, StringFormat='和 {0} 打个招呼吧'}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
+                        <TextBlock Text="私信只对你们两个人可见。" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                                   MaxWidth="260" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                    <ItemsControl Name="MessageList" ItemsSource="{Binding Messages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ChatMessageRow">
+                                <StackPanel>
+                                    <!-- 日期分隔线 -->
+                                    <Grid ColumnDefinitions="*,Auto,*" Margin="16,16,16,2" IsVisible="{Binding HasDay}">
+                                        <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DayLabel}" FontSize="12" FontWeight="Bold" Margin="10,0"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                        <Border Grid.Column="2" Height="1" Background="{DynamicResource Dx.Brush.Divider}" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <!-- 撤回：居中灰字 -->
+                                    <TextBlock Text="{Binding RecalledText}" IsVisible="{Binding IsRecalled}" FontSize="12"
+                                               HorizontalAlignment="Center" Margin="16,4" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <!-- 对方的消息：左对齐 -->
+                                    <Grid ColumnDefinitions="Auto,*" Margin="12,2,56,2" IsVisible="{Binding ShowTheirBubble}">
+                                        <Panel Width="32" Height="32" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,8,0"
+                                               IsVisible="{Binding ShowPeerAvatar}">
+                                            <Border CornerRadius="16" Background="#2A4A9EFF">
+                                                <TextBlock Text="{Binding Author.Initial}" FontSize="13" FontWeight="Bold" Foreground="#4A9EFF"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border CornerRadius="16" ClipToBounds="True" IsVisible="{Binding Author.HasAvatar}">
+                                                <Image c:RemoteImage.Url="{Binding Author.AvatarUrl}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </Panel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Left" Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowPeerName}" Margin="2,0,0,0">
+                                                <TextBlock Text="{Binding Author.Name}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
+                                                           MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding TimeText}" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" ToolTip.Tip="{Binding FullTime}" />
+                                            </StackPanel>
+                                            <Border Classes="bubble theirs">
+                                                <StackPanel>
+                                                    <Border Padding="8,6" CornerRadius="8" Margin="0,0,0,4" Background="{DynamicResource Dx.Brush.Background}"
+                                                            IsVisible="{Binding HasQuote}">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Text="{Binding Message.QuoteText}" FontSize="13" TextWrapping="Wrap" MaxLines="3"
+                                                                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                            <Image c:RemoteImage.Url="{Binding Message.QuoteImageUrl}" MaxWidth="120" MaxHeight="80"
+                                                                   Stretch="Uniform" IsVisible="{Binding Message.QuoteImageUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <SelectableTextBlock Classes="msg" Classes.pending="{Binding IsPending}" Classes.failed="{Binding IsFailed}"
+                                                                         Text="{Binding Text}" ToolTip.Tip="{Binding FullTime}" IsVisible="{Binding IsText}" />
+                                                    <c:MarkdownView Text="{Binding Text}" IsMarkdown="True" FontSize="15" LineHeight="21"
+                                                                    IsVisible="{Binding IsMarkdown}" />
+                                                    <Panel IsVisible="{Binding IsImage}">
+                                                        <Image c:RemoteImage.Url="{Binding Message.ImageUrl}" MaxWidth="240" MaxHeight="240"
+                                                               Stretch="Uniform" />
+                                                        <TextBlock Text="图片上传中…" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsUploading}" />
+                                                    </Panel>
+                                                    <Image c:RemoteImage.Url="{Binding Message.StickerUrl}" Width="120" Height="120"
+                                                           Stretch="Uniform" IsVisible="{Binding IsSticker}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsAudio}">
+                                                        <PathIcon Data="{StaticResource Ph.SpeakerHigh}" Width="16" Height="16" VerticalAlignment="Center" />
+                                                        <TextBlock FontSize="14" VerticalAlignment="Center"
+                                                                   Text="{Binding Message.AudioSeconds, StringFormat='语音 · {0}″'}" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsVideo}">
+                                                        <PathIcon Data="{StaticResource Ph.PlayCircle}" Width="16" Height="16" VerticalAlignment="Center" />
+                                                        <TextBlock FontSize="14" VerticalAlignment="Center"
+                                                                   Text="{Binding Message.VideoSeconds, StringFormat='视频 · {0}″'}" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFile}">
+                                                        <PathIcon Data="{StaticResource Ph.DownloadSimple}" Width="16" Height="16" VerticalAlignment="Center" />
+                                                        <TextBlock FontSize="14" VerticalAlignment="Center" Text="{Binding Message.FileName}" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                                                    </StackPanel>
+                                                    <StackPanel IsVisible="{Binding IsArticle}" Spacing="2">
+                                                        <TextBlock Text="{Binding Message.PostTitle}" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Message.PostContent}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="这条消息暂不支持显示" FontSize="14"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsUnsupported}" />
+                                                    <TextBlock Text="已编辑" FontSize="11" Margin="0,4,0,0"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsEdited}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" IsVisible="{Binding IsFailed}" Margin="0,-4,0,-4"
+                                                    Command="{Binding #Root.((vm:ChatViewModel)DataContext).RetryCommand}" CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <PathIcon Data="{StaticResource Ph.Warning}" Width="14" Height="14" Foreground="#FF6B7D" />
+                                                    <TextBlock Text="发送失败，点按重试" FontSize="12" Foreground="#FF6B7D" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <!-- 自己的消息：右对齐 -->
+                                    <Grid ColumnDefinitions="*,Auto" Margin="56,2,12,2" IsVisible="{Binding ShowMyBubble}">
+                                        <StackPanel Grid.Column="0" HorizontalAlignment="Right" Spacing="2">
+                                            <Border Classes="bubble mine">
+                                                <StackPanel>
+                                                    <Border Padding="8,6" CornerRadius="8" Margin="0,0,0,4" Background="#1A000000"
+                                                            IsVisible="{Binding HasQuote}">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Classes="dim mine" Text="{Binding Message.QuoteText}" FontSize="13" TextWrapping="Wrap" MaxLines="3"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <Image c:RemoteImage.Url="{Binding Message.QuoteImageUrl}" MaxWidth="120" MaxHeight="80"
+                                                                   Stretch="Uniform" IsVisible="{Binding Message.QuoteImageUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <SelectableTextBlock Classes="msg mine" Classes.pending="{Binding IsPending}" Classes.failed="{Binding IsFailed}"
+                                                                         Text="{Binding Text}" ToolTip.Tip="{Binding FullTime}" IsVisible="{Binding IsText}" />
+                                                    <c:MarkdownView Text="{Binding Text}" IsMarkdown="True" FontSize="15" LineHeight="21"
+                                                                    IsVisible="{Binding IsMarkdown}" />
+                                                    <Panel IsVisible="{Binding IsImage}">
+                                                        <Image c:RemoteImage.Url="{Binding Message.ImageUrl}" MaxWidth="240" MaxHeight="240"
+                                                               Stretch="Uniform" />
+                                                        <TextBlock Text="图片上传中…" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsUploading}" />
+                                                    </Panel>
+                                                    <Image c:RemoteImage.Url="{Binding Message.StickerUrl}" Width="120" Height="120"
+                                                           Stretch="Uniform" IsVisible="{Binding IsSticker}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsAudio}">
+                                                        <PathIcon Data="{StaticResource Ph.SpeakerHigh}" Width="16" Height="16" VerticalAlignment="Center" />
+                                                        <TextBlock Classes="dim mine" FontSize="14" VerticalAlignment="Center"
+                                                                   Text="{Binding Message.AudioSeconds, StringFormat='语音 · {0}″'}" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsVideo}">
+                                                        <PathIcon Data="{StaticResource Ph.PlayCircle}" Width="16" Height="16" VerticalAlignment="Center" />
+                                                        <TextBlock Classes="dim mine" FontSize="14" VerticalAlignment="Center"
+                                                                   Text="{Binding Message.VideoSeconds, StringFormat='视频 · {0}″'}" />
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFile}">
+                                                        <PathIcon Data="{StaticResource Ph.DownloadSimple}" Width="16" Height="16" VerticalAlignment="Center" />
+                                                        <TextBlock Classes="dim mine" FontSize="14" VerticalAlignment="Center" Text="{Binding Message.FileName}" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                                                    </StackPanel>
+                                                    <StackPanel IsVisible="{Binding IsArticle}" Spacing="2">
+                                                        <TextBlock Text="{Binding Message.PostTitle}" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Classes="dim mine" Text="{Binding Message.PostContent}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <TextBlock Classes="dim mine" Text="这条消息暂不支持显示" FontSize="14" IsVisible="{Binding IsUnsupported}" />
+                                                    <TextBlock Classes="dim mine" Text="已编辑" FontSize="11" Margin="0,4,0,0" IsVisible="{Binding IsEdited}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock Text="{Binding TimeText}" FontSize="11" HorizontalAlignment="Right" Margin="0,1,2,0"
+                                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding ShowMyTime}" ToolTip.Tip="{Binding FullTime}" />
+                                            <Button Classes="dx-bare hitpad" HorizontalAlignment="Right" IsVisible="{Binding IsFailed}" Margin="0,-4,0,-4"
+                                                    Command="{Binding #Root.((vm:ChatViewModel)DataContext).RetryCommand}" CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <PathIcon Data="{StaticResource Ph.Warning}" Width="14" Height="14" Foreground="#FF6B7D" />
+                                                    <TextBlock Text="发送失败，点按重试" FontSize="12" Foreground="#FF6B7D" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

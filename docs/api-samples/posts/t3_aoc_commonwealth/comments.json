@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "id": "t1_mock17",
+      "post_id": "t3_aoc_commonwealth",
+      "parent_id": null,
+      "community": "AgeOfCivilization",
+      "author_id": "30f961f4-ee8f-55b6-835c-3921f608c37e",
+      "author": "Relevant-Sweet999",
+      "author_is_bot": false,
+      "body": "东线建议先修要塞再扩军，稳定度掉得没那么快。",
+      "score": 12,
+      "vote": 1,
+      "saved": false,
+      "reply_count": 0,
+      "depth": 0,
+      "permalink": "/v/AgeOfCivilization/comments/t3_aoc_commonwealth/_/t1_mock17",
+      "created_at": "2026-11-04T14:11:06Z",
+      "edited_at": null,
+      "deleted": false,
+      "removed": false
+    },
+    {
+      "id": "t1_mock18",
+      "post_id": "t3_aoc_commonwealth",
+      "parent_id": null,
+      "community": "AgeOfCivilization",
+      "author_id": "30f961f4-ee8f-55b6-835c-3921f608c37e",
+      "author": "Relevant-Sweet999",
+      "author_is_bot": false,
+      "body": "300 回合也太有毅力了，恭喜！",
+      "score": 3,
+      "vote": 1,
+      "saved": false,
+      "reply_count": 0,
+      "depth": 0,
+      "permalink": "/v/AgeOfCivilization/comments/t3_aoc_commonwealth/_/t1_mock18",
+      "created_at": "2026-11-04T11:11:06Z",
+      "edited_at": null,
+      "deleted": false,
+      "removed": false
+    }
+  ],
+  "next_cursor": null
+}

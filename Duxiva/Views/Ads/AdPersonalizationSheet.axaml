@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Ads"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Ads.AdPersonalizationSheet"
+             x:DataType="vm:AdPersonalizationSheetViewModel"
+             c:BottomSheetHost.PreferredHeight="772">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.p">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="LineHeight" Value="23" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSoft}" />
+            <Setter Property="Margin" Value="0,0,0,26" />
+        </Style>
+        <Style Selector="Run.a">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Link}" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel Margin="16,0,16,12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled" Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="你的广告个性化选择" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,10,0,0">
+            <Button Theme="{StaticResource Dx.PillButton}" Classes="secondary" HorizontalAlignment="Stretch"
+                    Content="拒绝" Command="{Binding DeclineCommand}" />
+            <Button Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch"
+                    Content="接受" Command="{Binding AcceptCommand}" />
+        </StackPanel>
+
+        <ScrollViewer>
+            <StackPanel>
+                <TextBlock Classes="p">Ynhuit 允许你管理自己的广告体验。你可以选择我们为你个性化广告的方式。你的选择不会影响你看到的广告数量。</TextBlock>
+                <TextBlock Classes="p">如果你选择“接受”，我们将根据你在 Ynhuit 上的活动，以及我们的广告合作伙伴提供的有关你和你在 Ynhuit 外的活动的信息，为你推送个性化的广告。我们还会根据你在 Ynhuit 上的长期活动情况，向你展示我们认为你可能喜欢的广告。</TextBlock>
+                <TextBlock Classes="p"><Run Text="如果你选择“拒绝”，你仍会看到与你当前在 Ynhuit 上查看的内容和你的账户个人资料信息相关的广告，但这些广告不会那么的个性化。有关我们如何向你展示广告的详细信息，请参阅" /><Run Classes="a" Text="此处" /><Run Text="。" /></TextBlock>
+                <TextBlock Classes="p"><Run Text="每当你登录账户，我们就会应用你的选择。你可以随时从" /><Run Classes="a" Text="设置" /><Run Text="中更新偏好设置。" /></TextBlock>
+                <TextBlock Classes="p" FontWeight="Bold"><Run Text="Ynhuit 和我们的合作伙伴使用 Cookie 和类似技术向你展示广告，并衡量广告的效果。请参阅" /><Run Classes="a" Text="隐私政策" /><Run Text="和" /><Run Classes="a" Text="Cookie 政策" /><Run Text="，了解更多信息。" /></TextBlock>
+                <TextBlock Classes="p"><Run Text="如果你完全不想看到广告，可以" /><Run Classes="a" Text="订阅 Ynhuit Premium" /><Run Text="。" /></TextBlock>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

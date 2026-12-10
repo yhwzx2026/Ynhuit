@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Duxiva.ViewModels.Settings"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:loc="using:Duxiva.Localization"
+             mc:Ignorable="d" d:DesignWidth="411" d:DesignHeight="914"
+             x:Class="Duxiva.Views.Settings.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel">
+    <UserControl.Resources>
+        <!-- 设置页用 Radix Icons；ListRow 箭头随之切换 -->
+        <StaticResource x:Key="Dx.Icon.ListRowChevron" ResourceKey="Rx.ChevronRight" />
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <!-- 依赖项（父开关打开后才出现）缩进一级 -->
+        <Style Selector="c|ListRow.indent">
+            <Setter Property="Padding" Value="46,0,17,0" />
+        </Style>
+        <Style Selector="PathIcon.more-chevron">
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="PathIcon.more-chevron.open">
+            <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        </Style>
+    </UserControl.Styles>
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:SectionRow">
+            <TextBlock Classes="section" Text="{Binding Title}" Margin="18,22,18,8" IsVisible="{Binding IsVisible}" />
+        </DataTemplate>
+        <DataTemplate DataType="vm:NoteRow">
+            <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" Margin="22,8,22,10"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsVisible}" />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ToggleRow">
+            <c:ListRow Icon="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}"
+                       Title="{Binding Title}" Subtitle="{Binding Subtitle}" ShowChevron="False"
+                       Classes.indent="{Binding IsIndented}" IsVisible="{Binding IsVisible}"
+                       Command="{Binding ToggleCommand}">
+                <c:ListRow.Trailing>
+                    <c:DxSwitch IsChecked="{Binding IsOn}" />
+                </c:ListRow.Trailing>
+            </c:ListRow>
+        </DataTemplate>
+        <DataTemplate DataType="vm:LinkRow">
+            <c:ListRow Icon="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}"
+                       Title="{Binding Title}" Subtitle="{Binding Subtitle}" Value="{Binding Value}"
+                       ShowChevron="{Binding ShowChevron}"
+                       Classes.indent="{Binding IsIndented}" IsVisible="{Binding IsVisible}"
+                       Command="{Binding OpenCommand}" />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ChoiceRow">
+            <c:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" ShowChevron="False"
+                       IsVisible="{Binding IsVisible}" Command="{Binding PickCommand}">
+                <c:ListRow.Trailing>
+                    <Panel Width="24" Height="24" VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource Rx.Radiobutton}" Width="24" Height="24"
+                                  Foreground="{DynamicResource Dx.Brush.Brand}" IsVisible="{Binding IsSelected}" />
+                        <PathIcon Data="{StaticResource Rx.Circle}" Width="24" Height="24"
+                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding !IsSelected}" />
+                    </Panel>
+                </c:ListRow.Trailing>
+            </c:ListRow>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <DockPanel>
+        <!-- 顶栏：返回 + 标题（流式字号：只给最小高度） -->
+        <Grid DockPanel.Dock="Top" MinHeight="50" ColumnDefinitions="Auto,*">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="12,0,0,0"
+                    Content="{StaticResource Rx.ArrowLeft}"
+                    Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Classes="title" Text="{Binding Title}"
+                       VerticalAlignment="Center" Margin="13,0,0,0" />
+        </Grid>
+
+        <ScrollViewer>
+            <StackPanel Margin="0,6,0,24" Classes="dx-content">
+                <ItemsControl ItemsSource="{Binding Rows}" />
+
+                <!-- 更多选项：不常用 / 高级项，默认收起 -->
+                <StackPanel IsVisible="{Binding IsMoreVisible}" Margin="0,10,0,0">
+                    <Button Background="Transparent" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch" Padding="22,0,19,0" MinHeight="50"
+                            Command="{Binding ToggleMoreCommand}">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Right" Classes="more-chevron" Classes.open="{Binding IsMoreExpanded}"
+                                      Data="{StaticResource Rx.ChevronDown}" Width="20" Height="20"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{loc:Tr settings.more}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </DockPanel>
+                    </Button>
+                    <c:Collapse IsExpanded="{Binding IsMoreExpanded}">
+                        <ItemsControl ItemsSource="{Binding MoreRows}" />
+                    </c:Collapse>
+                </StackPanel>
+
+                <TextBlock Text="{Binding Footer}" FontSize="13" HorizontalAlignment="Center" Margin="22,24,22,8"
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                           IsVisible="{Binding Footer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

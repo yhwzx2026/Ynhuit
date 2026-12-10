@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Profile"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Profile.ContributionsSheet"
+             x:DataType="vm:ContributionsSheetViewModel"
+             c:BottomSheetHost.ShowHandle="False">
+    <StackPanel Margin="20,18,18,22">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="发帖数量" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock Text="帖子和评论总数" FontSize="18" Margin="0,10,0,0" Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+        <Grid ColumnDefinitions="*,Auto,*" Margin="0,22,0,0">
+            <StackPanel>
+                <TextBlock Text="{Binding Posts}" FontSize="17" FontWeight="Bold" />
+                <TextBlock Text="个帖子" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            </StackPanel>
+            <Border Grid.Column="1" Width="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="0,2,24,2" />
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="{Binding Comments}" FontSize="17" FontWeight="Bold" />
+                <TextBlock Text="个评论" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            </StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,26,0,0">
+            <PathIcon Data="{StaticResource Ph.Info}" Width="22" Height="22"
+                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            <TextBlock Text="每 24 小时更新" FontSize="15" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

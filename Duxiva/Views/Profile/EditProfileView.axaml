@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Profile"
+             xmlns:c="using:Duxiva.Controls"
+             x:Name="Self"
+             x:Class="Duxiva.Views.Profile.EditProfileView"
+             x:DataType="vm:EditProfileViewModel">
+    <!-- 该页为浅色主题：MainView 检测到 ILightPage 后把主题切到 Light，这里的 DynamicResource 自动取浅色值 -->
+    <UserControl.Styles>
+        <Style Selector="Border.fill">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.InputFill}" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="Padding" Value="16,0" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Button.pencil">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Background" Value="#E5EBEE" />
+            <Setter Property="Foreground" Value="#1A1A1B" />
+        </Style>
+        <!-- 触控热区（四件批量第一件）：铅笔圆底封顶 34 居中（与 filled 同款），按钮本身 48 + 负 Margin，
+             圆不跟着长到 48，否则会盖住头像/横幅。 -->
+        <Style Selector="Button.pencil /template/ Border#PART_Root">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="56" ColumnDefinitions="Auto,*,Auto" Margin="6,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Text="编辑个人资料" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="22,0,0,0" />
+            <Button Grid.Column="2" Theme="{StaticResource Dx.PillButton}" Classes="small" Content="保存"
+                    MinHeight="34" Height="34" Padding="14,0" FontSize="14" VerticalAlignment="Center"
+                    Command="{Binding SaveCommand}" />
+        </Grid>
+
+        <ScrollViewer>
+            <StackPanel Margin="16,8,16,32">
+                <!-- 横幅 + 头像（头像压在横幅下缘） -->
+                <Panel Height="262" Margin="2,10,2,0">
+                    <Border Height="183" VerticalAlignment="Top" CornerRadius="16" ClipToBounds="True" Background="#F6F7F8">
+                        <Panel>
+                            <Image c:RemoteImage.Url="{Binding BannerUrl}" Stretch="UniformToFill" />
+                            <Button Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="pencil" HorizontalAlignment="Right"
+                                    VerticalAlignment="Top" Margin="-7,9,5,-7" Command="{Binding EditBannerCommand}"
+                                    Content="{StaticResource Ph.PencilSimple}" />
+                        </Panel>
+                    </Border>
+                    <Panel Width="110" Height="110" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24">
+                        <Border CornerRadius="55" Background="#F6F7F8" BorderBrush="White" BorderThickness="2"
+                                BoxShadow="0 2 10 0 #26000000">
+                            <PathIcon Data="{StaticResource Ph.UserCircleFill}" Width="34" Height="34" Foreground="#0079D3" />
+                        </Border>
+                        <Button Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="pencil" HorizontalAlignment="Right"
+                                VerticalAlignment="Bottom" Margin="-7,-7,-19,-3" Command="{Binding EditAvatarCommand}"
+                                Content="{StaticResource Ph.PencilSimple}" />
+                    </Panel>
+                </Panel>
+
+                <!-- 显示名称 -->
+                <Border Classes="fill" Height="62">
+                    <TextBox Theme="{StaticResource Dx.BareTextBox}" PlaceholderText="显示名称——可选" FontSize="17"
+                             VerticalAlignment="Center" MaxLength="90" Text="{Binding DisplayName}" />
+                </Border>
+                <DockPanel Margin="16,8,16,0">
+                    <TextBlock DockPanel.Dock="Right" Classes="help" Text="{Binding DisplayNameRemaining}" Margin="20,0,0,0" />
+                    <TextBlock Classes="help" Text="这将显示在你的个人资料页面上，供浏览者查看，并且不会更改你的用户名。" />
+                </DockPanel>
+
+                <!-- 关于你 -->
+                <Border Classes="fill" Height="194" Margin="0,26,0,0" Padding="16,16">
+                    <TextBox Theme="{StaticResource Dx.BareTextBox}" PlaceholderText="关于你——可选" FontSize="17"
+                             AcceptsReturn="True" TextWrapping="Wrap" MaxLength="200" Text="{Binding About}" />
+                </Border>
+                <TextBlock Classes="help" Text="{Binding AboutRemaining}" HorizontalAlignment="Right" Margin="0,8,16,0" />
+
+                <!-- 社交链接 -->
+                <TextBlock Text="社交媒体链接（最多 5 个）" FontSize="18" FontWeight="Bold" Margin="0,22,0,0" />
+                <TextBlock Classes="help" Text="访问你的 Ynhuit 个人资料的用户将看到你的社交媒体链接。" Margin="0,4,0,0" />
+                <ItemsControl ItemsSource="{Binding SocialLinks}" Margin="0,12,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SocialLinkChip">
+                            <Border CornerRadius="18" Background="{DynamicResource Dx.Brush.Fill}" Padding="4,4,2,4">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Width="26" Height="26" CornerRadius="13" Background="{Binding Brush}">
+                                        <TextBlock Text="{Binding Initial}" FontSize="13" FontWeight="Bold" Foreground="White"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                                               MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                                    <Button Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm" Content="{StaticResource Ph.X}"
+                                            Command="{Binding #Self.((vm:EditProfileViewModel)DataContext).RemoveSocialLinkCommand}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="secondary small" HorizontalAlignment="Left"
+                        Margin="0,7,0,-7" Command="{Binding AddSocialLinkCommand}" IsVisible="{Binding CanAddSocialLink}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource Ph.Plus}" Width="18" Height="18" />
+                        <TextBlock Text="添加社交媒体链接" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <!-- 开关 -->
+                <DockPanel Margin="0,30,0,0">
+                    <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding IsNsfw}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <StackPanel>
+                        <TextBlock Text="成人 (18+)" FontSize="18" FontWeight="Bold" />
+                        <TextBlock Classes="help" Text="你的个人资料将被标记为 18+，只有年满 18 岁的用户才能查看。" Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,20,0,0">
+                    <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding ContentVisible}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <StackPanel>
+                        <TextBlock Text="内容可见性" FontSize="18" FontWeight="Bold" />
+                        <TextBlock Classes="help" Text="此个人资料的所有帖子都将出现在 v/all 中，并且你的个人资料可以在 /users 中被发现。" Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

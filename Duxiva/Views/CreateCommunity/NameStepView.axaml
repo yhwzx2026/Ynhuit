@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.CreateCommunity"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.CreateCommunity.NameStepView"
+             x:DataType="vm:NameStepViewModel"
+             x:Name="Root">
+    <DockPanel>
+    <!-- 名称输入框失去焦点后收起为底部的紧凑胶囊「✎ v/名称」，点按回到编辑 -->
+    <Button Name="CompactPill" DockPanel.Dock="Bottom" IsVisible="False"
+            Margin="11,0,11,12" Height="48" CornerRadius="24" Padding="16,0"
+            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+            Background="Transparent" BorderThickness="1" BorderBrush="{DynamicResource Dx.Brush.Divider}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Ph.PencilSimple}" Width="18" Height="18"
+                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            <TextBlock Text="{Binding DisplayName}" FontSize="16" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        </StackPanel>
+    </Button>
+    <ScrollViewer>
+        <StackPanel Margin="11,0,11,16">
+            <TextBlock Classes="wizard-title" Text="{Binding Title}" />
+            <TextBlock Classes="wizard-subtitle" Text="{Binding Subtitle}" />
+
+            <!-- 预览卡片 -->
+            <Border Background="{DynamicResource Dx.Brush.Surface}" CornerRadius="20"
+                    ClipToBounds="True" Margin="0,20,0,0">
+                <StackPanel>
+                    <Image Source="avares://Duxiva/Assets/Images/banner_default.png"
+                           Height="56" Stretch="UniformToFill" />
+                    <DockPanel Margin="12,10,16,12">
+                        <Border Width="48" Height="48" CornerRadius="24" Background="#DDF3FB" Margin="0,0,12,0">
+                            <TextBlock FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Run Text="&lt;" Foreground="#E8467C" /><Run Text="/" Foreground="#2BB3E8" /><Run Text="&gt;" Foreground="#E8467C" />
+                            </TextBlock>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DisplayName}" FontSize="20" FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding StatsText}" Classes="caption" FontSize="15" />
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Name="EditorArea">
+            <TextBlock Text="可用名称" FontSize="17" FontWeight="Bold" Margin="0,18,0,10" />
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Suggestions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button Theme="{StaticResource Dx.OutlinePill}"
+                                    Content="{Binding StringFormat='v/{0}'}"
+                                    Command="{Binding #Root.((vm:NameStepViewModel)DataContext).UseSuggestionCommand}"
+                                    CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <c:CountedTextBox Name="Editor" Margin="0,20,0,0"
+                              Label="社区名称" IsRequired="True" Prefix="v/"
+                              MaxLength="{x:Static vm:NameStepViewModel.MaxName}"
+                              Helper="注意：社区名称后续无法更改"
+                              Text="{Binding Name}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+    </DockPanel>
+</UserControl>

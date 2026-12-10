@@ -1,0 +1,382 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:bv="using:Duxiva.Views.Bots"
+             x:Class="Duxiva.Views.Bots.BotPanelView"
+             x:DataType="vm:BotPanelViewModel"
+             x:Name="Root">
+    <!-- Bots Tab 右侧卡片：选中 bot 的管理面板（取代原 设置 → 我的 Bots → 详情页） -->
+    <UserControl.Styles>
+        <Style Selector="Border.card">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="Margin" Value="12,0" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Surface}" />
+        </Style>
+        <Style Selector="TextBlock.h">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+            <Setter Property="Margin" Value="18,22,18,8" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Border.field">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.SurfaceRaised}" />
+        </Style>
+        <Style Selector="TextBlock.ph">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextDisabled}" />
+        </Style>
+        <!-- 选择小标签（emoji、过期时间） -->
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.SurfaceRaised}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1.5" />
+        </Style>
+        <Style Selector="Border.chip.on">
+            <Setter Property="Background" Value="#2622D36B" />
+            <Setter Property="BorderBrush" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.ttl">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="Background" Value="#2622D36B" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.ttl TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content" Margin="0,0,0,16">
+                <!-- ===== 头部：横幅 + 头像 + 名字 + 头衔 + 心情 ===== -->
+                <Panel Height="118">
+                    <Border CornerRadius="0,0,0,0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                <GradientStop Color="{StaticResource Dx.Color.BrandDark}" Offset="0" />
+                                <GradientStop Color="#1F4E8C" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Image c:RemoteImage.Url="{Binding BannerUrl}" Stretch="UniformToFill" IsVisible="{Binding HasBanner}" />
+                    <Button Theme="{StaticResource Dx.IconButton}" Classes="filled" Width="48" Height="48" Margin="-6,4,4,-6"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Content="{StaticResource Ph.Image}"
+                            Command="{Binding ChangeBannerCommand}" ToolTip.Tip="更换主页横幅" />
+                </Panel>
+                <DockPanel Margin="14,-40,14,0">
+                    <Button DockPanel.Dock="Left" Classes="dx-bare" Command="{Binding ChangeAvatarCommand}" VerticalAlignment="Top">
+                        <Panel Width="84" Height="84">
+                            <Border CornerRadius="42" Background="{DynamicResource Dx.Brush.BotPane}" />
+                            <Border Margin="5" CornerRadius="37" Background="#2A4A9EFF">
+                                <TextBlock Text="{Binding Initial}" FontSize="28" FontWeight="Bold" Foreground="#4A9EFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border Margin="5" CornerRadius="37" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                            </Border>
+                            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource Dx.Brush.SurfaceRaised}"
+                                    BorderBrush="{DynamicResource Dx.Brush.BotPane}" BorderThickness="2"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2">
+                                <PathIcon Data="{StaticResource Ph.Camera}" Width="13" Height="13" />
+                            </Border>
+                        </Panel>
+                    </Button>
+                    <Button Height="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" MinHeight="36" Padding="14,0" VerticalAlignment="Bottom"
+                            Margin="8,-6,0,-2" Background="{StaticResource Dx.Brush.Brand}" Foreground="{StaticResource Dx.Brush.OnBrand}"
+                            Command="{Binding ChatCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="16" Height="16" />
+                            <TextBlock Text="私聊" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Panel />
+                </DockPanel>
+                <StackPanel Margin="18,8,18,0" Spacing="4">
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+                        <TextBlock Text="{Binding Name}" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <c:AiBadge Large="True" VerticalAlignment="Center" />
+                        <Border Classes="ttl" IsVisible="{Binding HasSavedTitle}">
+                            <TextBlock Text="{Binding SavedTitle}" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock FontSize="13" Foreground="{DynamicResource Dx.Brush.TextSecondary}" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Handle}" /><Run Text=" • " /><Run Text="{Binding HrostoText}" />
+                    </TextBlock>
+                    <Border CornerRadius="10" Padding="10,6" Margin="0,6,0,0" HorizontalAlignment="Left"
+                            Background="{DynamicResource Dx.Brush.Surface}" IsVisible="{Binding HasMood}">
+                        <TextBlock Text="{Binding MoodDisplay}" FontSize="14" TextWrapping="Wrap" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="10,6" Margin="0,6,0,0" HorizontalAlignment="Left" Background="#26EB001F"
+                            IsVisible="{Binding IsSuspended}">
+                        <TextBlock Text="已暂停：bot 的请求会被拒绝，也收不到私聊消息" FontSize="13" TextWrapping="Wrap" Foreground="#FF6B7D" />
+                    </Border>
+                </StackPanel>
+                <Border Margin="12,12,12,0" Padding="12" CornerRadius="12" Background="#1A22D36B" IsVisible="{Binding JustCreated}">
+                    <TextBlock Text="创建成功！在下面设置签名、头衔和心情，或者直接和它私聊试试。" FontSize="14" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- ===== 外观 ===== -->
+                <TextBlock Classes="h" Text="外观" />
+                <Border Classes="card" Padding="0,4">
+                    <StackPanel>
+                        <c:ListRow Icon="{StaticResource Ph.Camera}" Title="更换头像" Subtitle="选择预设图片或从相册上传"
+                                   Command="{Binding ChangeAvatarCommand}" />
+                        <c:ListRow Icon="{StaticResource Ph.Image}" Title="更换主页横幅" Subtitle="显示在 bot 主页顶部"
+                                   Command="{Binding ChangeBannerCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== 主页资料（显示名 / 简介） ===== -->
+                <TextBlock Classes="h" Text="主页资料" />
+                <Border Classes="card">
+                    <StackPanel Spacing="8">
+                        <Border Classes="field">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayNameRemaining}" Classes="hint" VerticalAlignment="Center" />
+                                <Panel>
+                                    <TextBlock Classes="ph" Text="显示名" VerticalAlignment="Center"
+                                               IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding DisplayName}" MaxLength="30" />
+                                </Panel>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="field" Padding="12,6">
+                            <StackPanel>
+                                <Panel>
+                                    <TextBlock Classes="ph" Text="简介：介绍这个 bot 会做什么" TextWrapping="Wrap"
+                                               IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding Bio}" MaxLength="200"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                                </Panel>
+                                <TextBlock Text="{Binding BioRemaining}" Classes="hint" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== 个人主页签名 ===== -->
+                <TextBlock Classes="h" Text="个人主页签名" />
+                <Border Classes="card">
+                    <StackPanel Spacing="6">
+                        <Border Classes="field" Padding="12,6">
+                            <StackPanel>
+                                <Panel>
+                                    <TextBlock Classes="ph" Text="写点什么，显示在 bot 的个人主页上（可多行）" TextWrapping="Wrap"
+                                               IsVisible="{Binding Signature, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding Signature}" MaxLength="500"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" />
+                                </Panel>
+                                <TextBlock Text="{Binding SignatureRemaining}" Classes="hint" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== 自定义头衔 ===== -->
+                <TextBlock Classes="h" Text="自定义头衔" />
+                <Border Classes="card">
+                    <StackPanel Spacing="8">
+                        <Border Classes="field">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding TitleRemaining}" Classes="hint" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <Panel>
+                                    <TextBlock Classes="ph" Text="例如 攻略组、日报" VerticalAlignment="Center"
+                                               IsVisible="{Binding CustomTitle, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding CustomTitle}" MaxLength="16" />
+                                </Panel>
+                            </DockPanel>
+                        </Border>
+                        <WrapPanel ItemSpacing="6" LineSpacing="4">
+                            <TextBlock Text="预览：" Classes="hint" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                            <Border Classes="ttl" IsVisible="{Binding HasTitlePreview}">
+                                <TextBlock Text="{Binding TitlePreview}" />
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock Classes="hint" Text="显示在名字旁边，最多 16 个字；留空则不显示。" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== 自定义心情状态 ===== -->
+                <TextBlock Classes="h" Text="自定义心情状态" />
+                <Border Classes="card">
+                    <StackPanel Spacing="10">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="dx-bare hitpad" Command="{Binding ClearMoodCommand}" IsVisible="{Binding CanClearMood}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="清除" FontSize="14" FontWeight="Bold" Foreground="#FF6B7D" Margin="8,4" />
+                            </Button>
+                            <TextBlock Text="{Binding MoodPreview}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding EmojiOptions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MoodEmojiOption">
+                                    <Button Classes="dx-bare hitpad" Command="{Binding #Root.((vm:BotPanelViewModel)DataContext).PickEmojiCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Border Classes="chip" Classes.on="{Binding IsSelected}" Width="40" Height="40" CornerRadius="20" Padding="0">
+                                            <TextBlock Text="{Binding Emoji}" FontSize="19" FontFamily="{StaticResource Dx.Font.Emoji}" />
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Classes="field">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding MoodTextRemaining}" Classes="hint" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <Panel>
+                                    <TextBlock Classes="ph" Text="现在在忙什么？" VerticalAlignment="Center"
+                                               IsVisible="{Binding MoodText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="15" Text="{Binding MoodText}" MaxLength="80" />
+                                </Panel>
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Classes="hint" Text="自动清除" FontWeight="Bold" />
+                        <ItemsControl ItemsSource="{Binding ExpiryOptions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MoodExpiryOption">
+                                    <Button Classes="dx-bare hitpad" Command="{Binding #Root.((vm:BotPanelViewModel)DataContext).PickExpiryCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Border Classes="chip" Classes.on="{Binding IsSelected}">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="hint" Text="{Binding MoodExpiryNote}"
+                                   IsVisible="{Binding MoodExpiryNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== 行为与权限（me/bots/{ic}/settings） ===== -->
+                <bv:BotSettingsSection DataContext="{Binding Settings}" />
+
+                <!-- ===== dxbots_ic + token ===== -->
+                <DockPanel Margin="0,0,12,0">
+                    <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="32" VerticalAlignment="Bottom"
+                            Margin="0,-8,0,-2" Command="{Binding IssueTokenCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <PathIcon Data="{StaticResource Ph.ArrowsClockwise}" Width="15" Height="15" />
+                            <TextBlock Text="重新签发 token" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="h" Text="Token 与识别码" />
+                </DockPanel>
+                <Border Classes="card">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.Copy}"
+                                    Command="{Binding CopyIcCommand}" ToolTip.Tip="复制 dxbots_ic" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="dxbots_ic" Classes="hint" />
+                                <TextBlock Text="{Binding Ic}" FontSize="14" FontFamily="{StaticResource Dx.Font.Mono}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Padding="12" CornerRadius="12" Background="#1A4A9EFF" BorderBrush="#664A9EFF" BorderThickness="1"
+                                IsVisible="{Binding HasNewToken}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="新 token 只显示这一次，请马上复制保存" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding NewToken}" FontSize="13" FontFamily="{StaticResource Dx.Font.Mono}" TextWrapping="Wrap" />
+                                <WrapPanel ItemSpacing="10" LineSpacing="6">
+                                    <Button Margin="0,-7" Height="48" Theme="{StaticResource Dx.PillButton}" MinHeight="34" Padding="16,0" FontSize="14" Content="复制"
+                                            Command="{Binding CopyTokenCommand}" />
+                                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="我已保存" Command="{Binding DismissTokenCommand}" />
+                                </WrapPanel>
+                                <TextBlock Classes="hint">
+                                    <Run Text="调用时带上：Authorization: Bot &lt;token&gt; 和 " /><Run Text="{Binding IcHeader}" /><Run Text=": " /><Run Text="{Binding Ic}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="hint" FontSize="13" Text="还没有 token，签发一个才能让程序以这个 bot 的身份调用。"
+                                   IsVisible="{Binding HasNoTokens}" />
+                        <ItemsControl ItemsSource="{Binding Tokens}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BotTokenRowViewModel">
+                                    <DockPanel Margin="0,6" Opacity="{Binding Opacity}">
+                                        <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Key}" Width="20" Height="20" Margin="0,0,12,0"
+                                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                        <Button DockPanel.Dock="Right" Classes="dx-bare hitpad" IsVisible="{Binding CanRevoke}"
+                                                Command="{Binding #Root.((vm:BotPanelViewModel)DataContext).RevokeTokenCommand}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="吊销" FontSize="14" FontWeight="Bold" Foreground="#FF4F64" Margin="8,4" />
+                                        </Button>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" />
+                                            <TextBlock Text="{Binding Meta}" Classes="hint" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== 运行 ===== -->
+                <TextBlock Classes="h" Text="运行与权限" />
+                <Border Classes="card" Padding="0,4">
+                    <StackPanel>
+                        <c:ListRow Icon="{StaticResource Ph.SlidersHorizontal}" Title="当前限制" Subtitle="{Binding LimitsText}" ShowChevron="False" />
+                        <c:ListRow Icon="{StaticResource Ph.Lock}" Title="权限" Subtitle="{Binding NotAllowedText}" ShowChevron="False" />
+                        <c:ListRow Icon="{StaticResource Ph.Robot}" Title="运行状态" Subtitle="{Binding StatusText}"
+                                   ShowChevron="False" Command="{Binding ToggleStatusCommand}">
+                            <c:ListRow.Trailing>
+                                <c:DxSwitch IsChecked="{Binding IsRunning, Mode=OneWay}" IsHitTestVisible="False" />
+                            </c:ListRow.Trailing>
+                        </c:ListRow>
+                    </StackPanel>
+                </Border>
+                <Button Classes="dx-bare hitpad" Margin="12,8,12,-6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Command="{Binding DeleteCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,10">
+                        <PathIcon Data="{StaticResource Ph.Trash}" Width="18" Height="18" Foreground="#FF4F64" />
+                        <TextBlock Text="注销这个 bot" FontSize="15" FontWeight="Bold" Foreground="#FF4F64" />
+                    </StackPanel>
+                </Button>
+                <!-- 底部保存条出现时，给最后一项留出位置 -->
+                <Border Height="68" IsVisible="{Binding IsDirty}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 有未保存的改动：底部保存条（浮在胶囊导航上方） -->
+        <Border Classes="dx-content" VerticalAlignment="Bottom" Margin="10,0,10,0" c:DockInset.Lift="6" Padding="14,8,8,8"
+                CornerRadius="16" Background="{DynamicResource Dx.Brush.SurfaceRaised}" BoxShadow="0 4 16 0 #4D000000"
+                IsVisible="{Binding IsDirty}">
+            <DockPanel>
+                <Button Margin="0,-6" Height="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" MinHeight="36" Padding="18,0" FontSize="14"
+                        Background="{StaticResource Dx.Brush.Brand}" Foreground="{StaticResource Dx.Brush.OnBrand}"
+                        Content="保存" Command="{Binding SaveCommand}" />
+                <Button DockPanel.Dock="Right" Classes="dx-bare hitpad" Margin="0,-6,6,-6" Command="{Binding ResetCommand}">
+                    <TextBlock Text="重置" FontSize="14" FontWeight="Bold" Margin="10,6" />
+                </Button>
+                <TextBlock Text="{Binding SaveHint}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+    </Panel>
+</UserControl>

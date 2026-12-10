@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Duxiva.ViewModels.CreateCommunity"
+             xmlns:c="using:Duxiva.Controls"
+             mc:Ignorable="d" d:DesignWidth="411" d:DesignHeight="914"
+             x:Class="Duxiva.Views.CreateCommunity.CreateCommunityView"
+             x:DataType="vm:CreateCommunityViewModel">
+    <Design.DataContext>
+        <vm:CreateCommunityViewModel />
+    </Design.DataContext>
+
+    <DockPanel>
+        <!-- 顶栏：返回 + 居中 Logo -->
+        <Panel DockPanel.Dock="Top" Height="56">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="6,0,0,0" HorizontalAlignment="Left"
+                    Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <c:BrandLogo HorizontalAlignment="Center" VerticalAlignment="Center" Width="38" Height="38" />
+        </Panel>
+
+        <ProgressBar DockPanel.Dock="Top" Theme="{StaticResource Dx.StepProgress}"
+                     Value="{Binding Progress}" Margin="11,8,11,0" />
+
+        <!-- 底部主按钮 -->
+        <Button MinHeight="52" DockPanel.Dock="Bottom" Theme="{StaticResource Dx.PillButton}"
+                HorizontalAlignment="Stretch" Margin="11,12,11,14" Height="52"
+                Content="继续" Command="{Binding ContinueCommand}" />
+
+        <!-- 当前步骤：左右滑动切换 -->
+        <TransitioningContentControl Content="{Binding CurrentStep}"
+                                     IsTransitionReversed="{Binding IsGoingBack}">
+            <TransitioningContentControl.PageTransition>
+                <PageSlide Duration="0:0:0.22" Orientation="Horizontal" />
+            </TransitioningContentControl.PageTransition>
+        </TransitioningContentControl>
+    </DockPanel>
+</UserControl>

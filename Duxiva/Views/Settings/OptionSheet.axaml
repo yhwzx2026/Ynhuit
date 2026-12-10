@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Settings"
+             x:Class="Duxiva.Views.Settings.OptionSheet"
+             x:DataType="vm:OptionSheetViewModel"
+             x:Name="Root">
+    <UserControl.Styles>
+        <!-- 流式字号：菜单行共用样式（只给最小行高，文字变大时行自动长高） -->
+        <StyleInclude Source="avares://Duxiva/Styles/FluidType.axaml" />
+    </UserControl.Styles>
+    <StackPanel Margin="0,0,0,16">
+        <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,14"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <ItemsControl ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OptionItem">
+                    <Button Classes="fluid-sheet-row" Padding="22,0,22,0" MinHeight="58"
+                            Command="{Binding #Root.((vm:OptionSheetViewModel)DataContext).PickCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <Panel DockPanel.Dock="Right" Width="24" Height="24" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <PathIcon Data="{StaticResource Rx.Radiobutton}" Width="24" Height="24"
+                                          Foreground="{DynamicResource Dx.Brush.TextPrimary}" IsVisible="{Binding IsSelected}" />
+                                <PathIcon Data="{StaticResource Rx.Circle}" Width="24" Height="24"
+                                          Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding !IsSelected}" />
+                            </Panel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Text}" FontSize="17" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Description}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                           IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,32 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Duxiva.Controls">
+    <!--
+      全局「呼吸」点按反馈（Controls/BreathFeedback.cs）：按下柔和遮罩淡入 + 轻微缩小，松开 ~300ms 缓缓回落。
+      统一用于所有按钮类控件（Button 及其派生：Dx.IconButton、Dx.PillButton、ListRow、投票 / 评论 / 分享、chip、卡片），
+      单选行（RadioButton）、ListBoxItem、MenuItem。放在 App.Styles 最后，优先级最高。
+      单个控件关闭：c:BreathFeedback.IsEnabled="False"；只缩放不加遮罩：c:BreathFeedback.Overlay="False"；
+      自定义缩放：c:BreathFeedback.Scale="0.98"；自定义遮罩圆角：c:BreathFeedback.CornerRadius="12"。
+      物理反馈：按下那一下震一记轻的（Controls/Haptics.Tick，Android 上是 EffectClick），只在 :pressed 出现时
+      触发一次，松手、拖动、滚动不补震；下面被排除的控件（开关、滚动条按钮等）也没有震动。
+      投票按钮不另加缩放——它自己的弹跳在 VoteButton.cs 里已有，这里只给按下那一记 Tick。
+    -->
+    <Style Selector=":is(Button), ListBoxItem, MenuItem">
+        <Setter Property="c:BreathFeedback.IsEnabled" Value="True" />
+    </Style>
+
+    <!-- 不用呼吸反馈：底部导航胶囊（它的按压实际走 DockItemView + Jelly，按下 Tick 在 Jelly.Press 里）、
+         开关（自带滑块动画）、滚动条 / 微调按钮。被排除的这些也没有按压震动：开关、输入框这类不适合按压反馈的别硬加。 -->
+    <Style Selector="Button.tab, c|DxSwitch, CheckBox, ScrollBar :is(Button), RepeatButton">
+        <Setter Property="c:BreathFeedback.IsEnabled" Value="False" />
+    </Style>
+
+    <!-- 去掉 Fluent 默认按钮的悬停 / 按下底色（硬闪色）：底色保持按钮自己的 Background，
+         反馈全部交给呼吸遮罩。只影响用 Fluent 模板的 Button（Dx.* ControlTheme 有自己的模板）。
+         Fluent 的按下缩小（scale 0.98）由 BreathFeedback 以 Animation 优先级的变换覆盖。 -->
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+        <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+</Styles>

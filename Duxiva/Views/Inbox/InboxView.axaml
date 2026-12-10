@@ -1,0 +1,195 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Inbox"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             x:Class="Duxiva.Views.Inbox.InboxView"
+             x:DataType="vm:InboxViewModel"
+             x:Name="Root">
+    <!-- 收件箱 Tab：顶栏「收件箱」+「全部已读」；分页「通知 / 消息」；通知行（头像或类型图标 + 类型徽标、标题、摘要、社区 · 时间、未读圆点） -->
+    <UserControl.Styles>
+        <Style Selector="Button.seg">
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Button.seg TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Button.seg.on TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Button.seg Border.bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.seg.on Border.bar">
+            <Setter Property="Background" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Button.markall:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="Button.markall:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <Panel>
+            <!-- 通知 -->
+            <RefreshContainer x:Name="NotifyRefresh" IsVisible="{Binding IsNotificationsTab}">
+                <ScrollViewer x:Name="NotifyScroller" c:DockInset.PadBottom="True" c:TopBarInset.PadTop="True">
+                    <StackPanel Classes="dx-content" Margin="0,4,0,8">
+                        <ItemsControl ItemsSource="{Binding Notifications}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NotificationRow">
+                                    <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding #Root.((vm:InboxViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,12,14,12">
+                                            <!-- 头像（触发人首字母）或类型大图标；右下角类型徽标 -->
+                                            <Panel Width="44" Height="44" VerticalAlignment="Top" Margin="0,0,12,0">
+                                                <Border CornerRadius="22" Background="{Binding AvatarBrush}" IsVisible="{Binding HasActor}">
+                                                    <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold" Foreground="#0C1214"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border CornerRadius="22" Background="{DynamicResource Dx.Brush.Fill}" IsVisible="{Binding !HasActor}">
+                                                    <PathIcon Width="22" Height="22" Foreground="{Binding KindBrush}"
+                                                              Data="{Binding KindIcon, Converter={x:Static c:IconKeyConverter.Instance}}" />
+                                                </Border>
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="{Binding KindBrush}"
+                                                        BorderThickness="2" BorderBrush="{DynamicResource Dx.Brush.Background}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"
+                                                        IsVisible="{Binding HasActor}">
+                                                    <PathIcon Width="11" Height="11" Foreground="White"
+                                                              Data="{Binding KindIcon, Converter={x:Static c:IconKeyConverter.Instance}}" />
+                                                </Border>
+                                            </Panel>
+                                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="{Binding TitleWeight}"
+                                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Snippet}" FontSize="14" IsVisible="{Binding HasSnippet}"
+                                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                                <TextBlock Text="{Binding Meta}" FontSize="12" Margin="0,1,0,0"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Width="8" Height="8" CornerRadius="4" Margin="10,6,0,0" VerticalAlignment="Top"
+                                                    Background="{StaticResource Dx.Brush.Brand}" IsVisible="{Binding IsUnread}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 加载更多 -->
+                        <TextBlock Text="正在加载…" FontSize="13" HorizontalAlignment="Center" Margin="0,12"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsLoadingMore}" />
+
+                        <!-- 空状态 -->
+                        <StackPanel IsVisible="{Binding IsEmpty}" Margin="32,96,32,12" Spacing="10" HorizontalAlignment="Center">
+                            <PathIcon Data="{StaticResource Ph.Bell}" Width="56" Height="56"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="暂无新通知" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="有人回复你或提到你时，会显示在这里。" FontSize="15" TextWrapping="Wrap" TextAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </StackPanel>
+
+                        <!-- 首次加载失败 -->
+                        <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,48,32,12" Spacing="12" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Load.Error}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </RefreshContainer>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+            <!-- 消息：用户私信会话（单聊 / 群聊）；点开聊天界面本轮不做 -->
+            <ScrollViewer IsVisible="{Binding IsMessagesTab}" c:DockInset.PadBottom="True" c:TopBarInset.PadTop="True">
+                <StackPanel Classes="dx-content" Margin="0,4,0,8">
+                    <ItemsControl ItemsSource="{Binding Conversations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:UserConversationRow">
+                                <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Command="{Binding #Root.((vm:InboxViewModel)DataContext).OpenChatCommand}" CommandParameter="{Binding}">
+                                    <DockPanel Margin="16,10,14,10">
+                                        <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <Border CornerRadius="22" Background="#2A4A9EFF">
+                                                <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold" Foreground="#4A9EFF"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border CornerRadius="22" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </Panel>
+                                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding DateText}" FontSize="12" Margin="8,0,0,0"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            <TextBlock Grid.Row="1" Text="{Binding Preview}" FontSize="14" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis" MaxLines="1"
+                                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            <Border Grid.Row="1" Grid.Column="1" MinWidth="20" Height="20" CornerRadius="10" Padding="5,0"
+                                                    Margin="8,3,0,0" HorizontalAlignment="Right" Background="{StaticResource Dx.Brush.Danger}"
+                                                    IsVisible="{Binding HasUnread}">
+                                                <TextBlock Text="{Binding UnreadText}" FontSize="11" FontWeight="Bold" Foreground="White"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel IsVisible="{Binding IsMessagesEmpty}" Margin="32,96,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="52" Height="52" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="还没有消息" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" />
+                        <TextBlock Text="和好友或群聊的私信会显示在这里。" FontSize="15" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+
+        <!-- 顶栏：全透明 + 顶部渐进模糊，列表从下面滚过 -->
+        <g:GlassTopBar>
+            <StackPanel>
+            <!-- 顶栏 -->
+            <Grid ColumnDefinitions="*,Auto" Height="40" Margin="16,10,8,4" Classes="dx-content">
+                <TextBlock Text="收件箱" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="dx-bare hitpad markall" Padding="10,8" IsVisible="{Binding IsNotificationsTab}"
+                        IsEnabled="{Binding HasUnread}" Command="{Binding MarkAllReadCommand}" ToolTip.Tip="全部标为已读">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource Ph.Checks}" Width="18" Height="18" Foreground="{DynamicResource Dx.Brush.Brand}" />
+                        <TextBlock Text="全部已读" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Dx.Brush.Brand}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- 分页：通知 / 消息 -->
+            <StackPanel Classes="dx-content">
+                <StackPanel Orientation="Horizontal" Spacing="24" Margin="16,2,16,0">
+                    <Button Classes="dx-bare hitpad seg" Classes.on="{Binding IsNotificationsTab}" Command="{Binding ShowNotificationsCommand}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="通知" HorizontalAlignment="Center" Margin="2,6,2,0" />
+                            <Border Classes="bar" Height="3" CornerRadius="1.5" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="dx-bare hitpad seg" Classes.on="{Binding IsMessagesTab}" Command="{Binding ShowMessagesCommand}">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="2,6,2,0" HorizontalAlignment="Center">
+                                <TextBlock Text="消息" />
+                                <Border Width="7" Height="7" CornerRadius="3.5" VerticalAlignment="Top" Margin="0,2,0,0"
+                                        Background="{StaticResource Dx.Brush.Danger}" IsVisible="{Binding HasMessagesUnread}" />
+                            </StackPanel>
+                            <Border Classes="bar" Height="3" CornerRadius="1.5" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" />
+            </StackPanel>
+            </StackPanel>
+        </g:GlassTopBar>
+    </Panel>
+</UserControl>

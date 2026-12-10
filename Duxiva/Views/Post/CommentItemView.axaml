@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.CommentItemView"
+             x:DataType="vm:CommentViewModel">
+    <!-- 单条评论（扁平化评论树中的一行）：层级竖线、头部点按折叠、正文、操作栏 -->
+    <UserControl.Styles>
+        <!-- 从收件箱通知跳来的目标评论：淡品牌色底 + 左侧品牌色条 -->
+        <Style Selector="StackPanel.hl">
+            <Setter Property="Background" Value="#1F22D36B" />
+        </Style>
+        <!-- 已删除评论：「[已删除]」用次要文字色，回复保留 -->
+        <Style Selector="TextBlock.deleted">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <!-- MarkdownView 是 StackPanel：deleted 时把 Foreground 压成次要文字色（内部 TextBlock 跟随） -->
+        <Style Selector="c|MarkdownView.deleted">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Classes.hl="{Binding IsHighlighted}">
+        <Grid ColumnDefinitions="Auto,*">
+            <c:ThreadGutter Depth="{Binding Depth}" LineBrush="{DynamicResource Dx.Brush.Divider}" />
+            <StackPanel Grid.Column="1" Margin="0,12,12,2">
+                <!-- 头部：点按折叠/展开 -->
+                <Button Background="Transparent" BorderThickness="0" Padding="0"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Command="{Binding ToggleCollapseCommand}">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="16"
+                                Background="{Binding AvatarBrush}" Margin="0,0,8,0" ClipToBounds="True">
+                            <Panel>
+                                <TextBlock Text="{Binding Initial}" FontWeight="Bold" Foreground="#0C1214"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding !IsApp}" />
+                                <PathIcon Data="{StaticResource Ph.ShieldFill}" Width="18" Height="18"
+                                          Foreground="White" IsVisible="{Binding IsApp}" />
+                                <!-- 有头像地址时覆盖首字母 -->
+                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" IsVisible="{Binding HasAvatar}" Stretch="UniformToFill" />
+                            </Panel>
+                        </Border>
+                        <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.Translate}"
+                                  Width="18" Height="18" Margin="8,0,6,0"
+                                  Foreground="{StaticResource Dx.Brush.Link}"
+                                  IsVisible="{Binding IsExpanded}" />
+                        <!-- 作者 · 原发帖人 · App · 时间 · 已编辑 · (折叠时)预览 -->
+                        <DockPanel VerticalAlignment="Center">
+                            <DockPanel.Styles>
+                                <Style Selector="TextBlock">
+                                    <Setter Property="FontSize" Value="14" />
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </Style>
+                            </DockPanel.Styles>
+                            <!-- 作者名可点 → 用户主页（AutoModerator / 已删除不可点，见 CommentViewModel.OpenAuthor）；
+                                 流式字号：作者名封顶 200（超长省略），年龄/预览才有地方，不被长名字挤没 -->
+                            <Button DockPanel.Dock="Left" Classes="dx-bare hitpad" MaxWidth="200" VerticalAlignment="Center" Command="{Binding OpenAuthorCommand}">
+                                <TextBlock Text="{Binding Author}" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.CommentAuthor}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <c:AiBadge DockPanel.Dock="Left" IsVisible="{Binding AuthorIsBot}" />
+                            <TextBlock DockPanel.Dock="Left" Text="{loc:Tr comment.op}" FontWeight="Bold"
+                                       Foreground="{StaticResource Dx.Brush.Link}" IsVisible="{Binding IsOp}" />
+                            <Border DockPanel.Dock="Left" Margin="6,0,0,0" Padding="4,0" IsVisible="{Binding IsApp}">
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <PathIcon Data="{StaticResource Ph.ShieldFill}" Width="13" Height="13"
+                                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <TextBlock Text="App" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Age, StringFormat=' {0}'}" />
+                            <TextBlock DockPanel.Dock="Left" Text="{loc:Tr common.editedSuffix}" IsVisible="{Binding IsEdited}" />
+                            <TextBlock Text="{Binding Preview, StringFormat=' • {0}'}" TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding IsCollapsed}" />
+                        </DockPanel>
+                    </DockPanel>
+                </Button>
+    
+                <c:MarkdownView Text="{Binding Body}" IsMarkdown="{Binding IsMarkdown}" FontSize="15" LineHeight="21"
+                                Margin="0,6,4,0" IsVisible="{Binding IsExpanded}" Classes.deleted="{Binding IsDeleted}" />
+    
+                <!-- 操作栏（右对齐）：流式字号用 WrapPanel——大字号下放不下时换行，不把投票按钮顶出右缘；
+                     默认字号一行，与原来横向 StackPanel 效果相同。热区按钮 48 高原样保留 -->
+                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" ItemSpacing="2" LineSpacing="2"
+                            Margin="0,4,0,0" IsVisible="{Binding ShowActions}">
+                    <Button Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                            Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+                    <Button Margin="0,-6" Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" Padding="8,0" Height="48"
+                            Command="{Binding ReplyCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource Ph.ArrowBendUpLeft}" Width="20" Height="20"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{loc:Tr comment.reply}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                       IsVisible="{Binding IsTopLevel}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Margin="0,-6" Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" Padding="8,0" Height="48" Command="{Binding AwardCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <PathIcon Data="{StaticResource Ph.Medal}" Width="20" Height="20"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                      IsVisible="{Binding !HasAwards}" />
+                            <TextBlock Text="🏅" FontSize="18" FontFamily="{DynamicResource Dx.Font.Emoji}"
+                                       VerticalAlignment="Center" IsVisible="{Binding HasAwards}" />
+                            <TextBlock Text="{Binding AwardCount}" Classes="score" IsVisible="{Binding HasAwards}" />
+                        </StackPanel>
+                    </Button>
+                    <c:VoteButton Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm vote-up"
+                            Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                    <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}"
+                               Classes.down="{Binding Vote.IsDown}" Text="{Binding Vote.ScoreText}" />
+                    <c:VoteButton Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm vote-down"
+                            Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Grid>
+        <!-- 置顶的 App 评论（AutoModerator）下方也用黑色分隔带 -->
+        <Border Height="10" Background="{DynamicResource Dx.Brush.Gap}" Margin="0,10,0,0" IsVisible="{Binding IsApp}" />
+    </StackPanel>
+</UserControl>

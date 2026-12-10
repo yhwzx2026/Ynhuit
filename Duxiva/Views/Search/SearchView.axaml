@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:vm="using:Duxiva.ViewModels.Search"
+             x:Class="Duxiva.Views.Search.SearchView"
+             x:DataType="vm:SearchViewModel"
+             x:Name="Self">
+    <DockPanel>
+        <!-- 大圆角搜索框（多行，右下角发送） -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Dx.Brush.Fill}" CornerRadius="26" Margin="12,10,12,4" MinHeight="120">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" Margin="6,6,10,10">
+                <Button Theme="{StaticResource Dx.IconButton}" VerticalAlignment="Top"
+                        Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+                <StackPanel Grid.Column="1" Margin="10,10,0,0" Spacing="8">
+                    <!-- 社区内搜索：范围标签「v/xxx ×」，点 × 改为全站搜索 -->
+                    <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" Padding="0" IsVisible="{Binding HasScope}"
+                            Command="{Binding ClearScopeCommand}" ToolTip.Tip="改为搜索全站">
+                        <Border CornerRadius="14" Padding="12,5,8,5" Background="{DynamicResource Dx.Brush.FillStrong}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding ScopeText}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                                <PathIcon Data="{StaticResource Ph.X}" Width="14" Height="14" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                    <TextBox Name="Input" Theme="{StaticResource Dx.BareTextBox}" PlaceholderText="{Binding Placeholder}"
+                             FontSize="18" TextWrapping="Wrap" Text="{Binding Query}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </StackPanel>
+                <Button Margin="-5" Classes="dx-bare hitpad" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Width="48" Height="48" CornerRadius="19"
+                        Padding="0" BorderThickness="0" Background="{DynamicResource Dx.Brush.FillStrong}" Command="{Binding SubmitCommand}">
+                    <PathIcon Data="{StaticResource Ph.PaperPlaneRight}" Width="18" Height="18"
+                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <ScrollViewer>
+            <StackPanel Margin="0,0,0,24" Classes="dx-content">
+                <StackPanel IsVisible="{Binding HasTrending}">
+                    <TextBlock Classes="section" Text="热门" Margin="16,16,16,4" />
+                    <ItemsControl ItemsSource="{Binding Trending}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,0"
+                                        MinHeight="50" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding #Self.((vm:SearchViewModel)DataContext).UseTrendingCommand}"
+                                        CommandParameter="{Binding}">
+                                    <DockPanel>
+                                        <PathIcon Data="{StaticResource Ph.TrendUp}" Width="24" Height="24" />
+                                        <TextBlock Text="{Binding}" FontSize="15" TextWrapping="Wrap" Margin="18,6,0,6"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel IsVisible="{Binding HasCommunities}">
+                    <TextBlock Classes="section" Text="热门社区" Margin="16,12,16,4" />
+                    <ItemsControl ItemsSource="{Binding Communities}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SearchCommunityRow">
+                                <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,10"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Command="{Binding #Self.((vm:SearchViewModel)DataContext).OpenCommunityCommand}"
+                                        CommandParameter="{Binding}">
+                                    <DockPanel>
+                                        <Border Width="36" Height="36" CornerRadius="18" ClipToBounds="True" VerticalAlignment="Center"
+                                                Margin="0,0,16,0">
+                                            <Image c:RemoteImage.Url="{Binding IconUrl}" />
+                                        </Border>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontSize="15" />
+                                            <TextBlock Text="{Binding Blurb}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

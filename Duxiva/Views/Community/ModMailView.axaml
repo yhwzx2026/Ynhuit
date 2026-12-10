@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Community"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Community.ModMailView"
+             x:DataType="vm:ModMailViewModel">
+    <!-- 向版主发送消息（原版没有截图，沿用发帖页的布局） -->
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="64" ColumnDefinitions="Auto,*,Auto" Margin="10,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Grid.Column="1" Text="向版主发送消息" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <Button Margin="0,-4" Grid.Column="2" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="40" Content="发送"
+                    Command="{Binding SendCommand}" />
+        </Grid>
+        <StackPanel Margin="18,8,18,0" Spacing="14">
+            <TextBlock FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}">
+                <Run Text="收件人：" /><Run Text="{Binding To}" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+            </TextBlock>
+            <Panel>
+                <TextBlock Text="主题" FontSize="22" FontWeight="Bold" IsHitTestVisible="False"
+                           Foreground="{DynamicResource Dx.Brush.TextDisabled}"
+                           IsVisible="{Binding Subject, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="22" FontWeight="Bold" Text="{Binding Subject}" MaxLength="100" />
+            </Panel>
+            <Panel>
+                <TextBlock Text="消息内容" FontSize="17" IsHitTestVisible="False"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                           IsVisible="{Binding Body, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding Body}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" />
+            </Panel>
+        </StackPanel>
+    </DockPanel>
+</UserControl>

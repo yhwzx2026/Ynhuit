@@ -1,0 +1,44 @@
+# Ynhuit
+
+Ynhuit 是一个基于云湖社区的论坛客户端，使用云湖账号登录，浏览社区、帖子与评论，参与讨论。
+
+## 功能
+
+- 社区：浏览与关注社区，查看帖子列表
+- 帖子：阅读长文、图片与视频帖，投票、评论、收藏、分享
+- 评论：多层回复，支持引用回复
+- 搜索：按帖子、社区、媒体、评论搜索，支持深度询问
+- 消息：私信、群聊、机器人对话，社区通知集中在通知页
+- 视频：站内视频卡片播放
+
+## 运行
+
+- Android：先安装 android workload，再构建 Android 工程，需连接设备或模拟器
+- 桌面预览：运行桌面工程，默认手机比例窗口，可自由缩放，最小 320×520
+
+## 资源获取（构建前必读）
+
+本仓库不直接存放字体二进制和生成的图标，构建前按下面两步准备，否则构建会因缺少图标或字体文件失败。
+
+### 字体
+
+- 中文字体：上游 [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk)，SIL OFL 1.1，完整文件在 `Sans/SubsetOTF/SC/NotoSansSC-Regular.otf`。下载后生成子集（需要 fonttools）：
+  `python3 tools/make_font_subset.py <完整字体文件>`
+- Emoji 字体：上游 [googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji)，SIL OFL 1.1，完整文件在 `fonts/NotoColorEmoji.ttf`。下载后直接放到应用工程的 `Assets/Fonts/` 目录下即可。
+- 许可证文本保留在应用工程的 `Assets/Fonts/OFL.txt`；字体缺失时应用回落到系统字体。
+
+### 图标
+
+- 应用图标：源文件是自有的背景与前景两张图，保留在应用工程的 `Assets/Brand/` 目录下，运行下面命令重新生成全部输出：
+  `python3 tools/make_icons.py`
+- 界面图标：Phosphor Icons（npm `@phosphor-icons/core@2.1.1`，MIT）与 Radix Icons（npm `@radix-ui/react-icons@1.3.2`，MIT），运行 `python3 tools/import_icons.py` 会自动获取并重新生成两个图标文件（文本格式，已在仓库里）。
+
+### 演示图片已移除
+
+公开版移除了只在演示数据里用到的图片，真实数据来自服务端，不用这些文件。演示模式下相关位置会显示占位。
+
+## 接口来源
+
+云湖社区接口的公开整理见 [yhchatAPI](https://github.com/yh-Tpdev/yhchatAPI)，聊天部分的定义对照 [Murexide](https://github.com/murexide-project)；未在公开文档或上述仓库中证实的接口，本公开版已暂缓，未放进来。
+
+完整致谢见应用内设置 › 帮助 › 关于 › 致谢，以及 `THIRD_PARTY_NOTICES.md`。

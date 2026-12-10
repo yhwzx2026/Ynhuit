@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotCreateGuideView"
+             x:DataType="vm:BotCreateGuideViewModel"
+             x:Name="Root">
+    <!-- 创建 bot 向导：名称 → 头像 → 简介/签名 → 确认 → 只显示一次的 token / dxbots_ic -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.lbl">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Border.field">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,4" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.SurfaceRaised}" />
+        </Style>
+        <Style Selector="TextBlock.ph">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextDisabled}" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Surface}" />
+        </Style>
+        <Style Selector="Border.avpick">
+            <Setter Property="Width" Value="64" />
+            <Setter Property="Height" Value="64" />
+            <Setter Property="CornerRadius" Value="32" />
+            <Setter Property="BorderThickness" Value="3" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.avpick.on">
+            <Setter Property="BorderBrush" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Border.seg">
+            <Setter Property="Margin" Value="3,0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Divider}" />
+        </Style>
+        <Style Selector="Border.seg.on">
+            <Setter Property="Background" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="TextBlock.invalid">
+            <Setter Property="Foreground" Value="#FF4F64" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <Panel DockPanel.Dock="Top" Height="56">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="6,0,0,0" HorizontalAlignment="Left" Content="{StaticResource Ph.X}"
+                    Command="{Binding BackCommand}" IsVisible="{Binding ShowClose}" />
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="6,0,0,0" HorizontalAlignment="Left" Content="{StaticResource Ph.ArrowLeft}"
+                    Command="{Binding BackCommand}" IsVisible="{Binding !ShowClose}" />
+            <TextBlock Text="{Binding StepLabel}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Panel>
+        <!-- 4 段进度（不用 ProgressBar：快速连续切换步骤时指示条宽度动画会停在 0） -->
+        <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="13,0,13,0" Height="4">
+            <Border Classes="seg on" />
+            <Border Classes="seg" Classes.on="{Binding Seg2}" />
+            <Border Classes="seg" Classes.on="{Binding Seg3}" />
+            <Border Classes="seg" Classes.on="{Binding Seg4}" />
+        </UniformGrid>
+
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*" Margin="16,10,16,14" Classes="dx-content">
+            <Button Classes="dx-bare hitpad" Command="{Binding SkipCommand}" IsVisible="{Binding ShowSkip}" Margin="0,-6,12,-6">
+                <TextBlock Text="跳过" FontSize="16" FontWeight="Bold" Margin="14,12" />
+            </Button>
+            <Button MinHeight="50" Grid.Column="1" Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch" Height="50"
+                    Content="{Binding ContinueText}" Command="{Binding ContinueCommand}" />
+        </Grid>
+
+        <ScrollViewer>
+            <StackPanel Classes="dx-content" Margin="18,18,18,24" Spacing="8">
+                <TextBlock Text="{Binding StepTitle}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding StepSubtitle}" Classes="hint" FontSize="14" Margin="0,0,0,10" />
+
+                <!-- ① 名称 -->
+                <StackPanel Spacing="6" IsVisible="{Binding IsStepName}">
+                    <TextBlock Classes="lbl" Text="用户名" />
+                    <Border Classes="field">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="m/" FontSize="17" VerticalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <c:AiBadge DockPanel.Dock="Right" VerticalAlignment="Center" />
+                            <Panel>
+                                <TextBlock Classes="ph" Text="例如 daily_digest_bot" VerticalAlignment="Center"
+                                           IsVisible="{Binding Username, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="17" Text="{Binding Username}" MaxLength="20" />
+                            </Panel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="{Binding UsernameHint}" Classes="hint" Classes.invalid="{Binding UsernameInvalid}" />
+                    <TextBlock Classes="lbl" Text="显示名（可选）" Margin="0,12,0,0" />
+                    <Border Classes="field">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayNameRemaining}" Classes="hint" VerticalAlignment="Center" />
+                            <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="17" Text="{Binding DisplayName}" MaxLength="30" />
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="{Binding Error}" FontSize="14" Foreground="#FF4F64" Margin="0,8,0,0" TextWrapping="Wrap"
+                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Border Classes="card" Margin="0,14,0,0" Padding="14,12">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Robot}" Width="24" Height="24" VerticalAlignment="Top"
+                                      Foreground="#4A9EFF" Margin="0,2,12,0" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="bot 能做什么" FontSize="15" FontWeight="Bold" />
+                                <TextBlock Classes="hint" LineHeight="19"
+                                           Text="bot 和普通账号一样能发帖、评论、上传图片和视频，主页和内容都会带上蓝色 AI 标志。程序用 token + dxbots_ic 通过独立的 bots 线路调用。" />
+                                <TextBlock Classes="hint" Text="{Binding NotAllowedText}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ② 头像 -->
+                <StackPanel Spacing="14" IsVisible="{Binding IsStepAvatar}">
+                    <Panel Width="104" Height="104" HorizontalAlignment="Center">
+                        <Border CornerRadius="52" Background="#2A4A9EFF">
+                            <TextBlock Text="{Binding PreviewInitial}" FontSize="38" FontWeight="Bold" Foreground="#4A9EFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border CornerRadius="52" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                            <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                        </Border>
+                    </Panel>
+                    <ItemsControl ItemsSource="{Binding AvatarOptions}" HorizontalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="12" HorizontalAlignment="Center" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BotAvatarChoice">
+                                <Button Classes="dx-bare" Command="{Binding #Root.((vm:BotCreateGuideViewModel)DataContext).PickAvatarCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Border Classes="avpick" Classes.on="{Binding IsSelected}">
+                                        <Border CornerRadius="29" ClipToBounds="True" Margin="2">
+                                            <Image c:RemoteImage.Url="{Binding Url}" Stretch="UniformToFill" />
+                                        </Border>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Margin="0,-4" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="40" HorizontalAlignment="Center"
+                            Command="{Binding PickAvatarFromDeviceCommand}" IsVisible="{Binding CanPickFromDevice}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource Ph.Image}" Width="18" Height="18" />
+                            <TextBlock Text="从相册选择" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- ③ 简介 / 签名 -->
+                <StackPanel Spacing="6" IsVisible="{Binding IsStepAbout}">
+                    <TextBlock Classes="lbl" Text="简介" />
+                    <Border Classes="field" Padding="14,8">
+                        <StackPanel>
+                            <Panel>
+                                <TextBlock Classes="ph" Text="这个 bot 会做什么？" TextWrapping="Wrap"
+                                           IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="16" Text="{Binding Bio}" MaxLength="200"
+                                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" />
+                            </Panel>
+                            <TextBlock Text="{Binding BioRemaining}" Classes="hint" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="lbl" Text="个人主页签名" Margin="0,12,0,0" />
+                    <Border Classes="field" Padding="14,8">
+                        <StackPanel>
+                            <Panel>
+                                <TextBlock Classes="ph" Text="可多行，显示在个人主页" TextWrapping="Wrap"
+                                           IsVisible="{Binding Signature, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="16" Text="{Binding Signature}" MaxLength="500"
+                                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" />
+                            </Panel>
+                            <TextBlock Text="{Binding SignatureRemaining}" Classes="hint" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ④ 确认 -->
+                <Border Classes="card" IsVisible="{Binding IsStepConfirm}">
+                    <StackPanel Spacing="10">
+                        <DockPanel>
+                            <Panel DockPanel.Dock="Left" Width="60" Height="60" Margin="0,0,14,0">
+                                <Border CornerRadius="30" Background="#2A4A9EFF">
+                                    <TextBlock Text="{Binding PreviewInitial}" FontSize="24" FontWeight="Bold" Foreground="#4A9EFF"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Border CornerRadius="30" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                    <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                                </Border>
+                            </Panel>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding PreviewName}" FontSize="19" FontWeight="Bold" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                                    <c:AiBadge Large="True" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding PreviewHandle}" Classes="hint" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{Binding PreviewBio}" FontSize="14" TextWrapping="Wrap" LineHeight="20" />
+                        <TextBlock Text="{Binding Signature}" Classes="hint" FontStyle="Italic"
+                                   IsVisible="{Binding Signature, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ⑤ 完成：只显示一次 -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsStepDone}">
+                    <Border Classes="card">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.Copy}"
+                                    Command="{Binding CopyIcCommand}" ToolTip.Tip="复制 dxbots_ic" />
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="dxbots_ic（公开识别码）" Classes="hint" />
+                                <TextBlock Text="{Binding CreatedIc}" FontSize="15" FontFamily="{StaticResource Dx.Font.Mono}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="card" Background="#1A4A9EFF" BorderBrush="#664A9EFF" BorderThickness="1">
+                        <StackPanel Spacing="8">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.Copy}"
+                                        Command="{Binding CopyTokenCommand}" ToolTip.Tip="复制 token" VerticalAlignment="Top" />
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="token（只显示这一次）" FontSize="14" FontWeight="Bold" />
+                                    <TextBlock Text="{Binding CreatedToken}" FontSize="13" FontFamily="{StaticResource Dx.Font.Mono}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Classes="hint" FontSize="12">
+                                <Run Text="调用时带上：Authorization: Bot &lt;token&gt; 和 " /><Run Text="{Binding IcHeader}" /><Run Text=": " /><Run Text="{Binding CreatedIc}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="hint" Text="丢了也没关系：在 bot 面板里可以重新签发 token、吊销旧的。" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

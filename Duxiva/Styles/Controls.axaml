@@ -1,0 +1,561 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:Duxiva.Controls"
+                    xmlns:g="using:Duxiva.Controls.Glass"
+                    xmlns:m="using:Duxiva.Controls.Motion">
+    <!-- ListRow 右侧箭头；设置页在自身 Resources 里覆盖成 Radix 版 -->
+    <StaticResource x:Key="Dx.Icon.ListRowChevron" ResourceKey="Ph.CaretRight" />
+
+    <!-- ========== 胶囊按钮：继续 / 保存 / 接受 ==========
+         用法：<Button Theme="{StaticResource Dx.PillButton}" Content="继续" />
+         变体：Classes="secondary"（深色，如「拒绝」）、Classes="small"（小号，如「开始」「完成」）
+         触控热区（四件批量第一件，机制 B + 视觉封顶，见 snap hit-probe 实验 A4/A5）：
+         模板内透明垫层（PART_HitPad）只能命中 Button 自身 Bounds 以内——Button 会把超出自身 Bounds 的
+         模板子元素截断（A4 实测：40 按钮外 3px 处垫层不命中），所以光垫垫层扩不到 48；必须把按钮本身做到 48。
+         不透明胶囊视觉不能跟着长到 48，于是视觉 Border（PART_Root）按 MinHeight 封顶并居中（默认 48 不变；
+         small 34、各处本地 MinHeight 32/36/38/40/44 原样），透明垫层填满整个 48 Bounds 负责命中：
+         视觉还是原来的高度，命中是 48，布局占位靠等量负 Margin 抵消（small 默认 -7，各处按原高折算）。
+         A5 实测：48 按钮 + Margin -4，布局槽仍 40，槽外 2px 处命中 Button。 -->
+    <ControlTheme x:Key="Dx.PillButton" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonPrimary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.OnButtonPrimary}" />
+        <Setter Property="MinHeight" Value="{StaticResource Dx.Size.PillButton}" />
+        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Dx.Radius.Pill}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_HitPad" Background="Transparent" Margin="-6" />
+                    <Border Name="PART_Root"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            VerticalAlignment="Center"
+                            MinHeight="{TemplateBinding MinHeight}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^.secondary">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonSecondary}" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.OnButtonSecondary}" />
+        </Style>
+        <Style Selector="^.small">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Margin" Value="0,-7" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.SurfaceRaised}" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.SurfaceDisabled}" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextDisabled}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 描边胶囊按钮：开始界面「已经有账户」、登录方式 ==========
+         Classes="solid"：浅色实心（开始界面「开始」）
+         触控热区（四件批量第一件）：视觉 Border 本身填满 Bounds 且可命中（Transparent 也命中），
+         不需要垫层；各处高度 48/50/56，只有欢迎页两颗 45（WelcomeView:47,51），在该处改为 48 + Margin -2。 -->
+    <ControlTheme x:Key="Dx.OutlinePillButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#EDF1F4" />
+        <Setter Property="BorderBrush" Value="#81888A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Dx.Radius.Pill}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_Root" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#PART_Root">
+            <Setter Property="Background" Value="#14FFFFFF" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="^.solid">
+            <Setter Property="Background" Value="#EDF1F4" />
+            <Setter Property="Foreground" Value="#0C1214" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="^.solid:pointerover /template/ Border#PART_Root">
+            <Setter Property="Background" Value="#DDE3E6" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 帖子操作栏整颗可点的描边胶囊（评论：图标 + 数字一起按下，呼吸遮罩覆盖整颗胶囊）
+         触控热区（四件批量第一件）：与 Dx.PillButton 同款机制 B + 视觉封顶——Height 48、Margin 0,-4（占位仍 40），
+         视觉 Border 按 MinHeight（30，Reddit 实测胶囊约 28-30dp）封顶居中，透明垫层填满 48 Bounds 负责命中。 -->
+    <ControlTheme x:Key="Dx.ActionPillButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Margin" Value="0,-4" />
+        <Setter Property="Padding" Value="8,0,14,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_HitPad" Background="Transparent" Margin="-4" />
+                    <Border Name="PART_Root" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                            VerticalAlignment="Center" MinHeight="{TemplateBinding MinHeight}">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- ========== 圆形图标按钮：返回 / 搜索 / 分享 / 更多 ==========
+         用法：<Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" />
+         Content 传 Geometry；Classes="filled" 时带深色圆底（社区页横幅上的按钮）
+         触控热区（四件批量第一件，机制 B，见 snap hit-probe 实验 A4/A5）：
+         模板内垫层扩不到 Bounds 外（A4 实测），所以按钮本身做到 48×48 + Margin -4（布局槽仍 40），
+         透明底 + 居中 20px 图标（Reddit 实测图标约 20dp），视觉与占位都不变。Width/Height 在此写死 48，不改 Tokens（Dx.Size.IconButton=40
+         留给另一件）；PostStyles 里的 Button.sm（36）与 Border.action-pill Button（40×37）是样式优先级，
+         压不住主题，见各处本地 Width/Height 48 + 负 Margin。filled 的深色圆底按 40 封顶居中（见下），
+         命中仍是 48——圆底本身就是视觉，长到 48 就变样了；BotPanel 那颗原来 36 的，封顶 40，圆边 +2px。 -->
+    <ControlTheme x:Key="Dx.IconButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Margin" Value="-4" />
+        <Setter Property="CornerRadius" Value="{StaticResource Dx.Radius.Pill}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_HitPad" Background="Transparent" Margin="-6" />
+                    <Border Name="PART_Root"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <PathIcon Data="{TemplateBinding Content, Converter={x:Static c:GeometryConverter.Instance}}"
+                                  Foreground="{TemplateBinding Foreground}"
+                                  Width="20" Height="20" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^.filled">
+            <Setter Property="Background" Value="#99000000" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <!-- filled 圆底封顶 40 居中：命中垫层填满 48 Bounds，圆底不跟着长 -->
+        <Style Selector="^.filled /template/ Border#PART_Root">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 液态玻璃圆形按钮：透明顶栏上的返回 / 菜单 / 搜索 / 分享 ==========
+         用法：<Button Theme="{StaticResource Dx.GlassIconButton}" Content="{StaticResource Ph.ArrowLeft}" />
+         Regular 玻璃（GlassSettings 档位实时生效，Off = 实心半透明）；按下 = Jelly 水滴压扁 + 果冻回弹（玻璃 PressAmount 连续鼓起，代替呼吸缩放）。
+         触控热区（四件批量第一件）：玻璃面本身不参与命中测试（LiquidGlass.cs GlassDrawOp.HitTest 恒 false），
+         原来只有中间 22px 图标能点；模板根 Grid 底层垫一层透明 Border（PART_HitPad）盖满整个按钮，负责命中。
+         垫层扩不到 Bounds 外（A4），所以按钮本身 44→48 + Margin -2（布局槽仍 44）；玻璃圆盘跟着长到 48，
+         圆边 +2px——圆盘就是视觉、填满 Bounds，封顶不了，这是本批唯一一处视觉尺寸变化，已逐处核对可接受。
+         本地 53 的首页菜单按钮不动（已 ≥48），46 的搜索结果返回键去掉本地尺寸走主题 48。 -->
+    <ControlTheme x:Key="Dx.GlassIconButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Margin" Value="-2" />
+        <Setter Property="CornerRadius" Value="{StaticResource Dx.Radius.Pill}" />
+        <Setter Property="c:BreathFeedback.Overlay" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_HitPad" Background="Transparent" Margin="-2" />
+                    <g:LiquidGlass Name="PART_Glass" CornerRadius="999" Refraction="0.8" Profile="Standard" ShadowOpacity="0.7"
+                               m:Jelly.IsEnabled="True">
+                    <PathIcon Data="{TemplateBinding Content, Converter={x:Static c:GeometryConverter.Instance}}"
+                              Foreground="{TemplateBinding Foreground}" Width="22" Height="22" />
+                </g:LiquidGlass>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- ========== 液态玻璃胶囊（微量折射）：首页搜索框、个人主页账户切换 ==========
+         Content 任意；CornerRadius 用 Button.CornerRadius（默认全圆）。
+         触控热区（四件批量第一件）：与上面同理——玻璃面不命中，原来只有 Logo / 文字处能点；模板根 Grid
+         底层垫一层透明 Border（PART_HitPad）盖满整个胶囊负责命中。垫层扩不到 Bounds 外（A4），所以命中区
+         = 胶囊自身 Bounds：搜索胶囊 53 高整条都能点，上下余量靠胶囊本身；个人主页那颗 44 高的在该处改为 48。
+         垫层 Margin -4 伸出 Bounds 的部分是死的（Button 会截断），留着无害。 -->
+    <ControlTheme x:Key="Dx.GlassPill" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Dx.Radius.Pill}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="c:BreathFeedback.Overlay" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_HitPad" Background="Transparent" Margin="-4" />
+                    <g:LiquidGlass Name="PART_Glass" CornerRadius="999" Refraction="0.35" Profile="Soft" ShadowOpacity="0.55"
+                               m:Jelly.IsEnabled="True" m:Jelly.Depth="0.045" m:Jelly.Shrink="0.01">
+                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </g:LiquidGlass>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- ========== 开关 ========== -->
+    <ControlTheme x:Key="{x:Type c:DxSwitch}" TargetType="c:DxSwitch">
+        <Setter Property="Width" Value="59" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Track"
+                        Background="{DynamicResource Dx.Brush.ToggleOffTrack}"
+                        BorderBrush="{DynamicResource Dx.Brush.ToggleOffBorder}"
+                        BorderThickness="2"
+                        CornerRadius="18">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.15" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <Border Name="PART_Knob"
+                            Width="20" Height="20" CornerRadius="14"
+                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Margin="6,0,0,0"
+                            Background="{DynamicResource Dx.Brush.ToggleOffKnob}">
+                        <Border.Transitions>
+                            <Transitions>
+                                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
+                            </Transitions>
+                        </Border.Transitions>
+                        <PathIcon Name="PART_Check" Data="{StaticResource Ph.Check}"
+                                  Width="16" Height="16" Opacity="0"
+                                  Foreground="{DynamicResource Dx.Brush.ToggleOnTrack}" />
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Border#PART_Track">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.ToggleOnTrack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.ToggleOnTrack}" />
+        </Style>
+        <Style Selector="^:checked /template/ Border#PART_Knob">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+            <Setter Property="RenderTransform" Value="translateX(23px)" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.ToggleOnKnob}" />
+        </Style>
+        <Style Selector="^:checked /template/ PathIcon#PART_Check">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <!-- Classes="brand"：品牌绿开关（bot「行为与权限」等，与单选圆点 / 滑块同色），深浅主题一致 -->
+        <Style Selector="^.brand:checked /template/ Border#PART_Track">
+            <Setter Property="Background" Value="#22D36B" />
+            <Setter Property="BorderBrush" Value="#22D36B" />
+        </Style>
+        <Style Selector="^.brand:checked /template/ Border#PART_Knob">
+            <Setter Property="Background" Value="White" />
+        </Style>
+        <Style Selector="^.brand:checked /template/ PathIcon#PART_Check">
+            <Setter Property="Foreground" Value="#22D36B" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 列表行 ========== -->
+    <ControlTheme x:Key="{x:Type c:ListRow}" TargetType="c:ListRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="MinHeight" Value="{StaticResource Dx.Size.ListRow}" />
+        <Setter Property="Padding" Value="22,0,17,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Root" Background="{TemplateBinding Background}"
+                        Padding="{TemplateBinding Padding}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" VerticalAlignment="Center">
+                        <PathIcon Grid.Column="0" Width="22" Height="22" Margin="2,0,19,0"
+                                  Data="{TemplateBinding Icon}"
+                                  Foreground="{TemplateBinding Foreground}"
+                                  IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
+                            <!-- 长标题（账户设置、显示成人内容）原版换行显示，最多两行 -->
+                            <TextBlock Text="{TemplateBinding Title}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       TextWrapping="Wrap" MaxLines="2"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{TemplateBinding Subtitle}"
+                                       FontSize="{StaticResource Dx.Font.Caption}"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                       TextWrapping="Wrap" Margin="0,2,0,0"
+                                       IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{TemplateBinding Value}"
+                                   FontSize="16" Margin="12,0,14,0" VerticalAlignment="Center"
+                                   Foreground="{TemplateBinding Foreground}"
+                                   IsVisible="{TemplateBinding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <ContentPresenter Grid.Column="3" Content="{TemplateBinding Trailing}"
+                                          VerticalAlignment="Center" Margin="12,0,0,0"
+                                          IsVisible="{TemplateBinding Trailing, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <PathIcon Grid.Column="4" Data="{DynamicResource Dx.Icon.ListRowChevron}"
+                                  Width="18" Height="18"
+                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                  IsVisible="{TemplateBinding ShowChevron}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <!-- 不可用（如自动深色模式开启时的「深色模式」）：整行灰显 -->
+        <Style Selector="^:disabled /template/ Border#PART_Root">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 描边胶囊（名称建议、信息流选项等）
+         触控热区（四件批量第一件）：与 Dx.PillButton 同款机制 B + 视觉封顶——Height 48、Margin 0,-2
+         （占位仍是 MinHeight 44），视觉 Border 按 MinHeight 封顶居中（默认 44，各处本地 34/38/40/42 原样），
+         透明垫层填满 48 Bounds 负责命中。横向不扩（横排 chip 互相挨着，横向垫层会吃掉邻 chip 的字）。 ========== -->
+    <ControlTheme x:Key="Dx.OutlinePill" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Divider}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Margin" Value="0,-2" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Dx.Radius.Pill}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Name="PART_HitPad" Background="Transparent" Margin="0,-7" />
+                    <Border Name="PART_Root" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            VerticalAlignment="Center" MinHeight="{TemplateBinding MinHeight}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- ========== 无边框文本框（供 CountedTextBox 等组合控件内部使用） ========== -->
+    <ControlTheme x:Key="Dx.BareTextBox" TargetType="TextBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="CaretBrush" Value="{StaticResource Dx.Brush.Link}" />
+        <Setter Property="SelectionBrush" Value="#55648EFC" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <ScrollViewer Name="PART_ScrollViewer"
+                                  HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                                  VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+                        <Panel>
+                        <TextBlock Name="PART_Placeholder" Text="{TemplateBinding PlaceholderText}"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                   FontSize="{TemplateBinding FontSize}" TextWrapping="Wrap"
+                                   IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        <TextPresenter Name="PART_TextPresenter"
+                                       Text="{TemplateBinding Text, Mode=TwoWay}"
+                                       CaretIndex="{TemplateBinding CaretIndex}"
+                                       SelectionStart="{TemplateBinding SelectionStart}"
+                                       SelectionEnd="{TemplateBinding SelectionEnd}"
+                                       TextAlignment="{TemplateBinding TextAlignment}"
+                                       TextWrapping="{TemplateBinding TextWrapping}"
+                                       SelectionBrush="{TemplateBinding SelectionBrush}"
+                                       CaretBrush="{TemplateBinding CaretBrush}" />
+                        </Panel>
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- ========== 计数输入框 ========== -->
+    <ControlTheme x:Key="{x:Type c:CountedTextBox}" TargetType="c:CountedTextBox">
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.Surface}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel>
+                    <Border Name="PART_Box" Background="{TemplateBinding Background}"
+                            BorderBrush="Transparent" BorderThickness="2"
+                            CornerRadius="{StaticResource Dx.Radius.Input}" Padding="16,12,16,12">
+                        <Grid RowDefinitions="Auto,*,Auto">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <TextBlock Text="{TemplateBinding Label}" FontSize="15"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                <TextBlock Text="*" FontSize="15" Foreground="{StaticResource Dx.Brush.Danger}"
+                                           IsVisible="{TemplateBinding IsRequired}" />
+                            </StackPanel>
+                            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,4,0,0">
+                                <TextBlock Text="{TemplateBinding Prefix}" FontSize="17" VerticalAlignment="Top"
+                                           IsVisible="{TemplateBinding Prefix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBox Name="PART_Input" Grid.Column="1"
+                                         Theme="{StaticResource Dx.BareTextBox}"
+                                         Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                         MaxLength="{TemplateBinding MaxLength}"
+                                         AcceptsReturn="{TemplateBinding AcceptsReturn}"
+                                         TextWrapping="Wrap"
+                                         MinHeight="{TemplateBinding InputMinHeight}" />
+                            </Grid>
+                            <TextBlock Name="PART_InnerCounter" Grid.Row="2" HorizontalAlignment="Right"
+                                       Text="{TemplateBinding Remaining}" FontSize="15" IsVisible="False"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </Grid>
+                    </Border>
+                    <Grid ColumnDefinitions="*,Auto" Margin="2,10,2,0">
+                        <TextBlock Text="{TemplateBinding Helper}" FontSize="15" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Name="PART_OuterCounter" Grid.Column="1" Text="{TemplateBinding Remaining}"
+                                   FontSize="15" Margin="12,0,0,0"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </Grid>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:focus-within /template/ Border#PART_Box">
+            <Setter Property="BorderBrush" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="^:multiline /template/ TextBlock#PART_InnerCounter">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:multiline /template/ TextBlock#PART_OuterCounter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 向导顶部进度条（品牌橙红） ========== -->
+    <ControlTheme x:Key="Dx.StepProgress" TargetType="ProgressBar">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.Divider}" />
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Brand}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+                    <Border Name="PART_Indicator" Background="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Left" CornerRadius="2">
+                        <Border.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Width" Duration="0:0:0.25" />
+                            </Transitions>
+                        </Border.Transitions>
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- ========== 单选圆点 ========== -->
+    <ControlTheme x:Key="Dx.Radio" TargetType="RadioButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Root" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          VerticalAlignment="Center" />
+                        <Panel Grid.Column="1" Width="28" Height="28" Margin="16,0,0,0" VerticalAlignment="Center">
+                            <Ellipse Name="PART_Ring" Stroke="{DynamicResource Dx.Brush.TextPrimary}" StrokeThickness="2" />
+                            <Ellipse Name="PART_Dot" Width="14" Height="14" Opacity="0"
+                                     Fill="{DynamicResource Dx.Brush.TextPrimary}" />
+                        </Panel>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Ellipse#PART_Dot">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="^:checked /template/ Ellipse#PART_Ring">
+            <Setter Property="StrokeThickness" Value="3" />
+        </Style>
+    </ControlTheme>
+
+    <!-- ========== 主题圆形图块（选择主题） ========== -->
+    <ControlTheme x:Key="Dx.TopicTile" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Circle" Width="82" Height="82" CornerRadius="41"
+                        Background="Transparent"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1.5">
+                    <Border.Transitions>
+                        <Transitions>
+                            <BrushTransition Property="Background" Duration="0:0:0.12" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^.selected /template/ Border#PART_Circle">
+            <Setter Property="Background" Value="#3A4448" />
+            <Setter Property="BorderBrush" Value="#3A4448" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

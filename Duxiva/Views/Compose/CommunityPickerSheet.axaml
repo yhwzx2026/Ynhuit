@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Compose"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Compose.CommunityPickerSheet"
+             x:DataType="vm:CommunityPickerSheetViewModel">
+    <!-- 发帖页「选择社区」（原版为全屏搜索页，截图未提供，这里用已加入社区列表的弹窗代替） -->
+    <StackPanel Margin="0,0,0,12">
+        <TextBlock Text="{loc:Tr compose.postTo}" FontSize="19" FontWeight="Bold" Margin="18,2,18,8" />
+        <!-- 转帖目标：我的个人主页（服务端暂无个人主页社区 → 灰显 +「该功能暂未开放」） -->
+        <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Height="60" Padding="18,0" Opacity="0.6"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding PickProfileCommand}"
+                IsVisible="{Binding ShowProfileOption}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource Dx.Brush.Divider}">
+                    <PathIcon Data="{StaticResource Ph.User}" Width="20" Height="20" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Tr compose.myProfile}" FontSize="16" FontWeight="Bold" />
+                    <TextBlock Text="{Binding ProfileOptionSubtitle}" FontSize="13" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </StackPanel>
+            </StackPanel>
+        </Button>
+        <TextBlock Text="{loc:Tr compose.noCommunities}" Margin="18,8" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                   IsVisible="{Binding !Items.Count}" />
+        <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CommunityPickItem">
+                    <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Height="56" Padding="18,0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding PickCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Width="34" Height="34" CornerRadius="17" ClipToBounds="True" Background="{Binding IconBrush}">
+                                <Image c:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill" />
+                            </Border>
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

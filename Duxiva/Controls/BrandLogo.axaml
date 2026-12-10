@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Duxiva.Controls.BrandLogo"
+             Width="44" Height="44">
+    <!-- 圆形品牌头像：图片来自 Brand.LogoUri（tools/make_icons.py 用图标背景 + 主体合成） -->
+    <Image Name="Img" Stretch="Uniform" />
+</UserControl>

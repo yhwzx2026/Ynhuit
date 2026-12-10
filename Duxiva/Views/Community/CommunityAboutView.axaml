@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Community"
+             xmlns:m="using:Duxiva.Models"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:sh="using:Duxiva.Views.Shell"
+             x:Class="Duxiva.Views.Community.CommunityAboutView"
+             x:DataType="vm:CommunityAboutViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.h">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSoft}" />
+            <Setter Property="Margin" Value="30,0,30,12" />
+        </Style>
+        <Style Selector="Border.sec">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Background}" />
+            <Setter Property="Padding" Value="0,20,0,18" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="Border.rule">
+            <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Divider}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Margin" Value="30,0,20,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+    <DockPanel>
+
+        <!-- 顶栏：横幅底图 + 返回 / 名称 / 搜索 / 分享 / 已订阅 -->
+        <Panel DockPanel.Dock="Top" ClipToBounds="True">
+            <Image c:RemoteImage.Url="{Binding BannerUrl}" Stretch="UniformToFill" c:SafeArea.HeightBelowStatusBar="72" />
+            <Border Background="#66000000" />
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Bottom" Height="72" Margin="8,0,12,0">
+                <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Foreground="White"
+                        Command="{Binding BackCommand}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding StatsLine}" FontSize="14" Foreground="#D9E2E6" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.MagnifyingGlass}" Foreground="White"
+                            Command="{Binding OpenSearchCommand}" />
+                    <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ShareFat}" Foreground="White"
+                            Command="{Binding ShareCommand}" />
+                    <Button Height="48" Theme="{StaticResource Dx.PillButton}" MinHeight="44" Padding="18,0" FontSize="15" Margin="4,-2,0,-2"
+                            Background="#CC0C1214" Foreground="White" Content="{Binding SubscribeText}"
+                            Command="{Binding ToggleSubscribeCommand}" />
+                </StackPanel>
+            </Grid>
+        </Panel>
+
+        <ScrollViewer Background="{DynamicResource Dx.Brush.Gap}" c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content">
+                <!-- 描述 -->
+                <Border Classes="sec">
+                    <StackPanel>
+                        <TextBlock Classes="h" Text="描述" />
+                        <Border Classes="rule" />
+                        <TextBlock Text="{Binding Description}" FontSize="16.5" LineHeight="21" TextWrapping="Wrap" Margin="30,14,30,0" />
+                        <TextBlock Text="{Binding Topic}" FontSize="16.5" FontWeight="Bold" Margin="30,10,30,0"
+                                   Foreground="{StaticResource Dx.Brush.Link}"
+                                   IsVisible="{Binding Topic, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 规则 -->
+                <Border Classes="sec">
+                    <StackPanel>
+                        <TextBlock Classes="h" Text="社区规则" />
+                        <ItemsControl ItemsSource="{Binding Rules}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RuleViewModel">
+                                    <Border Classes="rule">
+                                        <Button Background="Transparent" BorderThickness="0" Padding="0,14" CornerRadius="0"
+                                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                Command="{Binding ToggleCommand}">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Panel DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Top">
+                                                        <PathIcon Data="{StaticResource Ph.ArrowDown}" Width="24" Height="24"
+                                                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding !IsExpanded}" />
+                                                        <PathIcon Data="{StaticResource Ph.CaretUp}" Width="24" Height="24"
+                                                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsExpanded}" />
+                                                    </Panel>
+                                                    <TextBlock Text="{Binding Title}" FontSize="16.5" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Detail}" FontSize="15" TextWrapping="Wrap" Margin="0,8,36,0"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsExpanded}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 侧边栏小组件 -->
+                <ItemsControl ItemsSource="{Binding Widgets}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:CommunityWidget">
+                            <Border Classes="sec">
+                                <StackPanel>
+                                    <TextBlock Classes="h" Text="{Binding Title}" FontWeight="Bold" />
+                                    <Border Classes="rule" />
+                                    <TextBlock Text="{Binding Body}" FontSize="16.5" LineHeight="21" TextWrapping="Wrap" Margin="30,12,30,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 版主 -->
+                <Border Classes="sec">
+                    <StackPanel>
+                        <TextBlock Classes="h" Text="版主" />
+                        <Border Classes="rule" Margin="30,0,30,0" />
+                        <Button Theme="{StaticResource Dx.OutlinePillButton}" Margin="26,12,26,8" HorizontalAlignment="Stretch"
+                                MinHeight="50" FontSize="16" Content="向版主发送消息" Command="{Binding MessageModsCommand}" />
+                        <ItemsControl ItemsSource="{Binding Moderators}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ModeratorViewModel">
+                                    <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding OpenCommand}">
+                                    <StackPanel Margin="30,12,30,10" Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding Name}" FontSize="16.5" Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" IsVisible="{Binding IsApp}">
+                                                <PathIcon Data="{StaticResource Ph.GearSix}" Width="13" Height="13"
+                                                          Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                <TextBlock Text="App" FontSize="12" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Border HorizontalAlignment="Left" Background="White" CornerRadius="3" Padding="10,3"
+                                                IsVisible="{Binding HasFlair}">
+                                            <TextBlock Text="{Binding Flair}" FontSize="14.5" Foreground="#0C1214" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                        <Border HorizontalAlignment="Left" Background="#0A6CD8" CornerRadius="3" Padding="10,3"
+                                                IsVisible="{Binding HasBadge}">
+                                            <TextBlock Text="{Binding Badge}" FontSize="14.5" Foreground="White" />
+                                        </Border>
+                                    </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 已安装的应用程序 -->
+                <Border Classes="sec" IsVisible="{Binding HasApps}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Classes="h" Text="已安装的应用程序" />
+                        <Border Classes="rule" Margin="30,0,30,0" />
+                        <ItemsControl ItemsSource="{Binding Apps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" FontSize="16.5" Margin="30,14,30,0" Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+    <sh:GlassDock DataContext="{Binding Tabs}" />
+    </Panel>
+</UserControl>

@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Moderation"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Moderation.ModHubView"
+             x:DataType="vm:ModHubViewModel">
+    <!-- 版务中心：四个入口 + 数量 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="版务工具" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="{Binding Title}" Classes="secondary" />
+            </StackPanel>
+        </Grid>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content" Margin="0,6,0,12">
+                <Border Classes="mod-card" Padding="0,6">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModHubRow">
+                                <c:ListRow Icon="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}"
+                                           Title="{Binding Title}" Subtitle="{Binding Subtitle}" Value="{Binding Count}"
+                                           Command="{Binding OpenCommand}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,24,32,0" Spacing="10" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                            Command="{Binding LoadCommand}" />
+                </StackPanel>
+                <TextBlock Text="只有本社区的版主能看到这些工具。" Classes="secondary" Margin="24,10" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

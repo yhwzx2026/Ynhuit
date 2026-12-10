@@ -1,0 +1,288 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Compose"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Compose.CreatePostView"
+             x:DataType="vm:CreatePostViewModel"
+             x:Name="Root">
+    <UserControl.Styles>
+        <Style Selector="Button.tool">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.tool PathIcon">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Button.tool.on">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <!-- Markdown 开关按钮：开启时底色，关时透明（底色必须走样式：按钮上写死 Background 本地值会压住 on 态） -->
+        <Style Selector="Button.md">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.md.on">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <Style Selector="Button.outline">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="53" />
+            <Setter Property="CornerRadius" Value="27" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox.bare">
+            <Setter Property="Theme" Value="{StaticResource Dx.BareTextBox}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- 顶栏：关闭 / 选择社区 / 发帖 -->
+        <DockPanel DockPanel.Dock="Top" Margin="10,3,18,0">
+            <Button DockPanel.Dock="Left" Classes="outline" Width="53" Padding="0" HorizontalContentAlignment="Center"
+                    Command="{Binding CloseCommand}">
+                <PathIcon Data="{StaticResource Ph.X}" Width="24" Height="24" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+            </Button>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" MinHeight="53" Height="53" Padding="18,0"
+                    FontSize="16" Command="{Binding PostCommand}">
+                <TextBlock Text="{Binding PostButtonText}" />
+            </Button>
+            <Button Classes="outline" Margin="11,0,0,0" Padding="18,0,14,0" HorizontalAlignment="Left"
+                    Command="{Binding PickCommunityCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding CommunityText}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"
+                               MaxWidth="170" TextTrimming="CharacterEllipsis" />
+                    <!-- 编辑模式社区不能换：不显示下拉箭头 -->
+                    <PathIcon Data="{StaticResource Ph.CaretUpDown}" Width="22" Height="22" IsVisible="{Binding CanChangeCommunity}"
+                              Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
+
+        <!-- 底部工具栏（软键盘弹出时随页面一起抬起） -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="0,1,0,0" Height="65">
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <Panel>
+                <!-- 转载：只有文字格式 B / i / S / TT / 链接 / 剧透 -->
+                <StackPanel Orientation="Horizontal" Margin="8,0" Spacing="7" VerticalAlignment="Center" IsVisible="{Binding ShowFormatToolbar}">
+                    <Border Width="1" Height="28" Background="{DynamicResource Dx.Brush.Divider}" Margin="6,0,8,0" />
+                    <Button Classes="tool" Command="{Binding BoldCommand}">
+                        <PathIcon Data="{StaticResource Ph.TextB}" Width="26" Height="26" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding ItalicCommand}">
+                        <PathIcon Data="{StaticResource Ph.TextItalic}" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding StrikeCommand}">
+                        <PathIcon Data="{StaticResource Ph.TextStrikethrough}" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding HeadingCommand}">
+                        <PathIcon Data="{StaticResource Ph.TextAa}" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding InsertLinkCommand}">
+                        <PathIcon Data="{StaticResource Ph.Link}" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding SpoilerCommand}">
+                        <PathIcon Data="{StaticResource Ph.SealWarning}" />
+                    </Button>
+                    <Button Classes="md" Classes.on="{Binding IsMarkdown}" Command="{Binding ToggleMarkdownCommand}"
+                            ToolTip.Tip="{loc:Tr compose.markdownHint}">
+                        <Border BorderBrush="{DynamicResource Dx.Brush.TextPrimary}" BorderThickness="0,0,0,2" Padding="1,0,1,1" CornerRadius="0,0,6,6">
+                            <TextBlock Text="Markdown" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                        </Border>
+                    </Button>
+                    <Button Classes="md" IsVisible="{Binding ShowPreviewButton}" Command="{Binding TogglePreviewCommand}">
+                        <TextBlock Text="{loc:Tr compose.preview}" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                    </Button>
+                    <Button Classes="md" Classes.on="{Binding IsPreview}" IsVisible="{Binding ShowEditButton}" Command="{Binding TogglePreviewCommand}">
+                        <TextBlock Text="{loc:Tr compose.edit}" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                    </Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="8,0" Spacing="7" VerticalAlignment="Center" IsVisible="{Binding IsNormalToolbar}">
+                    <Button Classes="tool" Classes.on="{Binding IsLink}" Command="{Binding ToggleLinkCommand}">
+                        <PathIcon Data="{StaticResource Ph.Link}" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding AddImageCommand}">
+                        <PathIcon Data="{StaticResource Ph.Image}" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding AddVideoCommand}">
+                        <PathIcon Data="{StaticResource Ph.Video}" />
+                    </Button>
+                    <Button Classes="tool" Classes.on="{Binding IsPoll}" Command="{Binding AddPollCommand}">
+                        <PathIcon Data="{StaticResource Ph.ListBullets}" />
+                    </Button>
+                    <Button Classes="tool" Classes.on="{Binding IsAma}" Command="{Binding ToggleAmaCommand}">
+                        <Border BorderBrush="{DynamicResource Dx.Brush.TextPrimary}" BorderThickness="0,0,0,2" Padding="1,0,1,1" CornerRadius="0,0,6,6">
+                            <TextBlock Text="ama" FontSize="13" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                        </Border>
+                    </Button>
+                    <Button Classes="md" Classes.on="{Binding IsMarkdown}" Command="{Binding ToggleMarkdownCommand}"
+                            ToolTip.Tip="{loc:Tr compose.markdownHint}">
+                        <Border BorderBrush="{DynamicResource Dx.Brush.TextPrimary}" BorderThickness="0,0,0,2" Padding="1,0,1,1" CornerRadius="0,0,6,6">
+                            <TextBlock Text="Markdown" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                        </Border>
+                    </Button>
+                    <Button Classes="md" IsVisible="{Binding ShowPreviewButton}" Command="{Binding TogglePreviewCommand}">
+                        <TextBlock Text="{loc:Tr compose.preview}" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                    </Button>
+                    <Button Classes="md" Classes.on="{Binding IsPreview}" IsVisible="{Binding ShowEditButton}" Command="{Binding TogglePreviewCommand}">
+                        <TextBlock Text="{loc:Tr compose.edit}" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                    </Button>
+                    <Border Width="1" Height="28" Background="{DynamicResource Dx.Brush.Divider}" Margin="6,0" />
+                    <Button Classes="tool" Command="{Binding BoldCommand}">
+                        <PathIcon Data="{StaticResource Ph.TextB}" Width="26" Height="26" />
+                    </Button>
+                    <Button Classes="tool" Command="{Binding ItalicCommand}">
+                        <PathIcon Data="{StaticResource Ph.TextItalic}" />
+                    </Button>
+                </StackPanel>
+                </Panel>
+            </ScrollViewer>
+        </Border>
+
+        <ScrollViewer>
+            <StackPanel Margin="18,12,18,16" Classes="dx-content">
+                <TextBox Classes="bare" Text="{Binding Title}" PlaceholderText="{Binding TitlePlaceholder}" FontSize="30" FontWeight="Bold"
+                         FontFamily="{StaticResource Dx.Font.BodyText}"
+                         TextWrapping="Wrap" AcceptsReturn="False" MaxLength="300" IsReadOnly="{Binding IsEditing}" />
+                <!-- 编辑模式：服务端不能改标题（PATCH /posts/{id} 只收 body / nsfw / spoiler） -->
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0" IsVisible="{Binding IsEditing}">
+                    <PathIcon Data="{StaticResource Ph.Lock}" Width="16" Height="16" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    <TextBlock Text="{loc:Tr compose.titleLocked}" FontSize="14" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </StackPanel>
+                <!-- 转载的原帖卡片（标题下方，原版第 15 张截图） -->
+                <TextBlock IsVisible="{Binding IsCrosspost}" Text="{loc:Tr compose.crosspostHint}" FontSize="13" Margin="0,6,0,0"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                <Border IsVisible="{Binding IsCrosspost}" Margin="0,10,0,0" Padding="12,10,12,12" CornerRadius="12"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Width="112" Height="112" CornerRadius="10" ClipToBounds="True" Margin="12,0,0,0"
+                                IsVisible="{Binding Attachment.HasThumb}" VerticalAlignment="Top">
+                            <Image c:RemoteImage.Url="{Binding Attachment.ThumbUrl}" Stretch="UniformToFill" />
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Attachment.MetaLine}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{Binding Attachment.Title}" FontSize="16" TextWrapping="Wrap" LineHeight="23"
+                                       MaxLines="3" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <TextBox Classes="bare" Text="{Binding Url}" PlaceholderText="{loc:Tr compose.url}" FontSize="16" Margin="0,10,0,0"
+                         IsVisible="{Binding IsLink}" />
+                <TextBox Name="BodyBox" Classes="bare" Text="{Binding Body}" PlaceholderText="{loc:Tr compose.bodyOptional}" FontSize="16"
+                         FontFamily="{StaticResource Dx.Font.BodyText}" IsVisible="{Binding !IsPreview}"
+                         TextWrapping="Wrap" AcceptsReturn="True" Margin="0,16,0,0" MinHeight="40" />
+                <!-- Markdown 预览：预览态时替代正文输入框，实时渲染当前正文 -->
+                <Border IsVisible="{Binding IsPreview}" Margin="0,16,0,0" Padding="12" CornerRadius="12"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <c:MarkdownView Text="{Binding Body}" IsMarkdown="True" FontSize="16" LineHeight="23" />
+                </Border>
+                <!-- Markdown 模式提示：开关打开、编辑态时显示，让用户看得出当前是 Markdown 模式 -->
+                <TextBlock IsVisible="{Binding ShowMarkdownHint}" Text="{loc:Tr compose.markdownHint}" FontSize="13" Margin="0,8,0,0"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" TextWrapping="Wrap" />
+
+                <!-- 投票编辑区 -->
+                <Border IsVisible="{Binding IsPoll}" Margin="0,12,0,0" Padding="14,10,8,12" CornerRadius="16"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                    Content="{StaticResource Ph.X}" Command="{Binding RemovePollCommand}" />
+                            <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left"
+                                    Command="{Binding PickPollDurationCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{Binding PollDurationText}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <PathIcon Data="{StaticResource Ph.CaretDown}" Width="18" Height="18"
+                                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </Button>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding PollOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PollOption">
+                                    <DockPanel Margin="0,0,0,8">
+                                        <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                                Content="{StaticResource Ph.X}"
+                                                Command="{Binding #Root.((vm:CreatePostViewModel)DataContext).RemovePollOptionCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Border Height="46" CornerRadius="23" Background="{DynamicResource Dx.Brush.InputFill}" Padding="16,0">
+                                            <TextBox Classes="bare" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+                                                     FontSize="16" VerticalAlignment="Center" MaxLength="120" />
+                                        </Border>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Background="Transparent" BorderThickness="0" Padding="4,0" HorizontalAlignment="Left"
+                                Command="{Binding AddPollOptionCommand}" IsVisible="{Binding CanAddPollOption}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Ph.Plus}" Width="18" Height="18" />
+                                <TextBlock Text="{loc:Tr compose.addOption}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- 已上传媒体 -->
+                <ItemsControl ItemsSource="{Binding Media}" Margin="0,12,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MediaChip">
+                            <Border CornerRadius="16" Background="{DynamicResource Dx.Brush.Fill}" Padding="12,6,4,6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <PathIcon Data="{StaticResource Ph.Image}" Width="18" Height="18" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{loc:Tr compose.uploading}" VerticalAlignment="Center" IsVisible="{Binding IsUploading}"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <Button Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm" Content="{StaticResource Ph.X}"
+                                            Command="{Binding #Root.((vm:CreatePostViewModel)DataContext).RemoveMediaCommand}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 引用的评论 / 转载的帖子 -->
+                <Border IsVisible="{Binding IsQuote}" Margin="0,8,0,0" Padding="14,10,6,14" CornerRadius="16"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                    Content="{StaticResource Ph.X}" Command="{Binding RemoveAttachmentCommand}" />
+                            <Border Width="26" Height="26" CornerRadius="13" ClipToBounds="True" Background="{DynamicResource Dx.Brush.Fill}">
+                                <Image c:RemoteImage.Url="{Binding Attachment.AvatarUrl}" Stretch="UniformToFill" />
+                            </Border>
+                            <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="14" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding Attachment.Header}" FontWeight="Bold" />
+                                <Run Text="{Binding Attachment.Age}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </TextBlock>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Attachment.Title}" IsVisible="{Binding Attachment.HasTitle}" FontSize="16"
+                                   FontWeight="Bold" TextWrapping="Wrap" Margin="0,6,8,0" />
+                        <TextBlock Text="{Binding Attachment.Body}" IsVisible="{Binding Attachment.HasBody}" FontSize="15" LineHeight="21"
+                                   TextWrapping="Wrap" MaxLines="5" TextTrimming="CharacterEllipsis" Margin="0,6,8,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

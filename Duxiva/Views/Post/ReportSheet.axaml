@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Post.ReportSheet"
+             x:DataType="vm:ReportSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <!-- 举报：原因标签单选 → 提交（无原图，按 Duxiva 举报流程第一步还原） -->
+    <StackPanel Margin="20,18,18,18">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="{loc:Tr common.report}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock Text="{loc:Tr report.intro}" FontSize="15" TextWrapping="Wrap" Margin="0,12,0,14"
+                   Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+        <ItemsControl ItemsSource="{Binding Reasons}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReasonChip">
+                    <Button Margin="0,-5" Height="48" Theme="{StaticResource Dx.OutlinePill}" MinHeight="38" Padding="14,0" Classes.on="{Binding IsSelected}"
+                            Command="{Binding #Root.((vm:ReportSheetViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                        <Button.Styles>
+                            <Style Selector="Button.on">
+                                <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonPrimary}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.OnButtonPrimary}" />
+                            </Style>
+                        </Button.Styles>
+                        <TextBlock Text="{Binding Title}" FontSize="14.5" VerticalAlignment="Center" />
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Border Margin="0,16,0,0" Padding="14,12" CornerRadius="12" Background="{DynamicResource Dx.Brush.Fill}"
+                IsVisible="{Binding HasDetail}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <PathIcon Data="{StaticResource Ph.Info}" Width="20" Height="20" />
+                <TextBlock Text="{Binding Detail}" FontSize="14.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+        <Button Theme="{StaticResource Dx.PillButton}" Margin="0,20,0,0" HorizontalAlignment="Stretch" MinHeight="52"
+                FontSize="16" Content="{loc:Tr report.submit}" Command="{Binding SubmitCommand}" />
+    </StackPanel>
+</UserControl>

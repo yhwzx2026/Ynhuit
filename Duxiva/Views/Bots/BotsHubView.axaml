@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotsHubView"
+             x:DataType="vm:BotsHubViewModel"
+             x:Name="Root">
+    <!--
+      Bots Tab：Discord 式服务器栏。左栏固定 72dp（更暗的底色），右侧是左上圆角的卡片，显示选中项。
+      左栏条目：48dp 圆形，选中时变圆角方形 + 左边缘 40dp 指示条；有未读时左边缘 8dp 小圆点 + 右下红色角标。
+      液态玻璃 Dock 盖在两栏之上：两栏的滚动区都用 DockInset.PadBottom 让出底部。
+    -->
+    <UserControl.Styles>
+        <!-- 左边缘指示条 -->
+        <Style Selector="Border.pill">
+            <Setter Property="Width" Value="4" />
+            <Setter Property="Height" Value="0" />
+            <Setter Property="CornerRadius" Value="0,4,4,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.BotRailPill}" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Height" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.pill.dot">
+            <Setter Property="Height" Value="8" />
+        </Style>
+        <Style Selector="Border.pill.sel">
+            <Setter Property="Height" Value="40" />
+        </Style>
+        <!-- 48dp 圆形 → 选中变圆角方形 -->
+        <Style Selector="Border.av">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.BotRailItem}" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.av.sel">
+            <Setter Property="CornerRadius" Value="16" />
+        </Style>
+        <!-- 私聊按钮选中：品牌色底 -->
+        <Style Selector="Border.av.dm PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Border.av.dm.sel">
+            <Setter Property="Background" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Border.av.dm.sel PathIcon">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.OnBrand}" />
+        </Style>
+        <!-- 红色未读角标，描边 = 左栏底色（Discord 式「切口」） -->
+        <Style Selector="Border.badge">
+            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Background" Value="{StaticResource Dx.Brush.Danger}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.BotRail}" />
+            <Setter Property="BorderThickness" Value="3" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,6,-3" />
+        </Style>
+        <Style Selector="Border.badge TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="72,*" Background="{DynamicResource Dx.Brush.BotRail}">
+        <!-- ===== 左栏 ===== -->
+        <ScrollViewer c:DockInset.PadBottom="True" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Spacing="8" Margin="0,10,0,10">
+                <!-- 与机器人私聊 -->
+                <Panel Height="48">
+                    <Border Classes="pill" Classes.sel="{Binding IsDmSelected}" Classes.dot="{Binding HasDmUnread}" />
+                    <Button Classes="dx-bare hitpad" HorizontalAlignment="Center" Command="{Binding SelectDmCommand}"
+                            ToolTip.Tip="与机器人私聊">
+                        <Border Classes="av dm" Classes.sel="{Binding IsDmSelected}">
+                            <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="24" Height="24" />
+                        </Border>
+                    </Button>
+                </Panel>
+                <Border Height="2" Width="32" CornerRadius="1" HorizontalAlignment="Center" Background="{DynamicResource Dx.Brush.Divider}" />
+
+                <!-- 我名下的 bot -->
+                <ItemsControl ItemsSource="{Binding Bots}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BotRailItem">
+                            <Panel Height="48">
+                                <Border Classes="pill" Classes.sel="{Binding IsSelected}" Classes.dot="{Binding ShowDot}" />
+                                <Button Classes="dx-bare hitpad" HorizontalAlignment="Center" ToolTip.Tip="{Binding Name}"
+                                        Command="{Binding #Root.((vm:BotsHubViewModel)DataContext).SelectBotCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Border Classes="av" Classes.sel="{Binding IsSelected}">
+                                        <Panel>
+                                            <TextBlock Text="{Binding Initial}" FontSize="19" FontWeight="Bold" Foreground="#4A9EFF"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" IsVisible="{Binding HasAvatar}" />
+                                            <!-- 已暂停：半透明遮罩 -->
+                                            <Border Background="#99000000" IsVisible="{Binding IsSuspended}">
+                                                <PathIcon Data="{StaticResource Ph.PauseFill}" Width="18" Height="18" Foreground="White" />
+                                            </Border>
+                                        </Panel>
+                                    </Border>
+                                </Button>
+                                <Border Classes="badge" IsVisible="{Binding HasUnread}" IsHitTestVisible="False">
+                                    <TextBlock Text="{Binding UnreadText}" />
+                                </Border>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- ➕ 创建 bot 向导 -->
+                <Button Classes="dx-bare hitpad" HorizontalAlignment="Center" Command="{Binding CreateCommand}" ToolTip.Tip="创建 bot">
+                    <Border Classes="av">
+                        <PathIcon Data="{StaticResource Ph.Plus}" Width="26" Height="26" Foreground="{StaticResource Dx.Brush.Brand}" />
+                    </Border>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== 右侧卡片 ===== -->
+        <Border Grid.Column="1" Margin="0,6,0,0" CornerRadius="24,0,0,0" ClipToBounds="True"
+                Background="{DynamicResource Dx.Brush.BotPane}">
+            <ContentControl Content="{Binding Pane}" />
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotImagePickerSheet"
+             x:DataType="vm:BotImagePickerSheetViewModel"
+             x:Name="Root">
+    <!-- 换头像 / 换横幅：预设网格 + 从相册选择 -->
+    <UserControl.Styles>
+        <Style Selector="Border.pick">
+            <Setter Property="BorderThickness" Value="3" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.pick.on">
+            <Setter Property="BorderBrush" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="16,0,16,16" Spacing="12">
+        <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,4" />
+        <!-- 头像：4 列圆形 -->
+        <ItemsControl ItemsSource="{Binding Presets}" IsVisible="{Binding IsAvatar}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BotImagePreset">
+                    <Button Classes="dx-bare" HorizontalAlignment="Center" Margin="0,6"
+                            Command="{Binding #Root.((vm:BotImagePickerSheetViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                        <Border Classes="pick" Classes.on="{Binding IsSelected}" Width="68" Height="68" CornerRadius="34">
+                            <Border CornerRadius="31" ClipToBounds="True" Margin="2">
+                                <Image c:RemoteImage.Url="{Binding Url}" Stretch="UniformToFill" />
+                            </Border>
+                        </Border>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <!-- 横幅：2 列宽图 -->
+        <ItemsControl ItemsSource="{Binding Presets}" IsVisible="{Binding IsBanner}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BotImagePreset">
+                    <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="4"
+                            Command="{Binding #Root.((vm:BotImagePickerSheetViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                        <Border Classes="pick" Classes.on="{Binding IsSelected}" Height="84" CornerRadius="14">
+                            <Border CornerRadius="11" ClipToBounds="True" Margin="1">
+                                <Image c:RemoteImage.Url="{Binding Url}" Stretch="UniformToFill" />
+                            </Border>
+                        </Border>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <c:ListRow Icon="{StaticResource Ph.Image}" Title="从相册选择" Subtitle="上传自己的图片"
+                   Command="{Binding FromDeviceCommand}" IsVisible="{Binding CanPickFromDevice}" />
+    </StackPanel>
+</UserControl>

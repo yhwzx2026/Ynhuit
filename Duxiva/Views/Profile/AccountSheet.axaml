@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Profile"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Profile.AccountSheet"
+             x:DataType="vm:AccountSheetViewModel"
+             x:Name="Self">
+    <UserControl.Styles>
+        <Style Selector="Button.arow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="0,0,0,12">
+        <DockPanel Margin="16,0,16,8">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled" Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="账户" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AccountRow">
+                    <Button Classes="arow" Command="{Binding #Self.((vm:AccountSheetViewModel)DataContext).SwitchCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="16" ClipToBounds="True">
+                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" />
+                            </Border>
+                            <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.IdentificationCard}" IsVisible="{Binding !IsIncognitoRow}"
+                                      Width="20" Height="20" Margin="16,0,6,0" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.Check}" Width="24" Height="24"
+                                      IsVisible="{Binding IsCurrent}" />
+                            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Handle}" FontSize="15" IsVisible="{Binding !IsIncognitoRow}" />
+                                <TextBlock Text="隐身模式" FontSize="15" IsVisible="{Binding IsIncognitoRow}" />
+                                <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                           IsVisible="{Binding HasSubtitle}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Button Classes="arow" Command="{Binding AddAccountCommand}" IsVisible="{Binding NotIncognito}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.Plus}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="添加账户" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding SignOutCurrentCommand}" IsVisible="{Binding NotIncognito}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.SignOut}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="退出当前账户" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="16,6" />
+        <Button Classes="arow" Command="{Binding ToggleIncognitoCommand}">
+            <DockPanel>
+                <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding Incognito, Mode=OneWay}" IsHitTestVisible="False" />
+                <PathIcon Data="{StaticResource Ph.Detective}" Width="24" Height="24" Margin="4,0" />
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="隐身模式" FontSize="15" />
+                    <TextBlock Text="临时未登录浏览，不记录历史" FontSize="12" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </StackPanel>
+            </DockPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

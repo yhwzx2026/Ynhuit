@@ -1,0 +1,44 @@
+<!-- 弹出层（Flyout / MenuFlyout / ContextMenu）的液态玻璃展示器：
+     模板 = OverlayGlass（Regular 加厚底色，玻璃 Off → 不透明实色）+ 原内容；挂到可视树时 Jelly.Appear（0.9 → 1.04 → 1，减少动态效果时无形变）。
+     目前 Views 里还没有用到这些控件，样式先就位，之后新增的弹出菜单自动是玻璃。 -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:g="using:Duxiva.Controls.Glass"
+        xmlns:m="using:Duxiva.Controls.Motion">
+    <Style Selector="FlyoutPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="m:Jelly.AppearOnAttach" Value="True" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <g:OverlayGlass Name="LayoutRoot" CornerRadius="18" TintAlpha="210" Refraction="0.35" ShadowOpacity="0.5">
+                    <ScrollViewer HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                  VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </ScrollViewer>
+                </g:OverlayGlass>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="MenuFlyoutPresenter, ContextMenu">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="m:Jelly.AppearOnAttach" Value="True" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <g:OverlayGlass Name="LayoutRoot" CornerRadius="18" TintAlpha="210" Refraction="0.35" ShadowOpacity="0.5">
+                    <ScrollViewer>
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="0,6"
+                                        KeyboardNavigation.TabNavigation="Continue" Grid.IsSharedSizeScope="True" />
+                    </ScrollViewer>
+                </g:OverlayGlass>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

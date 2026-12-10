@@ -1,0 +1,178 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Shell"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:loc="using:Duxiva.Localization"
+             x:Class="Duxiva.Views.Shell.DrawerView"
+             x:DataType="vm:DrawerViewModel">
+    <UserControl.Styles>
+        <!-- 行：图标 + 文字 -->
+        <Style Selector="Button.drow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.drow TextBlock.t">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="18,0,0,0" />
+        </Style>
+        <Style Selector="Button.drow PathIcon">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+        </Style>
+        <!-- 分组标题行 -->
+        <Style Selector="Button.dhead">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Padding" Value="16,0,22,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.dhead TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.DrawerText}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.dhead PathIcon">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.DrawerText}" />
+        </Style>
+        <Style Selector="Border.sep">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Divider}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="0,4,0,24">
+            <!-- 账户头像菜单：当前账户 + 隐身模式开关 -->
+            <Button Classes="drow" Command="{Binding OpenAccountsCommand}" Height="60">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="16" ClipToBounds="True" Margin="0,0,14,0">
+                        <Image c:RemoteImage.Url="{Binding AvatarUrl}" />
+                    </Border>
+                    <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretDown}" Width="18" Height="18" />
+                    <!-- 流式字号：账号名超长时省略 -->
+                    <TextBlock Classes="t" Text="{Binding AccountTitle}" Margin="0" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Button>
+            <Button Classes="drow" Command="{Binding ToggleIncognitoCommand}">
+                <DockPanel>
+                    <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding IsIncognito, Mode=OneWay}" IsHitTestVisible="False" />
+                    <PathIcon Data="{StaticResource Ph.Detective}" /><TextBlock Classes="t" Text="{loc:Tr drawer.incognito}" />
+                </DockPanel>
+            </Button>
+            <Border Classes="sep" />
+            <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="popular">
+                <DockPanel><PathIcon Data="{StaticResource Ph.TrendUp}" /><TextBlock Classes="t" Text="{loc:Tr drawer.popular}" /></DockPanel>
+            </Button>
+            <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="latest">
+                <DockPanel><PathIcon Data="{StaticResource Ph.Clock}" /><TextBlock Classes="t" Text="{loc:Tr drawer.latest}" /></DockPanel>
+            </Button>
+            <Border Classes="sep" />
+            <Button Classes="drow" Command="{Binding CreateCommunityCommand}">
+                <DockPanel><PathIcon Data="{StaticResource Ph.Plus}" /><TextBlock Classes="t" Text="{loc:Tr drawer.createCommunity}" /></DockPanel>
+            </Button>
+            <Button Classes="drow" Command="{Binding OpenAllCommunitiesCommand}">
+                <DockPanel><PathIcon Data="{StaticResource Ph.UsersThree}" /><TextBlock Classes="t" Text="{loc:Tr drawer.allCommunities}" /></DockPanel>
+            </Button>
+            <Border Classes="sep" />
+
+            <Button Classes="dhead" Command="{Binding OpenCommand}" CommandParameter="games">
+                <DockPanel><PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" /><TextBlock Text="{loc:Tr drawer.games}" /></DockPanel>
+            </Button>
+            <Border Classes="sep" />
+            <Button Classes="dhead" Command="{Binding OpenCommand}" CommandParameter="pro">
+                <DockPanel><PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" /><TextBlock Text="Ynhuit Pro" /></DockPanel>
+            </Button>
+            <Border Classes="sep" />
+            <Button Classes="dhead" Command="{Binding OpenCommand}" CommandParameter="resources">
+                <DockPanel><PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" /><TextBlock Text="{loc:Tr drawer.resources}" /></DockPanel>
+            </Button>
+            <Border Classes="sep" />
+
+            <!-- 你的社区 -->
+            <Button Classes="dhead" Command="{Binding ToggleCommunitiesCommand}">
+                <DockPanel>
+                    <Panel DockPanel.Dock="Right">
+                        <PathIcon Data="{StaticResource Ph.CaretDown}" IsVisible="{Binding CommunitiesExpanded}" />
+                        <PathIcon Data="{StaticResource Ph.CaretRight}" IsVisible="{Binding !CommunitiesExpanded}" />
+                    </Panel>
+                    <TextBlock Text="{loc:Tr drawer.yourCommunities}" />
+                </DockPanel>
+            </Button>
+            <StackPanel IsVisible="{Binding CommunitiesExpanded}">
+                <!-- 已加入的社区（后端数据） -->
+                <ItemsControl ItemsSource="{Binding Communities}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DrawerCommunity">
+                            <Button Classes="drow" Height="52"
+                                    Command="{Binding $parent[ItemsControl].((vm:DrawerViewModel)DataContext).OpenCommunityCommand}"
+                                    CommandParameter="{Binding}">
+                                <DockPanel>
+                                    <Button Margin="-4" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48"
+                                            Content="{StaticResource Ph.Star}" Command="{Binding ToggleFavoriteCommand}" />
+                                    <Border Width="24" Height="24" CornerRadius="12" ClipToBounds="True"
+                                            Background="{DynamicResource Dx.Brush.SurfaceRaised}">
+                                        <Image c:RemoteImage.Url="{Binding IconUrl}" />
+                                    </Border>
+                                    <!-- 流式字号：社区名超长时省略，不挤右侧星标 -->
+                                    <TextBlock Classes="t" Text="{Binding Title}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="custom-feed">
+                    <DockPanel>
+                        <Button Margin="-4" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Width="48" Height="48"
+                                Content="{StaticResource Ph.Star}" Command="{Binding ToggleCustomFavoriteCommand}" />
+                        <PathIcon Data="{StaticResource Ph.Heart}" Margin="8,0" />
+                        <TextBlock Classes="t" Text="{loc:Tr drawer.customFeeds}" Margin="10,0,0,0" />
+                    </DockPanel>
+                </Button>
+            </StackPanel>
+            <Border Classes="sep" Margin="0,6,0,0" />
+
+            <!-- 关于 -->
+            <Button Classes="dhead" Command="{Binding ToggleAboutCommand}">
+                <DockPanel>
+                    <Panel DockPanel.Dock="Right">
+                        <PathIcon Data="{StaticResource Ph.CaretDown}" IsVisible="{Binding AboutExpanded}" />
+                        <PathIcon Data="{StaticResource Ph.CaretRight}" IsVisible="{Binding !AboutExpanded}" />
+                    </Panel>
+                    <TextBlock Text="{loc:Tr drawer.about}" />
+                </DockPanel>
+            </Button>
+            <StackPanel IsVisible="{Binding AboutExpanded}">
+                <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="rules">
+                    <DockPanel><PathIcon Data="{StaticResource Ph.Scroll}" /><TextBlock Classes="t" Text="{loc:Tr info.rules.title}" /></DockPanel>
+                </Button>
+                <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="privacy">
+                    <DockPanel><PathIcon Data="{StaticResource Ph.Key}" /><TextBlock Classes="t" Text="{loc:Tr info.privacy.title}" /></DockPanel>
+                </Button>
+                <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="agreement">
+                    <DockPanel><PathIcon Data="{StaticResource Ph.User}" /><TextBlock Classes="t" Text="{loc:Tr info.agreement.title}" /></DockPanel>
+                </Button>
+                <Button Classes="drow" Command="{Binding OpenCommand}" CommandParameter="credits">
+                    <DockPanel><PathIcon Data="{StaticResource Ph.Scroll}" /><TextBlock Classes="t" Text="{loc:Tr info.credits.title}" /></DockPanel>
+                </Button>
+            </StackPanel>
+            <Border Classes="sep" Margin="0,6,0,0" />
+            <Button Classes="drow" Command="{Binding OpenDevHomeCommand}">
+                <DockPanel><PathIcon Data="{StaticResource Ph.Bug}" /><TextBlock Classes="t" Text="{loc:Tr drawer.devPreview}" /></DockPanel>
+            </Button>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.CreateCommunity"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.CreateCommunity.CommunityTypeSheet"
+             x:DataType="vm:CommunityTypeSheetViewModel"
+             c:BottomSheetHost.PreferredHeight="814">
+    <UserControl.Styles>
+        <Style Selector="RadioButton">
+            <Setter Property="Theme" Value="{StaticResource Dx.Radio}" />
+            <Setter Property="Padding" Value="0,12" />
+            <Setter Property="GroupName" Value="CommunityType" />
+        </Style>
+        <Style Selector="PathIcon.opt">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="0,2,16,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="TextBlock.opt-title">
+            <Setter Property="FontSize" Value="19" />
+        </Style>
+        <Style Selector="TextBlock.opt-desc">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- 截图中该弹窗接近全屏高度：PreferredHeight 取 min(814, 可用高度)，小屏时中间可滚动 -->
+    <DockPanel Margin="20,0,20,14">
+        <Button MinHeight="52" DockPanel.Dock="Bottom" Theme="{StaticResource Dx.PillButton}" Height="52"
+                HorizontalAlignment="Stretch" Margin="-8,36,-8,0"
+                Content="保存" Command="{Binding SaveCommand}" />
+
+        <ScrollViewer>
+        <StackPanel>
+            <TextBlock Classes="wizard-title" Text="社区类型" Margin="0,8,0,0" />
+            <TextBlock Classes="wizard-subtitle" Text="决定谁可以浏览你的社区并贡献内容。" Margin="0,10,0,14" />
+
+            <RadioButton IsChecked="{Binding IsPublic}">
+                <DockPanel>
+                    <PathIcon Classes="opt" Data="{StaticResource Ph.Globe}" />
+                    <StackPanel>
+                        <TextBlock Classes="opt-title" Text="公共" />
+                        <TextBlock Classes="opt-desc" Text="任何人均可搜索、查看和贡献内容" />
+                    </StackPanel>
+                </DockPanel>
+            </RadioButton>
+            <RadioButton IsChecked="{Binding IsRestricted}">
+                <DockPanel>
+                    <PathIcon Classes="opt" Data="{StaticResource Ph.Eye}" />
+                    <StackPanel>
+                        <TextBlock Classes="opt-title" Text="受限" />
+                        <TextBlock Classes="opt-desc" Text="任何人均可查看，但限制了可贡献内容的人员" />
+                    </StackPanel>
+                </DockPanel>
+            </RadioButton>
+            <RadioButton IsChecked="{Binding IsPrivate}">
+                <DockPanel>
+                    <PathIcon Classes="opt" Data="{StaticResource Ph.Lock}" />
+                    <StackPanel>
+                        <TextBlock Classes="opt-title" Text="私人" />
+                        <TextBlock Classes="opt-desc" Text="仅获批成员可浏览和贡献内容" />
+                    </StackPanel>
+                </DockPanel>
+            </RadioButton>
+
+            <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="0,22,0,18" />
+
+            <!-- 成人内容开关：整行可点 -->
+            <Button Background="Transparent" Padding="0" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" BorderThickness="0"
+                    Command="{Binding ToggleMatureCommand}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="22" Height="22" Margin="2,4,18,0" VerticalAlignment="Top"
+                            BorderBrush="{DynamicResource Dx.Brush.TextPrimary}" BorderThickness="2"
+                            CornerRadius="4" RenderTransform="rotate(45deg)">
+                        <TextBlock Text="18" FontSize="10" FontWeight="Bold" RenderTransform="rotate(-45deg)"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding IsMature}" Margin="16,0,0,0" />
+                    <StackPanel>
+                        <TextBlock Classes="opt-title" Text="成人 (18+)" />
+                        <TextBlock Classes="opt-desc" Text="用户须年满 18 岁方可浏览和贡献内容" />
+                    </StackPanel>
+                </DockPanel>
+            </Button>
+
+            <TextBlock Text="重要：设置后，需要提交申请才能更改社区类型。" FontSize="17"
+                       TextWrapping="Wrap" Margin="0,26,0,0" LineHeight="26" />
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

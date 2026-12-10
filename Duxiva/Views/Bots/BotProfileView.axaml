@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Bots"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Bots.BotProfileView"
+             x:DataType="vm:BotProfileViewModel">
+    <!-- 公开的 bot 主页（GET bots/{ic}）：非主人按 chat_policy 决定是否显示「私聊」 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Styles/Bots.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="0,0,0,1">
+            <DockPanel Height="56" Margin="6,0,12,0">
+                <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}"
+                        Command="{Binding BackCommand}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.Copy}"
+                        Command="{Binding CopyIcCommand}" VerticalAlignment="Center" ToolTip.Tip="复制 dxbots_ic" />
+                <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,0,0"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+        <Panel>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <StackPanel IsVisible="{Binding Load.HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
+                <TextBlock Text="{Binding Load.Error}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" />
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                        Command="{Binding RetryCommand}" />
+            </StackPanel>
+            <ScrollViewer IsVisible="{Binding HasBot}">
+                <StackPanel Classes="dx-content" Margin="0,0,0,24">
+                    <Panel Height="118">
+                        <Border>
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                    <GradientStop Color="{StaticResource Dx.Color.BrandDark}" Offset="0" />
+                                    <GradientStop Color="#1F4E8C" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Image c:RemoteImage.Url="{Binding BannerUrl}" Stretch="UniformToFill" IsVisible="{Binding HasBanner}" />
+                    </Panel>
+                    <DockPanel Margin="14,-40,14,0">
+                        <Panel DockPanel.Dock="Left" Width="84" Height="84" VerticalAlignment="Top">
+                            <Border CornerRadius="42" Background="{DynamicResource Dx.Brush.Background}" />
+                            <Border Margin="5" CornerRadius="37" Background="#2A4A9EFF">
+                                <TextBlock Text="{Binding Initial}" FontSize="28" FontWeight="Bold" Foreground="#4A9EFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border Margin="5" CornerRadius="37" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                            </Border>
+                        </Panel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Margin="8,0,0,4">
+                            <Button Margin="0,-6" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="36" Padding="14,0" Content="管理"
+                                    Command="{Binding ManageCommand}" IsVisible="{Binding IsMine}" />
+                            <Button Margin="0,-6" Height="48" Theme="{StaticResource Dx.PillButton}" MinHeight="36" Padding="14,0"
+                                    Background="{StaticResource Dx.Brush.Brand}" Foreground="{StaticResource Dx.Brush.OnBrand}"
+                                    Command="{Binding ChatCommand}" IsVisible="{Binding ShowChat}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="16" Height="16" />
+                                    <TextBlock Text="私聊" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Panel />
+                    </DockPanel>
+                    <StackPanel Margin="18,8,18,0" Spacing="4">
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+                            <TextBlock Text="{Binding Name}" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <c:AiBadge Large="True" VerticalAlignment="Center" />
+                            <Border Classes="bx-title" IsVisible="{Binding HasTitle}">
+                                <TextBlock Text="{Binding CustomTitle}" FontSize="12" />
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding MetaLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="{Binding OwnerLine}" FontSize="13" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <Border CornerRadius="10" Padding="10,6" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                Background="{DynamicResource Dx.Brush.Surface}" IsVisible="{Binding HasMood}">
+                            <TextBlock Text="{Binding MoodDisplay}" FontSize="14" TextWrapping="Wrap" />
+                        </Border>
+                        <Border CornerRadius="10" Padding="10,8" Margin="0,8,0,0" Background="{DynamicResource Dx.Brush.Surface}"
+                                IsVisible="{Binding ShowChatLocked}">
+                            <DockPanel>
+                                <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Lock}" Width="16" Height="16" Margin="0,0,8,0"
+                                          Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                <TextBlock Text="{Binding ChatLockedText}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="简介" FontSize="13" FontWeight="Bold" Margin="0,16,0,0" IsVisible="{Binding HasBio}"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <SelectableTextBlock Text="{Binding Bio}" FontSize="15" LineHeight="21" TextWrapping="Wrap" IsVisible="{Binding HasBio}" />
+                        <TextBlock Text="签名" FontSize="13" FontWeight="Bold" Margin="0,16,0,0" IsVisible="{Binding HasSignature}"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <SelectableTextBlock Text="{Binding Signature}" FontSize="15" LineHeight="21" TextWrapping="Wrap" IsVisible="{Binding HasSignature}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

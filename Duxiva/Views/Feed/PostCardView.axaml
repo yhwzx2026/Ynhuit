@@ -1,0 +1,219 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             xmlns:vm="using:Duxiva.ViewModels.Feed"
+             x:Class="Duxiva.Views.Feed.PostCardView"
+             x:DataType="vm:PostCardViewModel">
+    <UserControl.Styles>
+        <!-- NSFW 虚化 -->
+        <Style Selector="Image.nsfw, c|MediaPager.nsfw">
+            <Setter Property="Effect" Value="blur(36)" />
+        </Style>
+        <Style Selector="Button.nsfw-cover">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel>
+        <!-- 紧凑视图：标题 + 右侧缩略图，下方一行元信息 -->
+        <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,10,8,10"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Command="{Binding OpenCommand}" IsVisible="{Binding IsCompact}">
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Width="64" Height="64" CornerRadius="10" ClipToBounds="True" Margin="10,0,0,0"
+                        VerticalAlignment="Top" Background="Black" IsVisible="{Binding ShowCompactThumb}">
+                    <Panel>
+                        <Image c:RemoteImage.Url="{Binding ImageUrl}" Stretch="UniformToFill" Classes.nsfw="{Binding IsMediaBlurred}" />
+                        <TextBlock Text="18+" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" IsVisible="{Binding IsMediaBlurred}" />
+                        <PathIcon IsVisible="{Binding IsVideo}" Data="{StaticResource Ph.PlayCircleFill}" Width="26" Height="26"
+                                  Foreground="#E6FFFFFF" />
+                    </Panel>
+                </Border>
+                <StackPanel>
+                    <TextBlock FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextSecondary}">
+                        <Run Text="{Binding Header}" /><Run Text=" • " /><Run Text="{Binding Age}" /><InlineUIContainer BaselineAlignment="Center"><c:AiBadge IsVisible="{Binding AuthorIsBot}" /></InlineUIContainer>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3"
+                               FontFamily="{StaticResource Dx.Font.BodyText}"
+                               TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="-8,2,0,-6">
+                        <c:VoteButton Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm vote-up"
+                                Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                        <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}" Classes.down="{Binding Vote.IsDown}"
+                                   Text="{Binding Vote.ScoreText}" VerticalAlignment="Center" />
+                        <c:VoteButton Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm vote-down"
+                                Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                        <PathIcon Data="{StaticResource Ph.ChatCircle}" Width="18" Height="18" Margin="8,0,0,0"
+                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Classes="score" Text="{Binding CommentText}" VerticalAlignment="Center" />
+                        <Button Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm" Margin="0,-6,-6,-6"
+                                Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+        </Button>
+
+        <StackPanel IsVisible="{Binding !IsCompact}">
+        <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,12,16,0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Command="{Binding OpenCommand}">
+            <StackPanel>
+                <!-- 头部：社区（信息流）或作者（社区页） -->
+                <DockPanel>
+                    <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                            Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+                    <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.Translate}" Width="18" Height="18"
+                              Margin="0,0,8,0" Foreground="{StaticResource Dx.Brush.Link}" />
+                    <!-- 头像 + 名称可点：社区（首页信息流）→ 社区页；作者（社区页）→ 用户主页 -->
+                    <!-- 触控热区例外（四件批量第一件）：帖子头部作者/板块按钮不扩——本身是 200+px 宽目标，
+                         扩到 48 会盖住下方标题，点标题会误进作者/板块页。 -->
+                    <!-- 流式字号：按钮横向拉满（占满 DockPanel 余宽），名字超长时省略，不挤右侧菜单/翻译图标 -->
+                    <Button Classes="dx-bare" Command="{Binding OpenHeaderCommand}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="14" ClipToBounds="True"
+                                    Background="{Binding IconBrush}" Margin="0,0,8,0">
+                                <Panel>
+                                    <TextBlock Text="{Binding Initial}" FontSize="13" FontWeight="Bold" Foreground="#0C1214"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasIcon}" />
+                                    <Image c:RemoteImage.Url="{Binding IconUrl}" IsVisible="{Binding HasIcon}" />
+                                </Panel>
+                            </Border>
+                            <TextBlock VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}">
+                                <Run Text="{Binding Header}" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                                <Run Text="{Binding Age}" /><InlineUIContainer BaselineAlignment="Center"><c:AiBadge IsVisible="{Binding AuthorIsBot}" /></InlineUIContainer>
+                            </TextBlock>
+                        </DockPanel>
+                    </Button>
+                </DockPanel>
+
+                <!-- Reddit 实测：帖子标题约 17sp、行高约 23dp（原 20/26 太大） -->
+                <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"
+                           FontFamily="{StaticResource Dx.Font.BodyText}"
+                           LineHeight="23" Margin="0,6,0,0" />
+
+                <Border Background="{Binding FlairBrush}" CornerRadius="11" Padding="8,2,8,2"
+                        HorizontalAlignment="Left" Margin="0,8,0,0" IsVisible="{Binding HasFlair}">
+                    <TextBlock Text="{Binding Flair}" FontSize="13" Foreground="White" TextTrimming="CharacterEllipsis" />
+                </Border>
+
+
+            </StackPanel>
+        </Button>
+
+        <!-- 媒体：点图片 / 视频直接打开全屏查看器（不进帖子详情；标题和正文仍打开帖子）。
+             图片帖用 MediaPager：多图左右滑动吸附翻页，底部点式分页器，超过 7 张显示「1/N」 -->
+        <Border CornerRadius="16" ClipToBounds="True" Margin="16,10,16,0" MaxHeight="360" Background="Black"
+                IsVisible="{Binding ShowImagePager}">
+            <Panel>
+                <c:MediaPager Sources="{Binding Images}" Index="{Binding MediaIndex}" AspectRatio="{Binding MediaAspect}"
+                              AutoAspect="True" TapCommand="{Binding OpenMediaCommand}" Classes.nsfw="{Binding IsMediaBlurred}" />
+                <!-- NSFW 虚化遮罩（设置 › 隐私与安全 › 虚化成人图像和媒体）：点一下显示 -->
+                <Button Classes="dx-bare nsfw-cover" IsVisible="{Binding IsMediaBlurred}" Command="{Binding RevealMediaCommand}">
+                    <Border Background="#66000000"><StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.Warning}" Width="28" Height="28" Foreground="White" />
+                        <TextBlock Text="{loc:Tr feed.nsfw}" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                        <TextBlock Text="{loc:Tr feed.tapToView}" FontSize="13" Foreground="#CCFFFFFF" HorizontalAlignment="Center" />
+                    </StackPanel></Border>
+                </Button>
+            </Panel>
+        </Border>
+        <Button Classes="dx-bare" Margin="16,10,16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                IsVisible="{Binding IsVideo}" Command="{Binding OpenVideoCommand}">
+            <Border CornerRadius="16" ClipToBounds="True" MaxHeight="360" Background="Black">
+                <Panel>
+                    <!-- 竖屏视频：两侧用同一帧模糊铺满 -->
+                    <Image c:RemoteImage.Url="{Binding ImageUrl}" Stretch="UniformToFill"
+                           Effect="blur(28)" Opacity="0.85" />
+                    <Image c:RemoteImage.Url="{Binding ImageUrl}" Stretch="Uniform" Height="300" Classes.nsfw="{Binding IsMediaBlurred}" />
+                    <Border Background="#99000000" CornerRadius="10" Padding="8,2"
+                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10">
+                        <TextBlock Text="{Binding DurationText}" FontSize="13" FontWeight="Bold" Foreground="White" />
+                    </Border>
+                    <PathIcon Data="{StaticResource Ph.PlayCircleFill}" Width="52" Height="52"
+                              Foreground="#E6FFFFFF" IsVisible="{Binding !IsMediaBlurred}" />
+                    <Button Classes="dx-bare nsfw-cover" IsVisible="{Binding IsMediaBlurred}" Command="{Binding RevealMediaCommand}">
+                        <Border Background="#66000000"><StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource Ph.Warning}" Width="28" Height="28" Foreground="White" />
+                            <TextBlock Text="{loc:Tr feed.nsfw}" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                            <TextBlock Text="{loc:Tr feed.tapToView}" FontSize="13" Foreground="#CCFFFFFF" HorizontalAlignment="Center" />
+                        </StackPanel></Border>
+                    </Button>
+                </Panel>
+            </Border>
+        </Button>
+
+        <!-- 正文预览：放在轮播下面，卡片顺序为 标题 → 图片轮播 → 正文 → 转帖（与详情页一致）。
+             Markdown 按块渲染（图片已交给上面的轮播，最多 4 块、超高渐隐裁切，代码块折成一行标签，链接只着色不抢点击）；点正文打开帖子 -->
+        <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,0,16,0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                IsVisible="{Binding HasBody}" Command="{Binding OpenCommand}">
+            <!-- IsMarkdown 固定 True：contentType=1 的帖子正文也常写 Markdown，一律按 Markdown 渲染 -->
+            <c:MarkdownView Text="{Binding Body}" IsMarkdown="True" IsPreview="True"
+                            FontSize="15" LineHeight="21" Spacing="6" Margin="0,10,0,0"
+                            Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Button>
+
+        <!-- 转帖：嵌入的原帖小卡片（点开原帖） -->
+        <Button Classes="dx-bare" Margin="16,10,16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                IsVisible="{Binding HasCrosspost}" Command="{Binding OpenCrosspostCommand}">
+            <Border Padding="12,10" CornerRadius="12" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" Width="72" Height="72" CornerRadius="8" ClipToBounds="True" Margin="12,0,0,0"
+                            VerticalAlignment="Top" IsVisible="{Binding HasCrosspostThumb}">
+                        <Image c:RemoteImage.Url="{Binding Crosspost.Thumb}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Spacing="4">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.ArrowsClockwise}" Width="14" Height="14" Margin="0,0,6,0"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{Binding CrosspostMeta}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding Crosspost.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding CrosspostStats}" FontSize="13" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Button>
+
+        <!-- 操作栏 -->
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,10,16,12">
+            <g:ActionLens>
+            <Border Classes="action-pill">
+                <StackPanel Orientation="Horizontal">
+                    <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="vote-up"
+                            Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                    <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}"
+                               Classes.down="{Binding Vote.IsDown}" Text="{Binding Vote.ScoreText}" />
+                    <Border Width="1" Height="16" Margin="10,0,0,0" Background="{DynamicResource Dx.Brush.Divider}" />
+                    <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="vote-down"
+                            Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                </StackPanel>
+            </Border>
+            </g:ActionLens>
+            <g:ActionLens>
+            <Button Theme="{StaticResource Dx.ActionPillButton}" Command="{Binding OpenCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource Ph.ChatCircle}" Width="20" Height="20" />
+                    <TextBlock Classes="score" Foreground="{DynamicResource Dx.Brush.TextPrimary}" Text="{Binding CommentText}" />
+                </StackPanel>
+            </Button>
+            </g:ActionLens>
+            <g:ActionLens Magnify="1.06">
+            <Border Classes="action-pill">
+                <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ShareFat}"
+                        Command="{Binding ShareCommand}" />
+            </Border>
+            </g:ActionLens>
+        </StackPanel>
+        </StackPanel>
+        <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" />
+    </StackPanel>
+</UserControl>

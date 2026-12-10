@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:vm="using:Duxiva.ViewModels.Community"
+             x:Class="Duxiva.Views.Community.CommunitiesTabView"
+             x:DataType="vm:CommunitiesTabViewModel"
+             x:Name="Self">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,8,16,6">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="10,0,0,0" Content="{StaticResource Ph.ArrowLeft}"
+                    Command="{Binding BackCommand}" IsVisible="{Binding IsPage}" />
+            <TextBlock Classes="title" Text="{Binding Heading}" Margin="16,6,0,6" VerticalAlignment="Center" />
+        </DockPanel>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <ItemsControl ItemsSource="{Binding Rows}" Classes="dx-content">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CommunityRow">
+                        <Button Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,10"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding #Self.((vm:CommunitiesTabViewModel)DataContext).OpenCommand}"
+                                CommandParameter="{Binding}">
+                            <DockPanel>
+                                <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True" Margin="0,0,12,0"
+                                        Background="{DynamicResource Dx.Brush.SurfaceRaised}">
+                                    <Panel>
+                                        <TextBlock Text="v/" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   IsVisible="{Binding !HasIcon}" />
+                                        <Image c:RemoteImage.Url="{Binding IconUrl}" IsVisible="{Binding HasIcon}" />
+                                    </Panel>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontSize="16" />
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

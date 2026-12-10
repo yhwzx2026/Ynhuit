@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Duxiva.Models;
+
+namespace Duxiva.Services.Data.Mock;
+
+/// <summary>
+/// 「消息」Tab（用户私信会话）假数据：一个单聊（未读 2 条）、一个群聊（有人 @ 我）、一个安静的单聊。
+/// 对方名字取 Mock 评论里真实出现过的用户；头像用 Assets 里的本地头像文件（与评论头像同一套）。
+/// 聊天页：内存消息（文字 / Markdown / 图片 / 撤回 / 编辑各一条），发消息后 600ms 对方回一句（MessageReceived，后台线程）。
+/// 群聊点开不在这里处理（聊天页只做 1v1，群聊由 InboxViewModel 拦下提示暂未开放）。
+/// </summary>
+public sealed class MockUserChatService(MockStore store) : IUserChatService
+{
+    private const int PageSize = 20;
+    private readonly object _lock = new();
+    private readonly Dictionary<string, List<ChatMessage>> _messages = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _dismissed = new(StringComparer.Ordinal);
+    private int _seq;
+
+    public event EventHandler<ChatMessage>? MessageReceived;
+    public event EventHandler<bool>? ConnectionChanged;
+
+    public Task<List<UserConversation>> ListConversationsAsync(CancellationToken ct = default) => store.Reply(() =>
+    {
+        var now = DateTimeOffset.UtcNow;
+        string Ago(double minutes) => now.AddMinutes(-minutes).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        return new List<UserConversation>
+        {
+            new()
+            {
+                ChatId = "u_pixel_pizza", ChatType = UserChatTypes.Private, Name = "pixel_pizza",
+                AvatarUrl = "avatar_coderroring.png", Preview = "那个番茄钟的源码能发我看看吗？", CreatedAt = Ago(12), UnreadCount = _dismissed.Contains("u_pixel_pizza") ? 0 : 2,
+            },
+            new()
+            {
+                ChatId = "g_vibecoding", ChatType = UserChatTypes.Group, Name = "Vibe Coding 交流群",
+                AvatarUrl = "icon_vibecoding.png", Preview = "NordicRoads: @我 明天一起联调那个插件？", CreatedAt = Ago(47), UnreadCount = 5, HasMention = true,
+            },
+            new()
+            {
+                ChatId = "u_nordicroads", ChatType = UserChatTypes.Private, Name = "NordicRoads",
+                AvatarUrl = "avatar_timcorin.png", Preview = "冰岛那篇游记写得真好，已收藏。", CreatedAt = Ago(60 * 26), UnreadCount = 0,
+            },
+        }.OrderByDescending(c => c.CreatedAt, StringComparer.Ordinal).ToList();
+    }, ct);
+
+    public Task<PagedResult<ChatMessage>> GetMessagesAsync(string chatId, int chatType, string? beforeMsgId = null, CancellationToken ct = default) =>
+        store.Reply(() =>
+        {
+            var all = Messages(chatId);
+            lock (_lock) _dismissed.Add(chatId);
+            var end = beforeMsgId is null ? all.Count : Math.Clamp(all.FindIndex(m => m.Id == beforeMsgId), 0, all.Count);
+            var start = Math.Max(0, end - PageSize);
+            return new PagedResult<ChatMessage>
+            {
+                Items = all.Skip(start).Take(end - start).Select(Copy).ToList(),
+                NextCursor = start > 0 ? all[start].Id : null,
+            };
+        }, ct);
+
+    public Task<ChatMessage> SendTextAsync(string chatId, int chatType, string text, int contentType = ChatContentType.Text,
+        string? quoteMsgId = null, string? quoteText = null, CancellationToken ct = default) => store.Reply(() =>
+    {
+        text = text.Trim();
+        if (text.Length == 0) throw new ApiException("消息不能为空", 400);
+        var m = Add(chatId, chatType, fromMe: true, contentType, text, quoteMsgId, quoteText);
+        _ = ReplyLaterAsync(chatId, chatType, text);
+        return Copy(m);
+    }, ct);
+
+    public Task<ChatMessage> SendImageAsync(string chatId, int chatType, Stream content, string fileName, string contentType,
+        string? quoteMsgId = null, string? quoteText = null, string? quoteImageUrl = null, CancellationToken ct = default) => store.Reply(() =>
+    {
+        // Mock 不真上传：图片消息直接用一张本地图当回显。
+        var m = Add(chatId, chatType, fromMe: true, ChatContentType.Image, "");
+        m.ImageUrl = "aoc_post.jpg";
+        m.ImageWidth = 1200;
+        m.ImageHeight = 800;
+        m.QuoteMsgId = quoteMsgId ?? "";
+        m.QuoteText = quoteText;
+        m.QuoteImageUrl = quoteImageUrl;
+        _ = ReplyLaterAsync(chatId, chatType, "[图片]");
+        return Copy(m);
+    }, ct);
+
+    public Task RecallAsync(string msgId, string chatId, int chatType, CancellationToken ct = default) => store.Reply(() =>
+    {
+        var m = Find(chatId, msgId) ?? throw new ApiException("消息不存在", 404);
+        m.IsRecalled = true;
+        m.UpdateTimeMs = NowMs();
+        MessageReceived?.Invoke(this, Copy(m));
+    }, ct);
+
+    public Task RecallBatchAsync(IReadOnlyList<string> msgIds, string chatId, int chatType, CancellationToken ct = default) => store.Reply(() =>
+    {
+        foreach (var id in msgIds)
+        {
+            var m = Find(chatId, id);
+            if (m is null) continue;
+            m.IsRecalled = true;
+            m.UpdateTimeMs = NowMs();
+            MessageReceived?.Invoke(this, Copy(m));
+        }
+    }, ct);
+
+    public Task EditAsync(string msgId, string chatId, int chatType, string text, int contentType = ChatContentType.Text, CancellationToken ct = default) => store.Reply(() =>
+    {
+        text = text.Trim();
+        if (text.Length == 0) throw new ApiException("消息不能为空", 400);
+        var m = Find(chatId, msgId) ?? throw new ApiException("消息不存在", 404);
+        m.Text = text;
+        m.ContentType = contentType;
+        m.IsEdited = true;
+        m.EditTimeMs = NowMs();
+        m.UpdateTimeMs = NowMs();
+        MessageReceived?.Invoke(this, Copy(m));
+    }, ct);
+
+    public Task DeleteAsync(string msgId, string chatId, int chatType, CancellationToken ct = default) => store.Reply(() =>
+    {
+        lock (_lock)
+        {
+            var all = Messages(chatId);
+            all.RemoveAll(m => m.Id == msgId);
+        }
+    }, ct);
+
+    public Task ForwardAsync(string msgId, int sourceChatType, IReadOnlyList<(string ChatId, int ChatType)> recipients, CancellationToken ct = default) => store.Reply(() =>
+    {
+        ChatMessage? src = null;
+        lock (_lock)
+        {
+            foreach (var list in _messages.Values)
+            {
+                src = list.FirstOrDefault(m => m.Id == msgId);
+                if (src is not null) break;
+            }
+        }
+        if (src is null) throw new ApiException("消息不存在", 404);
+        foreach (var (chatId, chatType) in recipients)
+        {
+            var copy = Copy(src);
+            copy.Id = $"cm_mock{Interlocked.Increment(ref _seq)}";
+            copy.ChatId = chatId;
+            copy.ChatType = chatType;
+            copy.FromMe = true;
+            copy.SendTimeMs = NowMs();
+            copy.UpdateTimeMs = NowMs();
+            lock (_lock) Messages(chatId).Add(copy);
+            MessageReceived?.Invoke(this, Copy(copy));
+        }
+    }, ct);
+
+    public Task DismissAsync(string chatId, CancellationToken ct = default) => store.Reply(() =>
+    {
+        lock (_lock) _dismissed.Add(chatId);
+    }, ct);
+
+    public Task<List<ChatMessage>> GetUpdatesAsync(string chatId, int chatType, long sinceMs, CancellationToken ct = default) =>
+        store.Reply(() => Messages(chatId).Where(m => m.UpdateTimeMs > sinceMs).Select(Copy).ToList(), ct);
+
+    public void EnsureConnected() { }
+
+    public void Disconnect() { }
+
+    private static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    private static ChatMessage Copy(ChatMessage m) => new()
+    {
+        Id = m.Id, ChatId = m.ChatId, ChatType = m.ChatType, SenderId = m.SenderId, SenderName = m.SenderName,
+        SenderAvatar = m.SenderAvatar, FromMe = m.FromMe, ContentType = m.ContentType, Text = m.Text,
+        ImageUrl = m.ImageUrl, ImageWidth = m.ImageWidth, ImageHeight = m.ImageHeight,
+        StickerUrl = m.StickerUrl, AudioUrl = m.AudioUrl, AudioSeconds = m.AudioSeconds,
+        VideoUrl = m.VideoUrl, VideoSeconds = m.VideoSeconds, FileName = m.FileName, FileUrl = m.FileUrl, FileSize = m.FileSize,
+        QuoteMsgId = m.QuoteMsgId, QuoteText = m.QuoteText, QuoteImageUrl = m.QuoteImageUrl,
+        PostId = m.PostId, PostTitle = m.PostTitle, PostContent = m.PostContent,
+        SendTimeMs = m.SendTimeMs, MsgSeq = m.MsgSeq, UpdateTimeMs = m.UpdateTimeMs,
+        IsRecalled = m.IsRecalled, RecalledByName = m.RecalledByName, IsEdited = m.IsEdited, EditTimeMs = m.EditTimeMs,
+    };
+
+    private ChatMessage? Find(string chatId, string msgId)
+    {
+        lock (_lock) return Messages(chatId).FirstOrDefault(m => m.Id == msgId);
+    }
+
+    private ChatMessage Add(string chatId, int chatType, bool fromMe, int contentType, string text, string? quoteMsgId = null, string? quoteText = null)
+    {
+        var now = NowMs();
+        var m = new ChatMessage
+        {
+            Id = $"cm_mock{Interlocked.Increment(ref _seq)}",
+            ChatId = chatId,
+            ChatType = chatType,
+            SenderId = fromMe ? "me" : chatId,
+            SenderName = fromMe ? "我" : PeerName(chatId),
+            SenderAvatar = fromMe ? "avatar_me.png" : PeerAvatar(chatId),
+            FromMe = fromMe,
+            ContentType = contentType,
+            Text = text,
+            SendTimeMs = now,
+            MsgSeq = now,
+            UpdateTimeMs = now,
+            QuoteMsgId = quoteMsgId ?? "",
+            QuoteText = quoteText,
+        };
+        lock (_lock) Messages(chatId).Add(m);
+        return m;
+    }
+
+    private async Task ReplyLaterAsync(string chatId, int chatType, string text)
+    {
+        await Task.Delay(600).ConfigureAwait(false);
+        var reply = text.Contains('?') || text.Contains('？')
+            ? "好问题，我想想再回你。"
+            : $"收到：「{(text.Length > 40 ? text[..40] + "…" : text)}」";
+        var m = Add(chatId, chatType, fromMe: false, ChatContentType.Text, reply);
+        MessageReceived?.Invoke(this, Copy(m));
+    }
+
+    private static string PeerName(string chatId) => chatId switch
+    {
+        "u_pixel_pizza" => "pixel_pizza",
+        "u_nordicroads" => "NordicRoads",
+        _ => chatId,
+    };
+
+    private static string PeerAvatar(string chatId) => chatId switch
+    {
+        "u_pixel_pizza" => "avatar_coderroring.png",
+        "u_nordicroads" => "avatar_timcorin.png",
+        _ => "",
+    };
+
+    /// <summary>种子消息（只在第一次打开该会话时生成；pixel_pizza 覆盖文字 / Markdown / 图片 / 撤回 / 编辑）。</summary>
+    private List<ChatMessage> Messages(string chatId)
+    {
+        lock (_lock)
+        {
+            if (_messages.TryGetValue(chatId, out var list)) return list;
+            list = Seed(chatId);
+            _messages[chatId] = list;
+            return list;
+        }
+    }
+
+    private List<ChatMessage> Seed(string chatId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        long Ms(double minutes) => now.AddMinutes(-minutes).ToUnixTimeMilliseconds();
+        ChatMessage M(string id, bool fromMe, int type, string text, double minutesAgo) => new()
+        {
+            Id = id, ChatId = chatId, ChatType = UserChatTypes.Private,
+            SenderId = fromMe ? "me" : chatId,
+            SenderName = fromMe ? "我" : PeerName(chatId),
+            SenderAvatar = fromMe ? "avatar_me.png" : PeerAvatar(chatId),
+            FromMe = fromMe, ContentType = type, Text = text,
+            SendTimeMs = Ms(minutesAgo), MsgSeq = Ms(minutesAgo), UpdateTimeMs = Ms(minutesAgo),
+        };
+        return chatId switch
+        {
+            "u_pixel_pizza" => SeedPixelPizza(M, Ms),
+            "u_nordicroads" => new List<ChatMessage>
+            {
+                M("cm_seed_n1", fromMe: false, ChatContentType.Text, "冰岛那篇游记写得真好，已收藏。", -(60 * 26)),
+                M("cm_seed_n2", fromMe: true, ChatContentType.Text, "谢谢！下一篇写极光，正在整理照片", -(60 * 25)),
+            },
+            _ => new List<ChatMessage>(),
+        };
+    }
+
+    private List<ChatMessage> SeedPixelPizza(Func<string, bool, int, string, double, ChatMessage> m, Func<double, long> ms)
+    {
+        var list = new List<ChatMessage>
+        {
+            m("cm_seed1", false, ChatContentType.Text, "嗨，看到你那篇番茄钟的帖子了，写得真不错", -(60 * 26 + 30)),
+            m("cm_seed2", true, ChatContentType.Text, "谢谢！其实还有个 v2 的想法没写进去", -(60 * 26 + 29)),
+            m("cm_seed3", false, ChatContentType.Markdown, "我把想法整理了一下：\n- 计时 25 分钟\n- 休息 5 分钟\n\n**重点是别被打断**", -(60 * 26 + 25)),
+            m("cm_seed4", false, ChatContentType.Image, "", -(60 * 26 + 20)),
+            m("cm_seed5", false, ChatContentType.Text, "这张图就是我想说的流程", -(60 * 26 + 20)),
+            m("cm_seed6", true, ChatContentType.Text, "这个思路可以，我周末试试", -(60 * 26 + 18)),
+            m("cm_seed7", false, ChatContentType.Text, "", -40),
+            m("cm_seed8", false, ChatContentType.Text, "那个番茄钟的源码能发我看看吗？", -12),
+        };
+        list[3].ImageUrl = "aoc_post.jpg";
+        list[3].ImageWidth = 1200;
+        list[3].ImageHeight = 800;
+        list[5].IsEdited = true;
+        list[5].EditTimeMs = ms(-(60 * 26 + 10));
+        list[6].IsRecalled = true;
+        return list;
+    }
+}

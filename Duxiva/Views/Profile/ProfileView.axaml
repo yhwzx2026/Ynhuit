@@ -1,0 +1,426 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:Duxiva.Services"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             xmlns:vm="using:Duxiva.ViewModels.Profile"
+             x:Class="Duxiva.Views.Profile.ProfileView"
+             x:DataType="vm:ProfileViewModel"
+             x:Name="Self">
+    <!-- 个人主页：「你」Tab（本人，可编辑，有「已保存」）与他人只读主页（返回 / 分享 / ⋮ 屏蔽举报，bot 显示「私聊」）共用 -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.stat">
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.statlabel">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Button.ptab">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Height" Value="50" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Button.ptab.on">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Border.underline">
+            <Setter Property="Height" Value="3" />
+            <Setter Property="Width" Value="56" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style Selector="TextBlock.meta">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="TextBlock.empty">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Margin" Value="16,28,16,0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <Style Selector="Border.chip.on">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Border.chip.on TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.Background}" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Surface}" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="16,12,16,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- 列表尾部：加载更多 / 加载中 / 错误重试 -->
+        <DataTemplate x:Key="ProfileListFooter" x:DataType="vm:ProfileList">
+            <StackPanel>
+                <!-- 滚到底自动加载（ProfileView.axaml.cs）；加载中显示品牌绿加载圈 -->
+                <c:Spinner Margin="0,20,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsLoading}" />
+                <TextBlock Classes="meta" Text="已经到底了" HorizontalAlignment="Center" Margin="0,22,0,0"
+                           IsVisible="{Binding ShowEnd}" />
+                <StackPanel IsVisible="{Binding HasError}" Margin="32,28,32,0" Spacing="12" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Error}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" HorizontalAlignment="Center"
+                            Content="重试" Command="{Binding RetryCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.DataTemplates>
+        <!-- 评论行（「评论」Tab、「已保存」里的评论）：v/社区 · 时间 · 赞 / 帖子标题 / 正文片段 / ⋮ -->
+        <DataTemplate DataType="vm:ProfileCommentRow">
+            <StackPanel>
+                <Button Classes="dx-bare" Padding="16,12,8,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Command="{Binding OpenCommand}">
+                    <DockPanel>
+                        <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm" VerticalAlignment="Top"
+                                Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="meta" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding CommunityText}" FontWeight="Bold" /><Run Text=" • " /><Run Text="{Binding Age}" /><Run Text=" • " /><Run Text="{Binding VotesText}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding PostTitle}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2"
+                                       TextTrimming="CharacterEllipsis" />
+                            <Border CornerRadius="10" Padding="12,10" Margin="0,2,0,0" Background="{DynamicResource Dx.Brush.Fill}">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Classes="meta" Text="{Binding AuthorText}" FontWeight="Bold" IsVisible="{Binding ShowAuthor}" />
+                                    <TextBlock Text="{Binding Snippet}" FontSize="15" TextWrapping="Wrap" MaxLines="4"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
+                <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="16,0" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Panel>
+    <c:PullRefresh RefreshCommand="{Binding RefreshCurrentCommand}" IsVisible="{Binding ShowProfileContent}">
+    <ScrollViewer x:Name="Scroller" c:DockInset.PadBottom="True">
+        <StackPanel>
+            <!-- 头图：深蓝 → 背景色渐变 -->
+            <Panel>
+                <Border VerticalAlignment="Top" c:SafeArea.HeightBelowStatusBar="300">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Offset="0" Color="{DynamicResource Dx.Color.ProfileTop}" />
+                            <GradientStop Offset="0.6" Color="{DynamicResource Dx.Color.ProfileMid}" />
+                            <GradientStop Offset="1" Color="{DynamicResource Dx.Color.Background}" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <!-- 用户自定义横幅（后端 Banner 字段），没有则只显示渐变 -->
+                <Image VerticalAlignment="Top" c:SafeArea.HeightBelowStatusBar="180" Stretch="UniformToFill"
+                       c:RemoteImage.Url="{Binding BannerUrl}" IsVisible="{Binding BannerUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel>
+                    <!-- 顶栏占位（真正的顶栏固定在页面顶部，见下方 GlassTopBar） -->
+                    <Border Height="44" c:SafeArea.TopMargin="10" />
+
+                    <Border Width="100" Height="100" CornerRadius="50" ClipToBounds="True" Background="{Binding AvatarBrush}"
+                            HorizontalAlignment="Left" Margin="16,22,0,0">
+                        <Panel>
+                            <TextBlock Text="{Binding Initial}" FontSize="40" FontWeight="Bold" Foreground="#0C1214"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasAvatar}" />
+                            <Image c:RemoteImage.Url="{Binding AvatarUrl}" IsVisible="{Binding HasAvatar}" />
+                        </Panel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="14" Margin="16,22,16,0">
+                        <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center" />
+                        <c:AiBadge Large="True" Margin="-6,0,0,0" IsVisible="{Binding IsBot}" />
+                        <Button Background="Transparent" BorderThickness="0" Padding="0" Command="{Binding EditCommand}" IsVisible="{Binding IsOwn}">
+                            <TextBlock Text="编辑" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </Button>
+                    </StackPanel>
+                    <TextBlock FontSize="14" Margin="16,6,16,0" Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsOwn}">
+                        <Run Text="{Binding Handle}" /><Run Text=" • " /><Run Text="{Binding FollowersText}" FontWeight="Bold" /><Run Text="  ›" />
+                    </TextBlock>
+                    <TextBlock FontSize="14" Margin="16,6,16,0" Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding IsOther}"
+                               Text="{Binding Handle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="18" Margin="16,12,16,0" IsVisible="{Binding IsOwn}">
+                        <Button Background="Transparent" BorderThickness="0" Padding="0" Command="{Binding EditCommand}">
+                            <TextBlock Text="添加社交媒体链接  ›" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </Button>
+                        <!-- 成就区块：设置「隐私与安全 › 在个人主页显示成就」关闭时隐藏 -->
+                        <Button Background="Transparent" BorderThickness="0" Padding="0" Command="{Binding OpenAchievementsCommand}"
+                                IsVisible="{Binding ShowAchievementsOnProfile, Source={x:Static svc:UserSettings.Current}, x:DataType=svc:UserSettings}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="-8">
+                                    <Border Width="24" Height="24" CornerRadius="12" Background="#7B61FF" BorderBrush="{DynamicResource Dx.Brush.Background}" BorderThickness="2">
+                                        <PathIcon Data="{StaticResource Ph.Trophy}" Width="12" Height="12" Foreground="White" />
+                                    </Border>
+                                    <Border Width="24" Height="24" CornerRadius="12" Background="#22D36B" BorderBrush="{DynamicResource Dx.Brush.Background}" BorderThickness="2">
+                                        <PathIcon Data="{StaticResource Ph.Fire}" Width="12" Height="12" Foreground="White" />
+                                    </Border>
+                                    <Border Width="24" Height="24" CornerRadius="12" Background="#FFB000" BorderBrush="{DynamicResource Dx.Brush.Background}" BorderThickness="2">
+                                        <PathIcon Data="{StaticResource Ph.Medal}" Width="12" Height="12" Foreground="White" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding AchievementsText, StringFormat='{}{0}  ›'}" FontSize="14" FontWeight="Bold"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <!-- bot 账号：私聊（按 can_chat 进入聊天或 bot 主页） -->
+                    <Button Height="48" Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Left" Margin="16,10,16,-4" MinHeight="40" Padding="20,0"
+                            Background="{StaticResource Dx.Brush.Brand}" Foreground="{StaticResource Dx.Brush.OnBrand}"
+                            IsVisible="{Binding ShowChat}" Command="{Binding ChatCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="18" Height="18" />
+                            <TextBlock Text="私聊" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- 普通用户：发私信（1v1 聊天） -->
+                    <Button Height="48" Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Left" Margin="16,10,16,-4" MinHeight="40" Padding="20,0"
+                            Background="{StaticResource Dx.Brush.Brand}" Foreground="{StaticResource Dx.Brush.OnBrand}"
+                            IsVisible="{Binding ShowDm}" Command="{Binding DmCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource Ph.ChatCircleDots}" Width="18" Height="18" />
+                            <TextBlock Text="发私信" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Panel>
+
+            <!-- 统计：Hrosto / 发帖数量（本人）/ 账户使用时长。「活跃于」服务端没有对应字段，不显示 -->
+            <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="16,14,16,0" />
+            <UniformGrid Rows="1" Margin="16,12,16,12">
+                <StackPanel>
+                    <TextBlock Classes="stat" Text="{Binding HrostoText}" />
+                    <TextBlock Classes="statlabel" Text="hrosto" />
+                </StackPanel>
+                <DockPanel IsVisible="{Binding IsOwn}">
+                    <Border DockPanel.Dock="Left" Width="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="0,4,12,4" />
+                    <Button Background="Transparent" BorderThickness="0" Padding="0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenContributionsCommand}">
+                        <StackPanel>
+                            <TextBlock Classes="stat" Text="0" />
+                            <TextBlock Classes="statlabel" Text="发帖数量 ›" />
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="0,4,12,4" />
+                    <StackPanel>
+                        <TextBlock Classes="stat" Text="{Binding AccountAge}" />
+                        <TextBlock Classes="statlabel" Text="账户使用时长" />
+                    </StackPanel>
+                </DockPanel>
+            </UniformGrid>
+
+            <!-- 帖子 / 评论 / 关于 / 已保存（本人） -->
+            <UniformGrid Rows="1" Margin="0,8,0,0">
+                <Panel>
+                    <Button Classes="ptab" Classes.on="{Binding IsPostsTab}" Content="帖子" Command="{Binding SelectTabCommand}" CommandParameter="0" />
+                    <Border Classes="underline" IsVisible="{Binding IsPostsTab}" />
+                </Panel>
+                <Panel>
+                    <Button Classes="ptab" Classes.on="{Binding IsCommentsTab}" Content="评论" Command="{Binding SelectTabCommand}" CommandParameter="1" />
+                    <Border Classes="underline" IsVisible="{Binding IsCommentsTab}" />
+                </Panel>
+                <Panel>
+                    <Button Classes="ptab" Classes.on="{Binding IsAboutTab}" Content="关于" Command="{Binding SelectTabCommand}" CommandParameter="2" />
+                    <Border Classes="underline" IsVisible="{Binding IsAboutTab}" />
+                </Panel>
+                <Panel IsVisible="{Binding IsOwn}">
+                    <Button Classes="ptab" Classes.on="{Binding IsSavedTab}" Content="已保存" Command="{Binding SelectTabCommand}" CommandParameter="3" />
+                    <Border Classes="underline" IsVisible="{Binding IsSavedTab}" />
+                </Panel>
+            </UniformGrid>
+            <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" />
+
+            <!-- 用户不存在 -->
+            <TextBlock Classes="empty" Text="该用户不存在或已注销" IsVisible="{Binding NotFound}" />
+
+            <!-- 没解析到人：只是 home-search 没找到，不是用户不存在 -->
+            <TextBlock Classes="empty" Text="没能找到这位用户，请从帖子重新进入" IsVisible="{Binding UserUnresolved}" />
+
+            <!-- 帖子 -->
+            <StackPanel IsVisible="{Binding IsPostsTab}">
+                <Button Theme="{StaticResource Dx.OutlinePill}" HorizontalAlignment="Left" Margin="16,12,16,-2" Padding="14,0,18,0"
+                        Command="{Binding OpenFeedOptionsCommand}" IsVisible="{Binding !NotFound}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{StaticResource Ph.SlidersHorizontal}" Width="22" Height="22" />
+                        <TextBlock Text="信息流选项" FontSize="16" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <ItemsControl ItemsSource="{Binding PostsList.Items}" Classes="dx-content dx-feed" Margin="0,12,0,0" />
+                <TextBlock Classes="empty" Text="{Binding PostsEmptyText}" IsVisible="{Binding PostsList.IsEmpty}" />
+                <ContentControl Content="{Binding PostsList}" ContentTemplate="{StaticResource ProfileListFooter}" />
+            </StackPanel>
+
+            <!-- 评论 -->
+            <StackPanel IsVisible="{Binding IsCommentsTab}">
+                <ItemsControl ItemsSource="{Binding CommentsList.Items}" Classes="dx-content" />
+                <TextBlock Classes="empty" Text="{Binding CommentsEmptyText}" IsVisible="{Binding CommentsList.IsEmpty}" />
+                <ContentControl Content="{Binding CommentsList}" ContentTemplate="{StaticResource ProfileListFooter}" />
+            </StackPanel>
+
+            <!-- 关于：只显示服务端给了的字段 -->
+            <StackPanel IsVisible="{Binding IsAboutTab}" Classes="dx-content">
+                <Border Classes="card" IsVisible="{Binding HasAbout}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="简介" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="{Binding About}" FontSize="15" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        IsVisible="{Binding ShowAboutEmpty}" Command="{Binding EditCommand}">
+                    <Border Classes="card">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" Width="20" Height="20"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="添加简介，让大家认识你" FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </DockPanel>
+                    </Border>
+                </Button>
+                <Border Classes="card">
+                    <StackPanel Spacing="14">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Trophy}" Width="22" Height="22" Margin="0,0,12,0"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <StackPanel>
+                                <TextBlock FontSize="15"><Run Text="{Binding HrostoText}" FontWeight="Bold" /><Run Text=" Hrosto" /></TextBlock>
+                                <TextBlock Classes="meta" Text="{Binding HrostoDetail}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel IsVisible="{Binding HasJoined}">
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Clock}" Width="22" Height="22" Margin="0,0,12,0"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{Binding JoinedText}" FontSize="15" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel IsVisible="{Binding IsBot}">
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Robot}" Width="22" Height="22" Margin="0,0,12,0"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="Bot 账号" FontSize="15" VerticalAlignment="Center" />
+                                    <c:AiBadge VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Classes="meta" Text="{Binding BotIc, StringFormat='识别码 {0}'}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 已保存（本人）：筛选 全部 / 帖子 / 评论 -->
+            <StackPanel IsVisible="{Binding IsSavedTab}">
+                <ItemsControl ItemsSource="{Binding SavedFilters}" Margin="16,12,16,4" Classes="dx-content">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SavedFilterChip">
+                            <Button Classes="dx-bare hitpad" Command="{Binding #Self.((vm:ProfileViewModel)DataContext).PickSavedFilterCommand}"
+                                    CommandParameter="{Binding}">
+                                <Border Classes="chip" Classes.on="{Binding IsSelected}">
+                                    <TextBlock Text="{Binding Title}" />
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding SavedList.Items}" Classes="dx-content" />
+                <StackPanel IsVisible="{Binding SavedList.IsEmpty}" Margin="32,40,32,0" Spacing="8" HorizontalAlignment="Center">
+                    <PathIcon Data="{StaticResource Ph.BookmarkSimple}" Width="40" Height="40" HorizontalAlignment="Center"
+                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    <TextBlock Text="{Binding SavedEmptyText}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                    <TextBlock Classes="meta" Text="在帖子或评论的 ⋮ 菜单里点「保存」，就会出现在这里（只有你能看到）"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+                <ContentControl Content="{Binding SavedList}" ContentTemplate="{StaticResource ProfileListFooter}" />
+            </StackPanel>
+            <Border Height="200" />
+        </StackPanel>
+    </ScrollViewer>
+    </c:PullRefresh>
+        <!-- 隐身模式：临时未登录浏览，「你」页只显示隐身头像、说明和退出按钮 -->
+        <ScrollViewer IsVisible="{Binding IsIncognito}" c:DockInset.PadBottom="True">
+            <StackPanel Margin="24,0,24,24" Spacing="14">
+                <Border Height="44" c:SafeArea.TopMargin="34" />
+                <Border Width="112" Height="112" CornerRadius="56" ClipToBounds="True" HorizontalAlignment="Center">
+                    <Image c:RemoteImage.Url="{Binding AvatarUrl}" />
+                </Border>
+                <TextBlock Text="你正在隐身浏览" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Classes="meta" Text="这是一次临时的未登录浏览，退出后回到原来的账户。" TextWrapping="Wrap"
+                           TextAlignment="Center" HorizontalAlignment="Center" />
+                <Border Classes="card" Padding="16,14" Margin="0,6,0,0">
+                    <StackPanel Spacing="14">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Detective}" Width="22" Height="22" Margin="0,0,12,0" />
+                            <TextBlock Text="不会记录浏览历史和最近访问" FontSize="15" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.EyeSlash}" Width="22" Height="22" Margin="0,0,12,0" />
+                            <TextBlock Text="信息流以未登录身份加载，不带个性化推荐" FontSize="15" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Prohibit}" Width="22" Height="22" Margin="0,0,12,0" />
+                            <TextBlock Text="投票、评论、发帖需要先退出隐身模式" FontSize="15" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Button Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                        Content="退出隐身模式" Command="{Binding ExitIncognitoCommand}" />
+            </StackPanel>
+        </ScrollViewer>
+        <g:GlassTopBar PublishInset="False">
+            <!-- 顶栏（固定、全透明 + 顶部渐进模糊，横幅 / 内容从下面滚过）：本人 = 账户切换 + 搜索 / 分享 / 菜单；他人 = 返回 + 搜索 / 分享 / ⋮ -->
+            <DockPanel Margin="14,0" c:SafeArea.TopMargin="10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Theme="{StaticResource Dx.GlassIconButton}" IsVisible="{Binding ShowProfileContent}"
+                            Content="{StaticResource Ph.MagnifyingGlass}" Command="{Binding OpenSearchCommand}" />
+                    <Button Theme="{StaticResource Dx.GlassIconButton}" IsVisible="{Binding ShowProfileContent}"
+                            Content="{StaticResource Ph.ShareFat}" Command="{Binding ShareCommand}" />
+                    <Button Theme="{StaticResource Dx.GlassIconButton}"
+                            Content="{StaticResource Ph.List}" Command="{Binding OpenMenuCommand}" IsVisible="{Binding IsOwn}" />
+                    <Button Theme="{StaticResource Dx.GlassIconButton}"
+                            Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenUserMenuCommand}" IsVisible="{Binding IsOther}" />
+                </StackPanel>
+                <Panel HorizontalAlignment="Left">
+                    <Button Margin="0,-2" Theme="{StaticResource Dx.GlassPill}" IsVisible="{Binding IsOwn}"
+                            Height="48" Padding="16,0,12,0" Command="{Binding OpenAccountsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource Ph.Detective}" Width="20" Height="20" IsVisible="{Binding IsIncognito}" />
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                            <PathIcon Data="{StaticResource Ph.CaretDown}" Width="22" Height="22" />
+                        </StackPanel>
+                    </Button>
+                    <Button Theme="{StaticResource Dx.GlassIconButton}"
+                            Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" IsVisible="{Binding IsOther}" />
+                </Panel>
+            </DockPanel>
+        </g:GlassTopBar>
+        <!-- 首次加载：骨架屏（横幅 + 头像 + 帖子卡片，和板块页同一套），不挡点击：顶栏返回键加载中也能点 -->
+        <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding Load.IsInitialLoading}" IsHitTestVisible="False">
+            <ScrollViewer VerticalScrollBarVisibility="Disabled" IsHitTestVisible="False"><c:PostSkeleton ShowHeader="True" Rows="2" /></ScrollViewer>
+        </Panel>
+    </Panel>
+</UserControl>

@@ -1,0 +1,254 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Duxiva.ViewModels.Video"
+             xmlns:c="using:Duxiva.Controls"
+             mc:Ignorable="d" d:DesignWidth="411" d:DesignHeight="914"
+             x:Class="Duxiva.Views.Video.VideoPostView"
+             x:DataType="vm:VideoPostViewModel">
+    <Design.DataContext>
+        <vm:VideoPostViewModel />
+    </Design.DataContext>
+    <UserControl.Styles>
+        <!-- 右侧操作栏：白色图标 + 数字，带轻微阴影以便在亮画面上可读 -->
+        <Style Selector="StackPanel.rail Button">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Effect" Value="drop-shadow(0 1 4 #99000000)" />
+        </Style>
+        <Style Selector="StackPanel.rail TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Effect" Value="drop-shadow(0 1 3 #99000000)" />
+        </Style>
+        <Style Selector="StackPanel.rail TextBlock.score.up">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+        </Style>
+        <Style Selector="StackPanel.rail TextBlock.score.down">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Downvote}" />
+        </Style>
+        <Style Selector="StackPanel.rail Button.vote-up.on">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Upvote}" />
+        </Style>
+        <Style Selector="StackPanel.rail Button.vote-down.on">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Downvote}" />
+        </Style>
+
+        <!-- 沉浸层 / 对话层的淡入淡出 -->
+        <Style Selector="Panel.fade">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#VideoHost">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Height" Duration="0:0:0.28" Easing="CubicEaseOut" /></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#ConvPanel">
+            <Setter Property="RenderTransform" Value="translateY(2000px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#ConvPanel.open">
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+        </Style>
+        <!-- Dx.IconButton 的 Content 是几何图形：用样式按状态切换图标 -->
+        <Style Selector="Button.pp"><Setter Property="Content" Value="{StaticResource Ph.PlayFill}" /></Style>
+        <Style Selector="Button.pp.playing"><Setter Property="Content" Value="{StaticResource Ph.PauseFill}" /></Style>
+        <Style Selector="Button.mute"><Setter Property="Content" Value="{StaticResource Ph.SpeakerHigh}" /></Style>
+        <Style Selector="Button.mute.muted"><Setter Property="Content" Value="{StaticResource Ph.SpeakerSlash}" /></Style>
+        <Style Selector="Button.ctl">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Effect" Value="drop-shadow(0 1 4 #99000000)" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Name="Root" Background="Black">
+        <!-- ================= 视频层 ================= -->
+        <Border Name="VideoHost" VerticalAlignment="Top" ClipToBounds="True">
+            <!-- 点按画面：播放 / 暂停 -->
+            <Panel Name="VideoTap" Background="Transparent">
+                <!-- 16:9 画面：竖屏素材居中，两侧用同一帧模糊填充 -->
+                <Panel Name="VideoSurface" ClipToBounds="True" VerticalAlignment="Center">
+                    <Image c:RemoteImage.Url="{Binding FrameUrl}" Stretch="UniformToFill" Effect="blur(30)" Opacity="0.9" />
+                    <Image c:RemoteImage.Url="{Binding FrameUrl}" Stretch="Uniform" />
+                </Panel>
+            </Panel>
+        </Border>
+
+        <!-- ================= 沉浸播放层 ================= -->
+        <Panel Classes="fade" Opacity="1" IsHitTestVisible="{Binding !IsConversationOpen}"
+               Name="ImmersiveLayer">
+            <DockPanel>
+                <!-- 顶栏 -->
+                <Grid DockPanel.Dock="Top" Height="56" ColumnDefinitions="Auto,*,Auto" Margin="6,0">
+                    <Button Theme="{StaticResource Dx.IconButton}" Classes="ctl" Content="{StaticResource Ph.X}"
+                            Command="{Binding CloseCommand}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                        <Border Width="28" Height="28" CornerRadius="14" ClipToBounds="True">
+                            <Image c:RemoteImage.Url="{Binding CommunityIconUrl}" />
+                        </Border>
+                        <TextBlock Text="{Binding Community}" FontSize="17" FontWeight="Bold" Foreground="White"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Theme="{StaticResource Dx.IconButton}" Classes="ctl"
+                            Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+                </Grid>
+
+                <!-- 底部「查看对话」 -->
+                <Border DockPanel.Dock="Bottom" Background="#0E1113" Padding="16,10,16,12">
+                    <Button Height="50" CornerRadius="25" Background="#1C2226" BorderThickness="0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="20,0"
+                            Command="{Binding OpenConversationCommand}">
+                        <TextBlock Text="查看对话" FontSize="16" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </Button>
+                </Border>
+
+                <!-- 播放控制 -->
+                <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto" Margin="8,0,8,6" Height="48">
+                    <Button Theme="{StaticResource Dx.IconButton}" Classes="ctl pp" Classes.playing="{Binding IsPlaying}" Command="{Binding TogglePlayCommand}" />
+                    <c:VideoScrubber Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Value="{Binding Progress}" />
+                    <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontSize="15" Foreground="White"
+                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Button Grid.Column="3" Theme="{StaticResource Dx.IconButton}" Classes="ctl mute" Classes.muted="{Binding IsMuted}" Command="{Binding ToggleMuteCommand}" />
+                </Grid>
+
+                <!-- 作者 + 标题 + 正文首行 / 右侧操作栏 -->
+                <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="16,0,6,4">
+                    <Button VerticalAlignment="Bottom" Background="Transparent" BorderThickness="0" Padding="0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding OpenConversationCommand}">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="30" Height="30" CornerRadius="15" ClipToBounds="True">
+                                    <Image c:RemoteImage.Url="{Binding AuthorAvatarUrl}" />
+                                </Border>
+                                <TextBlock Text="{Binding Author}" FontSize="16" FontWeight="Bold" Foreground="White"
+                                           VerticalAlignment="Center" />
+                                <c:AiBadge IsVisible="{Binding AuthorIsBot}" Margin="-4,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="White"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" LineHeight="23" />
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="更多内容" FontSize="15" FontWeight="Bold" Foreground="White" />
+                                <TextBlock Text="{Binding Body}" FontSize="15" Foreground="White" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="1" Classes="rail" Spacing="2" VerticalAlignment="Bottom" Margin="8,0,0,0">
+                        <c:VoteButton Theme="{StaticResource Dx.IconButton}" Classes="vote-up" Classes.on="{Binding Vote.IsUp}"
+                                Command="{Binding Vote.UpCommand}" />
+                        <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}" Classes.down="{Binding Vote.IsDown}"
+                                   Text="{Binding Vote.ScoreText}" />
+                        <c:VoteButton Theme="{StaticResource Dx.IconButton}" Classes="vote-down" Classes.on="{Binding Vote.IsDown}"
+                                Command="{Binding Vote.DownCommand}" />
+                        <Button Theme="{StaticResource Dx.IconButton}" Margin="0,22,0,0" Content="{StaticResource Ph.ChatCircle}"
+                                Command="{Binding OpenConversationCommand}" />
+                        <TextBlock Text="{Binding CommentText}" />
+                        <Button Theme="{StaticResource Dx.IconButton}" Margin="0,22,0,0" Content="{StaticResource Ph.Repeat}"
+                                Command="{Binding CrosspostCommand}" />
+                        <TextBlock Text="{Binding CrosspostText}" />
+                        <Button Theme="{StaticResource Dx.IconButton}" Margin="0,22,0,0" Content="{StaticResource Ph.ShareFat}"
+                                Command="{Binding ShareCommand}" />
+                        <TextBlock Text="{Binding ShareText}" Margin="0,0,0,8" />
+                    </StackPanel>
+                </Grid>
+                <Panel />
+            </DockPanel>
+        </Panel>
+
+        <!-- ================= 对话层 ================= -->
+        <Panel Classes="fade" Name="ConversationLayer" IsHitTestVisible="{Binding IsConversationOpen}">
+            <!-- 缩小后视频右下角的暂停 / 静音 -->
+            <StackPanel Name="MiniControls" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Spacing="4" Margin="0,0,10,0">
+                <Button Theme="{StaticResource Dx.IconButton}" Classes="ctl pp" Classes.playing="{Binding IsPlaying}" Command="{Binding TogglePlayCommand}" />
+                <Button Theme="{StaticResource Dx.IconButton}" Classes="ctl mute" Classes.muted="{Binding IsMuted}" Command="{Binding ToggleMuteCommand}" />
+            </StackPanel>
+        </Panel>
+
+        <Border Name="ConvPanel" Classes.open="{Binding IsConversationOpen}" VerticalAlignment="Stretch"
+                Background="{DynamicResource Dx.Brush.Background}" CornerRadius="20,20,0,0" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+                <!-- 拖拽把手：下拉关闭 -->
+                <Border Name="Handle" Background="#151B1E" Height="34">
+                    <Border Width="40" Height="4" CornerRadius="2" Background="#4F5B61" VerticalAlignment="Center" />
+                </Border>
+                <Grid Grid.Row="1">
+                    <ScrollViewer Name="ConvScroller">
+                        <StackPanel>
+                            <StackPanel Margin="16,6,16,14" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Border Width="36" Height="36" CornerRadius="18" ClipToBounds="True">
+                                        <Image c:RemoteImage.Url="{Binding AuthorAvatarUrl}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Author}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                               Foreground="#9FB3BA" />
+                                    <c:AiBadge IsVisible="{Binding AuthorIsBot}" Margin="-6,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap" LineHeight="26" />
+                                <TextBlock Name="BodyText" Text="{Binding Body}" FontSize="16" TextWrapping="Wrap" LineHeight="24"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                <Button Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left"
+                                        Command="{Binding ToggleBodyCommand}">
+                                    <TextBlock Text="{Binding ExpandText}" FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </Button>
+                            </StackPanel>
+                            <Border Height="8" Background="Black" />
+
+                            <!-- 广告卡片（后端没有广告时隐藏） -->
+                            <DockPanel Margin="16,14,8,14" IsVisible="{Binding HasAd}">
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                            Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenAdMenuCommand}" />
+                                    <Border Width="30" Height="30" CornerRadius="15" ClipToBounds="True" Margin="0,0,10,0">
+                                        <Image c:RemoteImage.Url="{Binding Ad.Icon}" />
+                                    </Border>
+                                    <TextBlock VerticalAlignment="Center" FontSize="15">
+                                        <Run Text="{Binding Ad.Advertiser}" FontWeight="Bold" Foreground="#9FB3BA" />
+                                        <Run Text=" 广告" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    </TextBlock>
+                                </DockPanel>
+                                <Border DockPanel.Dock="Right" Width="168" Height="92" CornerRadius="10" ClipToBounds="True"
+                                        Margin="12,8,8,0">
+                                    <Image c:RemoteImage.Url="{Binding Ad.Image}" Stretch="UniformToFill" />
+                                </Border>
+                                <TextBlock Text="{Binding Ad.Text}" FontSize="17" TextWrapping="Wrap" LineHeight="24" Margin="0,8,0,0" />
+                            </DockPanel>
+                            <Border Height="8" Background="Black" />
+
+                            <!-- 评论（复用帖子详情的评论树） -->
+                            <ItemsControl Name="CommentList" ItemsSource="{Binding Discussion.VisibleComments}" />
+                            <Border Height="96" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Button Name="NextCommentButton" Theme="{StaticResource Dx.IconButton}"
+                            Width="52" Height="52" Background="#283336"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,84"
+                            Content="{StaticResource Ph.CaretDown}" />
+                    <Button VerticalAlignment="Bottom" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Margin="10,0,10,10" Height="58" CornerRadius="29" Padding="18,0"
+                            Background="Black" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1"
+                            Command="{Binding JoinConversationCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Data="{StaticResource Ph.Plus}" Width="24" Height="24"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="加入对话" FontSize="17" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

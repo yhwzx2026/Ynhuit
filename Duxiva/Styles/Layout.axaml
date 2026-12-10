@@ -1,0 +1,84 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 自适应布局：手机上铺满；平板 / 桌面窗口变宽时内容列最宽 Dx.Size.ContentMax（720），居中
+         （Stretch + MaxWidth 时 Avalonia 自动居中）。用法：Classes="dx-content" -->
+    <!-- 帖子列表虚拟化：ItemsPanel 换成 VirtualizingStackPanel，只实例化视口附近几张卡片。
+         嵌套在 ScrollViewer > StackPanel 里也有效（它按 EffectiveViewport 算可见区，无头实测 500 条只建 3~4 个容器），
+         所以骨架屏 / 空状态 / 列表尾部 / ScrollMemory（用 GetRealizedContainers 找锚点）都不用动。用法：Classes="dx-content dx-feed" -->
+    <Style Selector="ItemsControl.dx-feed">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector=":is(Control).dx-content">
+        <Setter Property="MaxWidth" Value="{StaticResource Dx.Size.ContentMax}" />
+    </Style>
+
+    <!-- 无底色按钮：只负责点按，外观全部由内部的 Border 决定（Border 可以用 Classes 切换选中态）。
+         去掉 Fluent 的悬停 / 按下底色；按下时是全局「呼吸」反馈。用法：<Button Classes="dx-bare"><Border Classes="chip" .../></Button>
+         模板（与 Fluent 默认模板等价：透明 Border + ContentPresenter，视觉不变，见下）由本样式给出，
+         而不是默认主题，目的是让小号 dx-bare 按钮能挂命中垫层。
+         触控热区（四件批量第一件，机制 B，见 snap hit-probe 实验 A4/A5）：
+         - 模板内垫层扩不到 Button 自身 Bounds 外（A4 实测：40 按钮外 3px 处垫层不命中），所以
+           Classes="dx-bare hitpad" 直接把按钮本身做到 Height 48 + Margin 0,-6（布局槽仍 36），
+           模板里透明 Border 填满 48 Bounds 负责命中，内容（文字/图标/圆）居中，视觉与占位不变。
+           只给经过逐处核对的小按钮加（见各处 hitpad），大卡片/整行按钮本身已够大，不加。
+           本地有 Margin/Height 的按钮要按“新 Margin = 旧 Margin 每边 -6”折算，见各处。
+         - Classes="dx-bare no-hitpad"：明确不扩的例外（帖子详情里的板块主页/发帖人主页按钮），模板与基础版
+           相同（无垫层），注释在按钮处；即使以后基础版改成带垫层，no-hitpad 的更高优先级也能兜住。 -->
+    <Style Selector="Button.dx-bare">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.dx-bare.hitpad">
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Margin" Value="0,-6" />
+    </Style>
+    <Style Selector="Button.dx-bare.no-hitpad">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.dx-bare:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.dx-bare:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- 按下反馈：全局呼吸遮罩（Styles/Feedback.axaml），遮罩圆角取内部 Border 的 CornerRadius -->
+</Styles>

@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Profile"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Profile.SocialLinkSheet"
+             x:DataType="vm:SocialLinkSheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <StackPanel Margin="20,18,18,18">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}"
+                    Command="{Binding BackCommand}" IsVisible="{Binding IsEditing}" Margin="-8,0,4,0" />
+            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Items}" Margin="0,16,0,0" IsVisible="{Binding IsPicking}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="10" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SocialPlatform">
+                    <Button Margin="0,-3" Height="48" Theme="{StaticResource Dx.OutlinePill}" MinHeight="42" Padding="5,0,16,0"
+                            Command="{Binding #Root.((vm:SocialLinkSheetViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Width="30" Height="30" CornerRadius="15" Background="{Binding Brush}">
+                                <TextBlock Text="{Binding Initial}" FontSize="14" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="{Binding Name}" FontSize="15" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel IsVisible="{Binding IsEditing}" Margin="0,16,0,0" Spacing="12">
+            <Border Height="50" CornerRadius="25" Background="{DynamicResource Dx.Brush.InputFill}" Padding="18,0"
+                    IsVisible="{Binding Platform.IsCustom}">
+                <Panel VerticalAlignment="Center">
+                    <TextBlock Text="显示名称" FontSize="16" IsHitTestVisible="False" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                               IsVisible="{Binding Label, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                    <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="16" Text="{Binding Label}" MaxLength="40" />
+                </Panel>
+            </Border>
+            <Border Height="50" CornerRadius="25" Background="{DynamicResource Dx.Brush.InputFill}" Padding="18,0">
+                <DockPanel VerticalAlignment="Center">
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Platform.Prefix}" FontSize="15"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" VerticalAlignment="Center" />
+                    <Panel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Platform.Placeholder}" FontSize="16" IsHitTestVisible="False"
+                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                                   IsVisible="{Binding Value, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        <TextBox Theme="{StaticResource Dx.BareTextBox}" FontSize="16" Text="{Binding Value}" MaxLength="200" />
+                    </Panel>
+                </DockPanel>
+            </Border>
+            <Button Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch" MinHeight="52" FontSize="16"
+                    Content="保存" Command="{Binding SaveCommand}" Margin="0,8,0,0" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

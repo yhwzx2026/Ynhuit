@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Shell"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Shell.InfoPageView"
+             x:DataType="vm:InfoPageViewModel">
+    <!-- 规则 / 隐私政策 / 用户协议 / 致谢：静态说明页 -->
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+        </Grid>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content" Margin="18,4,18,24" Spacing="18">
+                <TextBlock Text="{Binding Intro}" FontSize="15" TextWrapping="Wrap" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                <ItemsControl ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InfoSection">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Body}" FontSize="14" TextWrapping="Wrap" LineHeight="21" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Footer}" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

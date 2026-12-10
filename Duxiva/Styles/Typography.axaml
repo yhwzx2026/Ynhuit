@@ -1,0 +1,50 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 文字样式：Classes="display / title / body / label / caption / section / secondary / link" -->
+    <!-- 默认文字颜色由 MainView.Foreground 继承，不用全局 TextBlock 样式（否则会覆盖按钮里继承的前景色） -->
+    <Style Selector="TextBlock.display">
+        <Setter Property="FontSize" Value="{StaticResource Dx.Font.Display}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="{StaticResource Dx.Font.Title}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.body">
+        <Setter Property="FontSize" Value="{StaticResource Dx.Font.Body}" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="{StaticResource Dx.Font.Label}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="{StaticResource Dx.Font.Caption}" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+        <Setter Property="FontSize" Value="{StaticResource Dx.Font.Label}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        <Setter Property="Margin" Value="18,30,18,11" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.link">
+        <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Link}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.wizard-title">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,22,0,0" />
+    </Style>
+    <Style Selector="TextBlock.wizard-subtitle">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+</Styles>

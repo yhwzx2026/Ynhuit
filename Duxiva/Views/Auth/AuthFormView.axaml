@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Auth"
+             x:Class="Duxiva.Views.Auth.AuthFormView"
+             x:DataType="vm:AuthFormViewModel"
+             Background="#0C1214" Foreground="White">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Auth/AuthFieldStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Button DockPanel.Dock="Top" Theme="{StaticResource Dx.IconButton}" HorizontalAlignment="Left"
+                Margin="6,6,0,0" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,12" Spacing="4">
+            <Button Theme="{StaticResource Dx.OutlinePillButton}" Classes="solid"
+                    Height="48" HorizontalContentAlignment="Center" Command="{Binding SubmitCommand}">
+                <TextBlock Text="{Binding PrimaryText}" />
+            </Button>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" IsVisible="{Binding IsPassword}">
+                <TextBlock Text="还没有账户？" FontSize="15" Foreground="#8BA2AD" VerticalAlignment="Center" />
+                <Button Classes="link" Content="注册" Command="{Binding GoRegisterCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Margin="18,16,18,0" Spacing="12">
+            <!-- 云湖模式：四个步骤共用这个标题区，顶部一行“云湖账户登录”即覆盖手机号/图片验证码/短信码/邮箱密码四步 -->
+            <TextBlock Text="云湖账户登录" FontSize="15" FontWeight="Bold" Foreground="#22D36B"
+                       IsVisible="{Binding IsYunhu}" Margin="0,0,0,-4" />
+            <TextBlock Text="{Binding Title}" FontSize="27" FontWeight="Bold" />
+            <TextBlock Text="{Binding Subtitle}" FontSize="15" Foreground="#B8C5C9" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <TextBox Classes="field" PlaceholderText="{Binding FieldWatermark}" Text="{Binding Field}"
+                     IsVisible="{Binding IsFirstStep}" />
+            <Panel IsVisible="{Binding IsPassword}">
+                <TextBox Classes="field" PlaceholderText="密码" PasswordChar="●" RevealPassword="{Binding ShowPassword}"
+                         Text="{Binding Password}" Padding="18,0,54,0" />
+                <Button Margin="-2,-2,4,-2" Height="48" Width="48" Classes="eye dx-bare hitpad" Command="{Binding ToggleShowPasswordCommand}">
+                    <Panel>
+                        <PathIcon Data="{StaticResource Ph.Eye}" Width="22" Height="22" IsVisible="{Binding !ShowPassword}" />
+                        <PathIcon Data="{StaticResource Ph.EyeSlash}" Width="22" Height="22" IsVisible="{Binding ShowPassword}" />
+                    </Panel>
+                </Button>
+            </Panel>
+            <Button Classes="link" Content="忘记密码？" HorizontalAlignment="Right" Margin="0,-4,4,0"
+                    Command="{Binding ForgotPasswordCommand}" IsVisible="{Binding IsPassword}" />
+            <!-- 云湖图片验证步：只有 challenge 带 CaptchaPng 时才出现（Duxiva / Mock 没有这步） -->
+            <StackPanel Spacing="8" IsVisible="{Binding IsCaptchaStep}">
+                <DockPanel>
+                    <Button Classes="link" Content="换一张" DockPanel.Dock="Right" VerticalAlignment="Center"
+                            Command="{Binding RefreshCaptchaCommand}" />
+                    <Border Background="#1A2226" CornerRadius="14" Padding="4" HorizontalAlignment="Left">
+                        <Image Source="{Binding CaptchaImage}" Height="46" Stretch="Uniform" />
+                    </Border>
+                </DockPanel>
+                <TextBox Classes="field" PlaceholderText="图片验证码" Text="{Binding CaptchaText}" />
+            </StackPanel>
+            <TextBox Classes="field" PlaceholderText="{Binding FieldWatermark}" Text="{Binding Code}"
+                     IsVisible="{Binding IsCodeStep}" />
+
+            <Border Background="#2A1416" CornerRadius="14" Padding="14,10" IsVisible="{Binding HasError}">
+                <DockPanel>
+                    <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.Warning}" Width="18" Height="18" Foreground="#FF6666" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Error}" Foreground="#FF8A8A" TextWrapping="Wrap" FontSize="14" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Moderation"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Moderation.ModBansView"
+             x:DataType="vm:ModBansViewModel">
+    <!-- 封禁用户：列表 + 内联封禁表单；解封走确认弹窗 -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Duxiva/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*,Auto" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Text="封禁用户" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <Button Grid.Column="2" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.Plus}" Command="{Binding ToggleFormCommand}" ToolTip.Tip="封禁用户" />
+        </Grid>
+        <Panel>
+            <ScrollViewer c:DockInset.PadBottom="True">
+                <StackPanel Classes="dx-content" Margin="0,0,0,12">
+                    <Border Classes="mod-card" IsVisible="{Binding IsFormOpen}" BorderBrush="{StaticResource Dx.Brush.Danger}" BorderThickness="1.5">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="封禁用户" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="用户名" Classes="label" />
+                            <Border Classes="field">
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding Username}" Watermark="u/用户名" MaxLength="40" />
+                            </Border>
+                            <TextBlock Text="期限" Classes="label" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="dx-bare hitpad" Command="{Binding SetTimedCommand}">
+                                    <Border Classes="chip" Classes.on="{Binding IsTimed}"><TextBlock Text="按天数" /></Border>
+                                </Button>
+                                <Button Classes="dx-bare hitpad" Command="{Binding SetPermanentCommand}">
+                                    <Border Classes="chip" Classes.on="{Binding IsPermanent}"><TextBlock Text="永久" /></Border>
+                                </Button>
+                                <Border Classes="field" Width="90" Padding="10,2" IsVisible="{Binding IsTimed}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="天" Classes="secondary" VerticalAlignment="Center" />
+                                        <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding Days}" MaxLength="3" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="原因（对方可见）" Classes="label" />
+                            <Border Classes="field">
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding Reason}" MaxLength="300" TextWrapping="Wrap" Watermark="例如：多次发布广告" />
+                            </Border>
+                            <TextBlock Text="版主备注（仅版主可见）" Classes="label" />
+                            <Border Classes="field">
+                                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding ModNote}" MaxLength="500" TextWrapping="Wrap" Watermark="可选" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,4,0,0">
+                                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="取消"
+                                        Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                        Command="{Binding ToggleFormCommand}" />
+                                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="封禁"
+                                        Background="{StaticResource Dx.Brush.Danger}" Foreground="White" Command="{Binding SubmitBanCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Bans}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModBanRowViewModel">
+                                <Border Classes="mod-card">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="21" Background="#26FF4500" Margin="0,0,12,0" VerticalAlignment="Top">
+                                            <TextBlock Text="{Binding Initial}" FontSize="17" FontWeight="Bold" Foreground="#FF4500"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Classes="small" Content="解封" VerticalAlignment="Top"
+                                                Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                                Command="{Binding UnbanCommand}" />
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{Binding Username}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding ExpiryText}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Dx.Brush.Danger}" />
+                                            <TextBlock Text="{Binding Reason}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Dx.Brush.TextSoft}" />
+                                            <TextBlock Text="{Binding Note}" Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                                            <TextBlock Text="{Binding Meta}" Classes="secondary" FontSize="12" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="加载更多" HorizontalAlignment="Center" Margin="0,1"
+                            Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                            IsVisible="{Binding HasMore}" Command="{Binding LoadMoreCommand}" />
+                    <StackPanel IsVisible="{Binding IsEmpty}" Margin="32,80,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.Prohibit}" Width="48" Height="48" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Text="没有被封禁的用户" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,48,32,12" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center" Command="{Binding LoadCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+    </DockPanel>
+</UserControl>

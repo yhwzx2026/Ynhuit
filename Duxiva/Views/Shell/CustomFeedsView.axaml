@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Shell"
+             xmlns:m="using:Duxiva.Models"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:loc="using:Duxiva.Localization"
+             x:Class="Duxiva.Views.Shell.CustomFeedsView"
+             x:DataType="vm:CustomFeedsViewModel">
+    <!-- 定制信息流列表 -->
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Text="{loc:Tr drawer.customFeeds}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+        </Grid>
+        <Panel>
+            <ScrollViewer c:DockInset.PadBottom="True">
+                <ItemsControl ItemsSource="{Binding Feeds}" Classes="dx-content" Margin="0,4,0,12">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:CustomFeedDto">
+                            <DockPanel Margin="16,8">
+                                <Border Width="40" Height="40" CornerRadius="20" Background="{Binding IconColor}" Margin="0,0,12,0">
+                                    <PathIcon Data="{StaticResource Ph.Heart}" Width="20" Height="20" Foreground="White" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding CommunityCount, Converter={x:Static loc:LocConverters.Plural}, ConverterParameter=customFeeds.communities}" FontSize="13"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="{loc:Tr customFeeds.empty}" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            <StackPanel IsVisible="{Binding Load.HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                <TextBlock Text="{Binding Load.Error}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" HorizontalAlignment="Center" />
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="{loc:Tr common.retry}" HorizontalAlignment="Center" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+            <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding Load.IsInitialLoading}" IsHitTestVisible="False">
+                <ScrollViewer VerticalScrollBarVisibility="Disabled" IsHitTestVisible="False"><c:PostSkeleton /></ScrollViewer>
+            </Panel>
+        </Panel>
+    </DockPanel>
+</UserControl>

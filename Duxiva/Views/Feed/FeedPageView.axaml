@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Duxiva.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Feed"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Feed.FeedPageView"
+             x:DataType="vm:FeedPageViewModel">
+    <!-- 侧边栏「流行」/「最新」：返回 + 标题 + 帖子列表（下拉刷新、滚到底加载下一页） -->
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+        </Grid>
+        <Panel>
+            <c:PullRefresh RefreshCommand="{Binding RefreshCommand}" LoadMoreCommand="{Binding LoadMoreCommand}">
+                <ScrollViewer Name="FeedScroller" c:DockInset.PadBottom="True">
+                    <StackPanel>
+                        <!-- 下拉刷新中：列表顶部露 2 行骨架屏（已有内容时），不用小人动画 -->
+                        <c:PostSkeleton Rows="2" IsVisible="{Binding IsRefreshing}" />
+                        <ItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
+                        <!-- 加载完成但什么都没有：空状态页（带重试），放在滚动内容里 -->
+                        <c:EmptyState IsVisible="{Binding IsEmpty}" Icon="{StaticResource Ph.Tray}"
+                                      Title="{loc:Tr empty.feedTitle}" Subtitle="{loc:Tr empty.feedSubtitle}"
+                                      RetryCommand="{Binding RefreshCommand}" />
+                        <c:Spinner Margin="0,20" HorizontalAlignment="Center" IsVisible="{Binding IsLoadingMore}" />
+                        <TextBlock Text="{loc:Tr common.endOfList}" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" HorizontalAlignment="Center" Margin="0,22,0,24"
+                                   IsVisible="{Binding ShowEnd}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </c:PullRefresh>
+            <StackPanel IsVisible="{Binding Load.HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                <TextBlock Text="{Binding Load.Error}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="{loc:Tr common.retry}" HorizontalAlignment="Center" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+            <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding Load.IsInitialLoading}" IsHitTestVisible="False">
+                <c:PostSkeleton />
+            </Panel>
+        </Panel>
+    </DockPanel>
+</UserControl>

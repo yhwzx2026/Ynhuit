@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Community"
+             xmlns:pvm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             x:Class="Duxiva.Views.Community.CommunityNotifySheet"
+             x:DataType="vm:CommunityNotifySheetViewModel"
+             x:Name="Root"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <!-- 流式字号：菜单行共用样式（只给最小行高，文字变大时行自动长高） -->
+        <StyleInclude Source="avares://Duxiva/Styles/FluidType.axaml" />
+    </UserControl.Styles>
+    <!-- 社区铃铛：静音开关 + 通知级别 -->
+    <StackPanel Margin="0,12,0,10">
+        <DockPanel Margin="25,6,18,10">
+            <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding IsMuted}" VerticalAlignment="Center" />
+            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.SpeakerSlash}" Width="26" Height="26" Margin="0,0,16,0" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="静音" FontSize="17" />
+                <TextBlock Text="隐藏此社区的所有内容" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            </StackPanel>
+        </DockPanel>
+        <Border Height="1" Margin="18,0" Background="{DynamicResource Dx.Brush.Divider}" />
+        <ItemsControl ItemsSource="{Binding Options}" Margin="0,4,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pvm:SortOption">
+                    <Button Classes="fluid-sheet-row" MinHeight="60" Padding="25,0,18,0"
+                            Command="{Binding #Root.((vm:CommunityNotifySheetViewModel)DataContext).PickCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.Check}" Width="26" Height="26"
+                                      Foreground="{DynamicResource Dx.Brush.TextPrimary}" IsVisible="{Binding IsSelected}" />
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <PathIcon Width="26" Height="26" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                          Data="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}" />
+                                <TextBlock Text="{Binding Text}" FontSize="17" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

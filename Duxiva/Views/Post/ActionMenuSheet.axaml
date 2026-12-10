@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Duxiva.ViewModels.Post"
+             xmlns:c="using:Duxiva.Controls"
+             xmlns:g="using:Duxiva.Controls.Glass"
+             x:Class="Duxiva.Views.Post.ActionMenuSheet"
+             x:DataType="vm:ActionMenuSheetViewModel"
+             c:BottomSheetHost.SheetBackground="Transparent"
+             c:BottomSheetHost.ShowHandle="False">
+    <UserControl.Styles>
+        <!-- 评论菜单左边距更小（原版 18dp，帖子菜单 25dp） -->
+        <Style Selector="ItemsControl.compact Button">
+            <Setter Property="Padding" Value="18,0,16,0" />
+        </Style>
+    </UserControl.Styles>
+    <!-- 帖子 / 评论「⋮」菜单。评论菜单：上方是评论预览卡片 + 手柄，下方是菜单面板 -->
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" IsVisible="{Binding HasComment}">
+            <Border Margin="18,0" Padding="18,10,18,14" CornerRadius="22" Background="{DynamicResource Dx.Brush.Background}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Width="36" Height="36" CornerRadius="18" ClipToBounds="True" Background="{Binding Comment.AvatarBrush}">
+                            <Panel>
+                                <TextBlock Text="{Binding Comment.Initial}" FontWeight="Bold" Foreground="#0C1214"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image c:RemoteImage.Url="{Binding Comment.AvatarUrl}" Stretch="UniformToFill"
+                                       IsVisible="{Binding Comment.HasAvatar}" />
+                            </Panel>
+                        </Border>
+                        <TextBlock VerticalAlignment="Center" FontSize="15" TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding Comment.Author}" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.CommentAuthor}" />
+                            <Run Text="{Binding Comment.Age}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </TextBlock>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Comment.Body}" FontSize="15.5" LineHeight="18.5" TextWrapping="Wrap"
+                               MaxLines="6" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Width="56" Height="4" CornerRadius="2" Background="White" Margin="0,11,0,11" />
+        </StackPanel>
+
+        <!-- 菜单面板：Regular 液态玻璃（只圆上角，档位 Off = 实心半透明） -->
+        <g:SheetGlass>
+            <ScrollViewer Padding="0,9,0,8">
+                <ItemsControl ItemsSource="{Binding Items}" Classes.compact="{Binding HasComment}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MenuItemViewModel">
+                            <Button Background="Transparent" BorderThickness="0" CornerRadius="0" MinHeight="55"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="25,0,16,0"
+                                    Command="{Binding RunCommand}">
+                                <DockPanel>
+                                    <PathIcon DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,15,0"
+                                              Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                                              Data="{Binding Icon, Converter={x:Static c:IconKeyConverter.Instance}}" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,8">
+                                        <TextBlock Text="{Binding Text}" FontSize="16.5" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="14" TextWrapping="Wrap" LineHeight="19"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding HasSubtitle}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </g:SheetGlass>
+    </DockPanel>
+</UserControl>
