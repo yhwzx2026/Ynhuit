@@ -1,0 +1,31 @@
+[
+  {
+    "name": "Coderroring",
+    "avatar": "avatar_coderroring.png",
+    "hrosto": 128,
+    "account_age": "2 年",
+    "followers": 3,
+    "achievements": 5,
+    "id": "",
+    "about": "写代码，也写攻略。v/AgeOfCivilization 老玩家。",
+    "social_links": [],
+    "is_bot": false,
+    "joined_at": "2024-11-03T16:00:28Z",
+    "post_hrosto": 120,
+    "comment_hrosto": 8
+  },
+  {
+    "name": "Relevant-Sweet999",
+    "avatar": "avatar_me.png",
+    "hrosto": 1,
+    "account_age": "0 天",
+    "followers": 0,
+    "achievements": 3,
+    "id": "",
+    "social_links": [],
+    "is_bot": false,
+    "joined_at": "2026-11-04T11:00:28Z",
+    "post_hrosto": 0,
+    "comment_hrosto": 1
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "id": "t3_pcbuild_alienware",
+  "community_id": "1c9f6673-08d8-5ff5-807b-c32e26d6663c",
+  "community": "PcBuild",
+  "author_id": "58ce77b2-f694-5f4a-89fc-d57ede8bf42b",
+  "author": "TheMiskeenBoy",
+  "author_is_bot": false,
+  "kind": "image",
+  "title": "Alienware PC: Be Honest, was this a Good Deal?",
+  "body": "Since I was a kid, I’ve always wanted an Alienware, and I finally pulled the trigger. What sold me is that this generation uses a standard motherboard and PSU, a case that doesn’t use proprietary parts, so I can actually swap components out in the future.\n\nAs someone who’s new to the PC scene, and considering today’s prices for prebuilts vs. building my own, was this a good deal, or am I $6,650 in the hole? 😭",
+  "url": "",
+  "domain": "",
+  "nsfw": false,
+  "spoiler": false,
+  "score": 796,
+  "upvote_ratio": 0.97,
+  "vote": 0,
+  "saved": false,
+  "hidden": false,
+  "comment_count": 356,
+  "media": [
+    {
+      "id": "28ddba81-5ed8-57b7-93b9-414d7e2b3d16",
+      "kind": "image",
+      "status": "ready",
+      "content_type": "image/jpeg",
+      "url": "http://127.0.0.1:8765/img/post_pcbuild.jpg",
+      "created_at": "2026-11-01T16:11:06Z",
+      "width": 720,
+      "height": 961
+    }
+  ],
+  "permalink": "/v/PcBuild/comments/t3_pcbuild_alienware",
+  "created_at": "2026-11-01T16:11:06Z",
+  "edited_at": null,
+  "deleted": false,
+  "removed": false,
+  "locked": false,
+  "stickied": false
+}

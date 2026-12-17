@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Ynhuit.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Compose"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Compose.FlairEditorSheet"
+             x:DataType="vm:FlairEditorSheetViewModel"
+             x:Name="Root">
+    <ScrollViewer MaxHeight="640">
+        <StackPanel Margin="20,14,20,22" Spacing="12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                        Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                        Content="{StaticResource Ph.X}" Command="{Binding CancelCommand}" />
+                <TextBlock Text="{loc:Tr compose.flairTitle}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <!-- 胶囊预览 -->
+            <Border Background="{Binding PreviewBrush}" CornerRadius="13" Padding="12,4"
+                    HorizontalAlignment="Left">
+                <TextBlock Text="{Binding PreviewText}" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{Binding PreviewForeground}" TextWrapping="Wrap" MaxLines="2"
+                           TextTrimming="CharacterEllipsis" />
+            </Border>
+
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="13"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" VerticalAlignment="Center" />
+                <TextBox Text="{Binding Text}" PlaceholderText="{loc:Tr compose.flairPlaceholder}"
+                         FontSize="16" AcceptsReturn="False" Margin="0,0,10,0" />
+            </DockPanel>
+            <TextBlock Text="{loc:Tr compose.flairHint}" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+
+            <!-- 最近用色 -->
+            <StackPanel Spacing="6" IsVisible="{Binding HasRecent}">
+                <TextBlock Text="{loc:Tr compose.flairRecent}" FontSize="13"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                <ItemsControl ItemsSource="{Binding RecentColors}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecentColor">
+                            <Button Width="36" Height="36" CornerRadius="18" Padding="0" BorderThickness="1"
+                                    BorderBrush="{DynamicResource Dx.Brush.Divider}" Background="{Binding Brush}"
+                                    Command="{Binding #Root.((vm:FlairEditorSheetViewModel)DataContext).PickRecentCommand}"
+                                    CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- 万色板：官方 ColorView（HSV 色盘 + 滑杆 + hex 输入），不要透明度 -->
+            <ColorView Color="{Binding Color}" IsAlphaVisible="False" IsAlphaEnabled="False"
+                       IsColorPaletteVisible="False" IsAccentColorsVisible="False"
+                       ColorModel="Hsva" HorizontalAlignment="Stretch" Height="380" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Height="52" FontSize="16" FontWeight="Bold"
+                        Content="{loc:Tr compose.flairRemove}" Command="{Binding RemoveCommand}"
+                        IsVisible="{Binding HasCurrent}" />
+                <Button Grid.Column="1" Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch"
+                        MinHeight="52" FontSize="16" Content="{loc:Tr common.done}" Command="{Binding ConfirmCommand}" />
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

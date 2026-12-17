@@ -1,0 +1,33 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Ynhuit"
+             x:Class="Ynhuit.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Ynhuit/Styles/Tokens.axaml" />
+                <ResourceInclude Source="avares://Ynhuit/Styles/IconsPhosphor.axaml" />
+                <ResourceInclude Source="avares://Ynhuit/Styles/IconsRadix.axaml" />
+                <ResourceInclude Source="avares://Ynhuit/Styles/Controls.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <!-- 万色板（标识选色）：官方 ColorPicker 的 Fluent 主题 -->
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+        <StyleInclude Source="avares://Ynhuit/Styles/Typography.axaml" />
+        <StyleInclude Source="avares://Ynhuit/Styles/PostStyles.axaml" />
+        <StyleInclude Source="avares://Ynhuit/Styles/Layout.axaml" />
+        <StyleInclude Source="avares://Ynhuit/Styles/GlassPopups.axaml" />
+        <!-- 全局「呼吸」点按反馈，放最后 -->
+        <StyleInclude Source="avares://Ynhuit/Styles/Feedback.axaml" />
+    </Application.Styles>
+</Application>

@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Profile"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Profile.MyAccountSheet"
+             x:DataType="vm:MyAccountSheetViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.arow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="0,0,0,12">
+        <DockPanel Margin="16,0,16,8">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled" Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <Button Classes="arow" Command="{Binding OpenSettingsCommand}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.GearSix}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding SettingsLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding EditProfileCommand}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.User}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding EditProfileLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding OpenDraftsCommand}">
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Background="{DynamicResource Dx.Brush.Fill}" CornerRadius="11" Padding="8,2" Margin="0,0,6,0"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DraftCount}" FontSize="13" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </Border>
+                <PathIcon Data="{StaticResource Ph.PencilSimple}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding DraftsLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding OpenHistoryCommand}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.Clock}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding HistoryLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding OpenOnlineStatusCommand}">
+            <DockPanel>
+                <c:DxSwitch DockPanel.Dock="Right" IsChecked="{Binding IsOnline, Mode=OneWay}" IsHitTestVisible="False" Margin="0,0,6,0" />
+                <PathIcon Data="{StaticResource Ph.Globe}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding OnlineLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding OpenAvatarStyleCommand}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.UserCircle}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding AvatarStyleLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+        <Button Classes="arow" Command="{Binding AddToCustomFeedCommand}">
+            <DockPanel>
+                <PathIcon Data="{StaticResource Ph.Heart}" Width="24" Height="24" Margin="4,0" />
+                <TextBlock Text="{Binding AddToCustomFeedLabel}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

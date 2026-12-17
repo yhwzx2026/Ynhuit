@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ApplicationId>com.ynhuit.duxiva</ApplicationId>
+    <!-- versionCode: minutes since year 1 (Ticks/600000000), auto-increments every
+         minute, monotonic, ~1.06e9 now and far below Android's 2100000000 cap.
+         Every package built a minute or more after the previous one gets a
+         strictly larger versionCode; no manual bump. -->
+    <ApplicationVersion>$([MSBuild]::Divide($([System.DateTime]::Now.Ticks), 600000000))</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <AssemblyVersion>2026.0.0.0</AssemblyVersion>
+    <FileVersion>2026.0.0.0</FileVersion>
+    <!-- arm64 only: x86_64 dropped, it was emulator-only bulk. -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Avalonia.Controls.WebView" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
+    <PackageReference Include="Xamarin.Google.MLKit.Translate" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ynhuit\Ynhuit.csproj" />
+  </ItemGroup>
+
+</Project>

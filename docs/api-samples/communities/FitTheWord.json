@@ -1,0 +1,12 @@
+{
+  "id": "a93f7925-19fa-5fa6-8f8a-ff2b9fd2b549",
+  "name": "FitTheWord",
+  "title": "FitTheWord",
+  "description": "Fit the word into the picture.",
+  "visibility": "public",
+  "nsfw": false,
+  "icon_url": "http://127.0.0.1:8765/img/icon_fittheword.png",
+  "banner_url": "",
+  "member_count": 38000,
+  "created_at": "2025-09-30T16:11:06Z"
+}

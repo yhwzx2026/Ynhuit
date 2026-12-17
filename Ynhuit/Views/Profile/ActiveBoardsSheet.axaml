@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Profile"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Profile.ActiveBoardsSheet"
+             x:DataType="vm:ActiveBoardsSheetViewModel"
+             c:BottomSheetHost.ShowHandle="False">
+    <StackPanel Margin="20,18,18,22">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CloseCommand}" />
+            <TextBlock Text="活跃于" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock Text="最近发帖的板块" FontSize="15" Margin="0,8,0,0"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <ItemsControl ItemsSource="{Binding Boards}" Margin="0,14,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ActiveBoard">
+                    <Button Background="Transparent" BorderThickness="0" Padding="0,8"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding $parent[ItemsControl].((vm:ActiveBoardsSheetViewModel)DataContext).OpenBoardCommand}"
+                            CommandParameter="{Binding}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="22" ClipToBounds="True" Margin="0,0,12,0">
+                                <Image c:RemoteImage.Url="{Binding Icon}" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Subtitle}" FontSize="13"
+                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

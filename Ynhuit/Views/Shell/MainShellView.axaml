@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Shell"
+             xmlns:sh="using:Ynhuit.Views.Shell"
+             x:Class="Ynhuit.Views.Shell.MainShellView"
+             x:DataType="vm:MainShellViewModel">
+
+    <!-- 官方 SplitView 做抽屉（翻新第 2 步）。
+         注意：没有用 DrawerPage——实测它的模板自带 48px 顶栏（含开关按钮）且把 Content 再包一层
+         ContentPage、把 DataContext 置成 Content 本身，壳内页面因此空白、内容被顶栏下压 48px。
+         SplitView 是 DrawerPage 底下同一个官方控件（DrawerPage 模板里就是它），只有 Pane + Content，
+         没有多余 chrome；遮罩用 UseLightDismissOverlayMode（Overlay 模式下的官方轻触关闭遮罩）。
+         旧的自定义抽屉（弹簧滑入 + Jelly 拉伸 + 左拖关闭 + 遮罩跟随）已删除。 -->
+    <SplitView Name="DrawerHost"
+               DisplayMode="Overlay" PanePlacement="Left"
+               IsPaneOpen="{Binding IsDrawerOpen, Mode=TwoWay}"
+               CompactPaneLength="0"
+               PaneBackground="{DynamicResource Dx.Brush.Surface}"
+               UseLightDismissOverlayMode="True">
+        <SplitView.Pane>
+            <sh:DrawerView Name="DrawerPane" DataContext="{Binding Drawer}" />
+        </SplitView.Pane>
+        <SplitView.Content>
+            <!-- 内容铺满，CapsuleDock 盖在上面（内容从它下面滚过，页面滚动区用 DockInset.PadBottom 让出最后一条） -->
+            <Panel>
+                <!-- ContentTemplate 显式指定 ViewLocator（与原来 MainView 的 PageHost 机制一致，
+                     不依赖逻辑树查找，DrawerPage 模板边界处查找会断）。 -->
+                <ContentControl Name="PageContent" Content="{Binding CurrentPage}" />
+                <sh:CapsuleDock DataContext="{Binding Tabs}" />
+            </Panel>
+        </SplitView.Content>
+    </SplitView>
+</UserControl>

@@ -1,0 +1,59 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 登录 / 注册表单共用的输入框、链接、提示样式（深色，开始流程固定深色） -->
+    <Style Selector="TextBox.field">
+        <Setter Property="Height" Value="54" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="27" />
+        <Setter Property="Background" Value="#1A2226" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="#81888A" />
+        <Setter Property="Background" Value="#1A2226" />
+    </Style>
+    <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="#1A2226" />
+    </Style>
+    <Style Selector="TextBox.field.ok:focus /template/ Border#PART_BorderElement, TextBox.field.ok /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Brand}" />
+    </Style>
+    <Style Selector="TextBox.field.bad:focus /template/ Border#PART_BorderElement, TextBox.field.bad /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="#FF6666" />
+    </Style>
+    <Style Selector="Button.link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="6,8" />
+        <Setter Property="Foreground" Value="#DCE4E6" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.eye">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Foreground" Value="#B8C5C9" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="#8BA2AD" />
+        <Setter Property="Margin" Value="18,0,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+</Styles>

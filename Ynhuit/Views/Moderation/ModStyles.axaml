@@ -1,0 +1,54 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 版务页面共用：卡片、芯片、标签、输入框 -->
+    <Style Selector="Border.mod-card">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="Margin" Value="12,5" />
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.SurfaceRaised}" />
+    </Style>
+    <Style Selector="Border.chip">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Border.chip.on">
+        <Setter Property="Background" Value="#2622D36B" />
+        <Setter Property="BorderBrush" Value="{StaticResource Dx.Brush.Brand}" />
+    </Style>
+    <Style Selector="Border.chip TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tag">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+    </Style>
+    <Style Selector="Border.tag TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSoft}" />
+    </Style>
+    <Style Selector="Border.field">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Background" Value="{DynamicResource Dx.Brush.Background}" />
+    </Style>
+    <Style Selector="Border.field TextBox">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+    </Style>
+</Styles>

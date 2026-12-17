@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Ynhuit.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Post"
+             xmlns:m="using:Ynhuit.Models"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Post.CommentComposerSheet"
+             x:DataType="vm:CommentComposerViewModel"
+             c:BottomSheetHost.SheetBackground="{DynamicResource Dx.Brush.Surface}"
+             c:BottomSheetHost.ScrimOpacity="0">
+    <UserControl.Styles>
+        <Style Selector="Button.tool">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <!-- 展开后铺满 -->
+        <Style Selector="DockPanel#Root.expanded">
+            <Setter Property="MinHeight" Value="760" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Name="Root" Classes.expanded="{Binding IsExpanded}" Margin="16,0,16,10">
+        <!-- 正在评论 / 正在回复 + 展开 -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Margin="-4" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Width="44" Height="44"
+                    Content="{StaticResource Ph.ArrowsOut}" Command="{Binding ToggleExpandCommand}" />
+            <TextBlock VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding ContextLabel}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                <Run Text="{Binding ContextTitle}" FontWeight="Bold" />
+            </TextBlock>
+        </DockPanel>
+
+        <!-- 工具栏 + 发送 -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="-4,8,0,0">
+            <Button DockPanel.Dock="Right" Name="SendButton" Width="48" Height="48" CornerRadius="24"
+                    Padding="0" BorderThickness="0"
+                    Command="{Binding SendCommand}">
+                <PathIcon Data="{StaticResource Ph.PaperPlaneRight}" Width="22" Height="22" />
+            </Button>
+            <TextBlock DockPanel.Dock="Right" Text="{loc:Tr compose.uploading}" FontSize="13" Margin="8,0"
+                       VerticalAlignment="Center" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                       IsVisible="{Binding IsUploading}" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Margin="-2" Height="44" Width="44" Theme="{StaticResource Dx.IconButton}" Classes="tool" Content="{StaticResource Ph.Link}"
+                        Command="{Binding AttachCommand}" CommandParameter="link" />
+                <Button Margin="-2" Height="44" Width="44" Theme="{StaticResource Dx.IconButton}" Classes="tool" Content="{StaticResource Ph.Image}"
+                        Command="{Binding AttachCommand}" CommandParameter="image" />
+                <Button Margin="-2" Classes="dx-bare hitpad" Background="Transparent" BorderThickness="0" Width="44" Height="44" Padding="0"
+                        Command="{Binding AttachCommand}" CommandParameter="gif">
+                    <TextBlock Text="GIF" FontWeight="Bold" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <!-- 评论插入视频暂时放下（2026-12-13）：云湖模式隐藏，不留死按钮；Mock/原生保留 -->
+                <Button Margin="-2" Height="44" Width="44" Theme="{StaticResource Dx.IconButton}" Classes="tool" Content="{StaticResource Ph.Video}"
+                        IsVisible="{Binding ShowVideoButton}"
+                        Command="{Binding AttachCommand}" CommandParameter="video" />
+            </StackPanel>
+        </DockPanel>
+
+        <TextBox Name="Input" Theme="{StaticResource Dx.BareTextBox}" PlaceholderText="{loc:Tr comment.joinConversation}"
+                 Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap"
+                 FontFamily="{StaticResource Dx.Font.BodyText}"
+                 FontSize="16" MinHeight="44" MaxHeight="420" Margin="0,8,0,0" />
+    </DockPanel>
+</UserControl>

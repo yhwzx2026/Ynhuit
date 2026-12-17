@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Ynhuit.Android/Ynhuit.Android.csproj">
+    <Deploy />
+  </Project>
+  <Project Path="Ynhuit.Desktop/Ynhuit.Desktop.csproj" />
+  <Project Path="Ynhuit/Ynhuit.csproj" />
+</Solution>

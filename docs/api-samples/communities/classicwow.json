@@ -1,0 +1,12 @@
+{
+  "id": "9e6db617-a0ea-5fa3-9892-e4bbe6483948",
+  "name": "classicwow",
+  "title": "classicwow",
+  "description": "World of Warcraft Classic.",
+  "visibility": "public",
+  "nsfw": false,
+  "icon_url": "http://127.0.0.1:8765/img/icon_classicwow.png",
+  "banner_url": "",
+  "member_count": 1100000,
+  "created_at": "2025-09-30T16:11:06Z"
+}

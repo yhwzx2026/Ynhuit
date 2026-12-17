@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Shell"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Shell.WebPageView"
+             x:DataType="vm:WebPageViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*,Auto" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.X}" Command="{Binding BackCommand}" />
+            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" FontWeight="Bold"
+                       VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="2" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowSquareOut}"
+                    Command="{Binding OpenInBrowserCommand}" ToolTip.Tip="在浏览器打开" />
+        </Grid>
+        <c:DocWebViewCard Url="{Binding Url}" IsActive="True" IgnoreLoginWall="True" />
+    </DockPanel>
+</UserControl>

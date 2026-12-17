@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.VIBRATE" />
+	<application android:label="Ynhuit" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
+		<!-- 桌面启动图标双入口（耳廓狐深/浅版）：主题切换时代码 enable/disable 对应 alias。
+		     默认深色版启用；MainActivity 本体不再是 launcher（MainLauncher 已移除）。 -->
+		<activity-alias
+			android:name="com.ynhuit.duxiva.MainActivityDark"
+			android:targetActivity="com.ynhuit.duxiva.MainActivity"
+			android:label="Ynhuit"
+			android:icon="@mipmap/ic_launcher"
+			android:roundIcon="@mipmap/ic_launcher_round"
+			android:enabled="true"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias
+			android:name="com.ynhuit.duxiva.MainActivityLight"
+			android:targetActivity="com.ynhuit.duxiva.MainActivity"
+			android:label="Ynhuit"
+			android:icon="@mipmap/ic_launcher_light"
+			android:roundIcon="@mipmap/ic_launcher_light_round"
+			android:enabled="false"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+	</application>
+</manifest>
