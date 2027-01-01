@@ -30,8 +30,14 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     {
         _app = app;
         _post = post;
+        Services.HistoryStore.Record(new Services.HistoryEntry
+        {
+            PostId = post.Id, Title = post.Title,
+            Board = post.HasKnownBoard ? "v/" + post.Subynhuit : "",
+            Author = post.Author, ImageUrl = post.Image,
+        });
         TargetCommentId = targetCommentId;
-        Subynhuit = post.IsDefaultBoard ? "" : "v/" + post.Subynhuit;
+        Subynhuit = post.HasKnownBoard ? "v/" + post.Subynhuit : "";
         SubynhuitBrush = SolidColorBrush.Parse(post.SubynhuitColor ?? "#8BA2AD");
         Author = post.Author;
         Title = Loc.D(post.Title);
@@ -50,9 +56,12 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         RefreshBodySegments();   // 正文切段：仓库小卡原地渲染（只详情页；信息流卡片不抽）
         IsMarkdown = post.IsMarkdown;
         _orig = new OriginalTextState(app, post.Id, post.Title, post.BodyNoFlair, (t, b) => { Title = t ?? ""; Body = b; OnPropertyChanged(nameof(IsShowingOriginal)); OnPropertyChanged(nameof(TranslateBannerText)); });
-        Vote = new VoteViewModel(post.Score, VoteViewModel.FromDir(post.MyVote), d => app.Vote(post.Id, d));
-        IsSubscribed = post.IsSubscribed;
-        // 默认主板块（baId=0）没有真板块：不拉订阅态（旧逻辑按假名“云湖”找板块，必然 not_found）
+        Vote = new VoteViewModel(post.Score, VoteViewModel.FromDir(post.MyVote),
+            d => { post.MyVote = d; post.Score = Vote.Score; app.Vote(post.Id, d); }, post.Id);
+        // 先读可信缓存（关注列表/ba/info/广播），避免已订阅进详情先闪白色「订阅」；
+        // 下面仍拉一次 ba/info 校准。
+        IsSubscribed = BoardFollowState.TryGet(post.BaId, post.Subynhuit) ?? post.IsSubscribed;
+        // 真主板块（baId=0）/名字未查到：不拉订阅态、不显示板块行；补拉到真名再拉（OnBoardResolved）
         if (ShowBoard) _ = RefreshSubscribedAsync();   // 列表带来的关注态不可信（ToPost 从不填），进详情拉一次真实值
         _ = RefreshFullPostAsync();     // 列表接口的 content 只是“部分预览”（文档原话），进详情拉一次全文
         CommentCount = post.CommentCount;
@@ -64,6 +73,21 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         var bus = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default;
         CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<PostDetailViewModel, PostEditedMessage>(bus, this, (r, m) => r.OnPostEdited(m.Post));
         CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<PostDetailViewModel, PostDeletedMessage>(bus, this, (r, m) => r.OnPostDeleted(m.PostId));
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<PostDetailViewModel, PostVoteChangedMessage>(bus, this, (r, m) =>
+        {
+            if (m.PostId != r._post.Id) return;
+            r._post.MyVote = m.Dir;
+            r._post.Score = m.Score;
+            if (!ReferenceEquals(m.Source, r.Vote)) r.Vote.SyncFrom(m.Dir, m.Score);
+        });
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<PostDetailViewModel, BoardResolvedMessage>(bus, this, (r, m) => r.OnBoardResolved(m));
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<PostDetailViewModel, CommunityFollowChangedMessage>(bus, this, (r, m) =>
+        {
+            if (!string.Equals(m.Community, r._post.Subynhuit, StringComparison.OrdinalIgnoreCase)) return;
+            r._subscribeVersion++;   // 外部关注态为准，迟到的进详情拉取不覆盖
+            r.IsSubscribed = m.Subscribed;
+            r._post.IsSubscribed = m.Subscribed;
+        });
         var weakSelf = new WeakReference<PostDetailViewModel>(this);
         UserSettings.Current.PropertyChanged += (_, e) =>
         {
@@ -89,7 +113,9 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         try
         {
             if (!await _app.Data.Communities.IsAuthorizedCarrierAsync(_post)) return;
-            var info = await _app.Data.Communities.GetCommunityAsync(_post.Subynhuit);
+            var info = _post.BaId is > 0
+                ? await _app.Data.Communities.GetCommunityByIdAsync(_post.BaId.Value.ToString())
+                : await _app.Data.Communities.GetCommunityAsync(_post.Subynhuit);
             // 等本页真正进栈再 Replace（构造时调用方还没 Push 的路径不少）
             for (var i = 0; i < 20 && !ReferenceEquals(_app.Nav.Current, this); i++)
                 await Task.Delay(100);
@@ -222,11 +248,37 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     }
     public PostDetailViewModel() : this(new AppServices()) { }
 
-    public string Subynhuit { get; }
-    /// <summary>是否显示板块头部（头像 + v/名字 + 订阅按钮）：云湖默认主板块（baId=0，未分区）
-    /// 没有真板块，三件都不显示，只留作者行。Mock/原生/CX 无 baId 时照旧显示。</summary>
-    public bool ShowBoard => !_post.IsDefaultBoard;
-    public IBrush SubynhuitBrush { get; }
+    [ObservableProperty] public partial string Subynhuit { get; private set; } = "";
+    /// <summary>是否显示板块头部（头像 + v/名字 + 订阅按钮）：真主板块（baId=0）与板块名
+    /// 还没查到时都不显示，只留作者行；补拉到真名回填后出现。Mock/原生/CX 有名字照旧显示。</summary>
+    public bool ShowBoard => _post.HasKnownBoard;
+    [ObservableProperty] public partial IBrush SubynhuitBrush { get; private set; } = Brushes.Transparent;
+
+    /// <summary>板块名补拉到真名：回填头部并补拉订阅态/版主判断。</summary>
+    private void OnBoardResolved(BoardResolvedMessage m)
+    {
+        if (_post.BaId != m.BaId) return;
+        var wasShowing = ShowBoard;
+        _post.Subynhuit = m.Name;
+        if (!string.IsNullOrEmpty(m.Avatar)) _post.SubynhuitIcon = m.Avatar;
+        _post.SubynhuitColor = ServerMappers.AvatarColor(m.Name);
+        SyncBoardHeader();
+        if (!wasShowing && ShowBoard)
+        {
+            _ = RefreshSubscribedAsync();
+            _ = ModeratorRoles.EnsureAsync(_app, _post.Subynhuit);
+        }
+    }
+
+    private void SyncBoardHeader()
+    {
+        Subynhuit = _post.HasKnownBoard ? "v/" + _post.Subynhuit : "";
+        SubynhuitBrush = SolidColorBrush.Parse(_post.SubynhuitColor ?? "#8BA2AD");
+        OnPropertyChanged(nameof(ShowBoard));
+        OnPropertyChanged(nameof(SubynhuitIcon));
+        OnPropertyChanged(nameof(HasSubynhuitIcon));
+        OnPropertyChanged(nameof(SubynhuitInitial));
+    }
     /// <summary>社区头像：详情页头部的社区图标。没有时显示社区名首字母色块。</summary>
     public string? SubynhuitIcon => _post.SubynhuitIcon;
     public bool HasSubynhuitIcon => !string.IsNullOrEmpty(SubynhuitIcon);
@@ -333,7 +385,7 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         }
         return null;
     }
-    public double MediaAspect => System.Math.Clamp(ImageAspect > 0 ? ImageAspect : 1, 0.8, 2.0);
+    public double MediaAspect => System.Math.Clamp(ImageAspect > 0 ? ImageAspect : 4.0 / 3, 9.0 / 16, 2.4);
     [ObservableProperty] public partial int MediaIndex { get; set; }
 
     /// <summary>点图片：全屏查看器（关闭 / 点评论回到本页）。</summary>
@@ -341,7 +393,7 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     private void OpenMedia(int index) =>
         _app.Nav.Push(new Media.MediaViewerViewModel(_app, _post, index, Vote, fromDetail: true));
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBody), nameof(HasImages), nameof(Images), nameof(DisplayBody), nameof(VideoEmbeds), nameof(HasVideoEmbeds), nameof(HasDisplayBody), nameof(HasBodySegments))]
+    [NotifyPropertyChangedFor(nameof(HasBody), nameof(HasImages), nameof(Images), nameof(DisplayBody), nameof(VideoEmbeds), nameof(HasVideoEmbeds), nameof(MusicEmbeds), nameof(HasMusicEmbeds), nameof(HasDisplayBody), nameof(HasBodySegments))]
     public partial string? Body { get; private set; }
     /// <summary>正文变化（拉到全文/编辑/翻译切换）时重新解析引用链接与仓库链接、重建正文段落。</summary>
     partial void OnBodyChanged(string? value)
@@ -355,7 +407,7 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     /// <summary>展示用正文：引用帖子链接已抽掉（改走引用微卡）、视频链接已抽掉（改走视频卡片）、
     /// 仓库链接已抽掉（改走仓库小卡，只详情页），多余空行压掉；复制正文走 RawBody（原链保留）。</summary>
     public string? DisplayBody => DocEmbedParser.StripEmbeds(
-        _repoBody.DisplayBody(_videoBody.DisplayBody(_postLinkBody.DisplayBody(Body, _post.Id))));
+        _repoBody.DisplayBody(_videoBody.DisplayBody(_musicBody.DisplayBody(_postLinkBody.DisplayBody(Body, _post.Id)))));
     private readonly PostLinkBodyCache _postLinkBody = new();
     private readonly RepoBodyCache _repoBody = new();
 
@@ -369,7 +421,7 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     /// <summary>按当前正文重建段落：已有同仓库的卡复用（元数据不重拉），文本段相同则不重建整表。</summary>
     private void RefreshBodySegments()
     {
-        var stripped = _videoBody.DisplayBody(_postLinkBody.DisplayBody(Body, _post.Id));
+        var stripped = _videoBody.DisplayBody(_musicBody.DisplayBody(_postLinkBody.DisplayBody(Body, _post.Id)));
         // 脚注预处理必须在仓库切段之前做全正文：引用和定义可能落在不同文本段，
         // 单段内收集定义会断。预处理后引用已编号成上标标记，脚注区作为独立段拼到正文末尾。
         var footnotes = MarkdownFootnotes.Process(stripped);
@@ -449,8 +501,34 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     [RelayCommand]
     private Task OpenCrosspost() => Quoted.OpenCrosspostCommand.ExecuteAsync(null);
     /// <summary>正文里的视频嵌入（视频卡片的数据源）。</summary>
-    public System.Collections.Generic.IReadOnlyList<VideoEmbed> VideoEmbeds => _videoBody.Embeds(Body);
+    public System.Collections.Generic.IReadOnlyList<VideoEmbed> VideoEmbeds => _videoBody.Embeds(_musicBody.DisplayBody(Body));
     public bool HasVideoEmbeds => VideoEmbeds.Count > 0;
+    public System.Collections.Generic.IReadOnlyList<MusicEmbed> MusicEmbeds => _musicBody.Embeds(Body);
+    public bool HasMusicEmbeds => MusicEmbeds.Count > 0;
+    private readonly MusicBodyCache _musicBody = new();
+
+    // ---- 胶囊播放栏（评论框上方）：点音乐卡播放进栏，下一首按正文顺序循环 ----
+    [ObservableProperty] public partial MusicEmbed? NowPlayingMusic { get; private set; }
+    public bool HasNowPlayingMusic => NowPlayingMusic is not null;
+    partial void OnNowPlayingMusicChanged(MusicEmbed? value) => OnPropertyChanged(nameof(HasNowPlayingMusic));
+
+    [RelayCommand]
+    private void PlayMusic(MusicEmbed? embed)
+    {
+        if (embed is not null) NowPlayingMusic = embed;
+    }
+
+    [RelayCommand]
+    private void NextMusic()
+    {
+        var list = MusicEmbeds;
+        if (list.Count == 0) return;
+        var i = NowPlayingMusic is null ? -1 : System.Linq.Enumerable.ToList(list).IndexOf(NowPlayingMusic);
+        NowPlayingMusic = list[(i + 1) % list.Count];
+    }
+
+    [RelayCommand]
+    private void CloseMusic() => NowPlayingMusic = null;
     /// <summary>正文区是否显示：有段落即显示（正文只有仓库链接时 DisplayBody 为空，但小卡段还在）。</summary>
     public bool HasDisplayBody => HasBodySegments || !string.IsNullOrEmpty(DisplayBody);
     private readonly VideoBodyCache _videoBody = new();
@@ -505,13 +583,20 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         _subscribeVersion++;
         IsSubscribed = target;
         _post.IsSubscribed = target;   // 同一个 PostDto 被信息流卡片共用，保持一致
+        // 即时同步：不等接口回来就广播，社区页/搜索行/全部社区列表立刻跟上
+        WeakReferenceMessenger.Default.Send(new CommunityFollowChangedMessage(_post.Subynhuit, target));
         try
         {
             await _app.Data.Communities.SetSubscribedAsync(_post.Subynhuit, target);
-            // 已打开的社区页同步按钮态（和 PostEditedMessage 同一套广播）
-            WeakReferenceMessenger.Default.Send(new CommunityFollowChangedMessage(_post.Subynhuit, target));
+            _app.NotifyCommunitiesChanged();   // 抽屉「你的社区」即时刷新
         }
-        catch (Exception e) { IsSubscribed = !target; _post.IsSubscribed = !target; _app.ReportError(e); }
+        catch (Exception e)
+        {
+            IsSubscribed = !target;
+            _post.IsSubscribed = !target;
+            WeakReferenceMessenger.Default.Send(new CommunityFollowChangedMessage(_post.Subynhuit, !target));
+            _app.ReportError(e);
+        }
     }
 
     /// <summary>订阅切换的代次：进详情时拉关注态的请求若在用户点按之后才回来，以点按为准，不覆盖。</summary>
@@ -524,10 +609,15 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         var version = _subscribeVersion;
         try
         {
-            var info = await _app.Data.Communities.GetCommunityAsync(_post.Subynhuit);
+            var info = _post.BaId is > 0
+                ? await _app.Data.Communities.GetCommunityByIdAsync(_post.BaId.Value.ToString())
+                : await _app.Data.Communities.GetCommunityAsync(_post.Subynhuit);
             if (version != _subscribeVersion) return;
             IsSubscribed = info.IsSubscribed;
             _post.IsSubscribed = info.IsSubscribed;
+            BoardFollowState.Note(_post.BaId, _post.Subynhuit, info.IsSubscribed);
+            // 拉到的真实关注态也广播，已打开的社区页等立刻对齐
+            WeakReferenceMessenger.Default.Send(new CommunityFollowChangedMessage(_post.Subynhuit, info.IsSubscribed));
         }
         catch { /* 保留列表带来的值 */ }
     }
@@ -544,8 +634,9 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         try { full = await _app.Data.Feed.GetPostAsync(_post.Id); }
         catch { return; }   // 拉不到全文：保留列表版
         if (IsDeleted) return;
-        if (string.IsNullOrWhiteSpace(full.Body) || full.BodyNoFlair == Body) { if (!string.IsNullOrWhiteSpace(full.Body)) { PostActions.ApplyEdit(_post, full); NotifyFlair(); } return; }
+        if (string.IsNullOrWhiteSpace(full.Body) || full.BodyNoFlair == Body) { if (!string.IsNullOrWhiteSpace(full.Body)) { PostActions.ApplyEdit(_post, full); SyncBoardHeader(); NotifyFlair(); } return; }
         PostActions.ApplyEdit(_post, full);
+        SyncBoardHeader();
         if (!string.IsNullOrWhiteSpace(full.Title)) Title = full.Title;
         Body = _post.BodyNoFlair;
         IsMarkdown = _post.IsMarkdown;
@@ -561,8 +652,15 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
     /// <summary>头部社区图标 / 名称 → 社区页。</summary>
     [RelayCommand] private void OpenCommunity()
     {
-        if (!ShowBoard) return;   // 默认主板块没有板块主页可进
-        Community.CommunityViewModel.Open(_app, _post.Subynhuit);
+        if (!ShowBoard) return;   // 真主板块/名字未查到没有板块主页可进
+        if (_post.BaId is > 0)
+            Community.CommunityViewModel.OpenById(_app, _post.BaId.Value.ToString(), _post.Subynhuit, _post.SubynhuitIcon);
+        else
+            Community.CommunityViewModel.Open(_app, _post.Subynhuit, new CommunityInfo
+            {
+                Name = _post.Subynhuit, Icon = _post.SubynhuitIcon,
+                IconColor = _post.SubynhuitColor ?? "#8BA2AD", IsSubscribed = IsSubscribed,
+            });
     }
 
     /// <summary>头部作者 → 用户主页（按帖子里的 senderId 查，不走昵称模糊搜）。</summary>
@@ -678,8 +776,7 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         }
         else if (IsMyPost)
         {
-            // 自己的帖子下，别人的评论：也给删除入口，走同一条 删评论；帖主有没有这个权限由服务端判，
-            // 云湖文档与 Murexide 里都没写明（Murexide 里根本没有删评论的调用），被拒时显示服务端原话。
+            // 自己的帖子下，别人的评论：也给删除入口（云湖模式下删评论暂未开放）；
             items.Add(new(s, "delete", "Ph.Trash", Loc.T("common.delete"), () => ConfirmDeleteComment(c)));
         }
         if (!c.IsDeleted && !c.IsApp && ModeratorRoles.IsMod(_post.Subynhuit))
@@ -721,7 +818,7 @@ public partial class PostDetailViewModel : ViewModelBase, IOriginalToggle
         _app.Toast(Loc.T("comment.updated"));
     }
 
-    /// <summary>「删除」：确认 → DELETE /comments/{id} → 评论留在原位显示「[已删除]」，回复保留（同 参考客户端）。</summary>
+    /// <summary>「删除」：确认 → DELETE /comments/{id} → 评论留在原位显示「[已删除]」，回复保留。</summary>
     private async Task ModCommentAsync(CommentViewModel c, string action, string done, bool notify = false)
     {
         try { await _app.Data.Moderation.ModerateCommentAsync(c.Id, new ModActionRequest(action, NotifyAuthor: notify)); _app.Toast(done); }

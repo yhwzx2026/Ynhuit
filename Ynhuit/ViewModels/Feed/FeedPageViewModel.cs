@@ -71,7 +71,12 @@ public partial class FeedPageViewModel : ViewModelBase
     {
         // 主动刷新回顶部：清掉已存位置；构造时 Posts 为空不清（冷启动恢复要留着）
         if (Posts.Count > 0) ScrollPositionStore.Clear(ScrollKey);
-        var page = await _fetch(null);
+        var page = await Task.Run(async () =>
+        {
+            var fetched = await _fetch(null).ConfigureAwait(false);
+            Services.Perf.PostCardPrebuild.BuildAll(fetched.Items);   // 后台预建快照，上屏只读
+            return fetched;
+        }).ConfigureAwait(true);
         Posts.Clear();
         await UiChunking.AddRangeAsync(Posts, page.Items.Where(Services.ContentPrefs.Visible).Select(Card));
         _cursor = page.NextCursor;
@@ -87,7 +92,12 @@ public partial class FeedPageViewModel : ViewModelBase
         var cursor = _cursor;
         try
         {
-            var page = await _fetch(cursor);
+            var page = await Task.Run(async () =>
+            {
+                var fetched = await _fetch(cursor).ConfigureAwait(false);
+                Services.Perf.PostCardPrebuild.BuildAll(fetched.Items);
+                return fetched;
+            }).ConfigureAwait(true);
             if (cursor != _cursor) return;
             var seen = new System.Collections.Generic.HashSet<string>(Posts.Select(x => x.Id));
             await UiChunking.AddRangeAsync(Posts, page.Items.Where(Services.ContentPrefs.Visible).Where(p => seen.Add(p.Id)).Select(Card));

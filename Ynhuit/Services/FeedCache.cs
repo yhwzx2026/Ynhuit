@@ -2,7 +2,7 @@
 // 背景：云湖 TTFB 中位约 2.2s，首页串行要等 2 个 TTFB，冷启动一直是空列表 + 骨架屏等网络；
 // 信息流没有任何磁盘缓存（图片有）。做法：首轮拉取成功后把原始 recommend 响应 JSON 存盘，
 // 下次冷启动先按同一映射读出来显示，后台静默刷新替换。存的是原始响应不是 PostDto，
-// 映射时分区名按当时的分区缓存解析（冷启动时分区缓存还没热，分区名先回落“云湖”，刷新后补齐）。
+// 映射时分区名按当时的分区缓存解析（冷启动时分区缓存还没热，落盘板块缓存先命中，未命中的留空补拉回填，不显示假名）。
 // 文件损坏直接丢弃用空值；换账号时文件里的 account 对不上就丢弃，不串号；
 // 超过 1 小时的缓存由调用方标“旧内容”（这里只给 SavedAt，不自己判断）。
 // 手写 JSON，裁剪安全；截图工具把 UserSettings.PersistEnabled 关掉时只记内存、不读写磁盘。
@@ -33,7 +33,8 @@ public static class FeedCache
     public static void Save(string? userId, JsonObject response)
     {
         _loaded = true;
-        _account = userId;
+        // 身份还没恢复出来时别把已知账号覆盖成空/"0"，否则下次冷启动校验必对不上。
+        if (!string.IsNullOrWhiteSpace(userId) && userId != "0") _account = userId;
         _memory = response;
         _memorySavedAt = DateTimeOffset.UtcNow;
         SaveDisk();
@@ -69,9 +70,12 @@ public static class FeedCache
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return;
-            // 文件是上一个账号的：丢弃，不串号。
-            if (root.TryGetProperty("account", out var acc) && acc.ValueKind == JsonValueKind.String
-                && !string.Equals(acc.GetString(), userId, StringComparison.Ordinal)) return;
+            // 文件是上一个账号的：丢弃，不串号。当前身份未知（空/"0"）时不误杀——
+            // 身份恢复已在 YunhuAuthService 同步，这里只是兜底，免得接口抖动时无缓存可用。
+            if (!string.IsNullOrWhiteSpace(userId) && userId != "0"
+                && root.TryGetProperty("account", out var acc) && acc.ValueKind == JsonValueKind.String
+                && acc.GetString() is { Length: > 0 } savedAccount && savedAccount != "0"
+                && !string.Equals(savedAccount, userId, StringComparison.Ordinal)) return;
             if (!root.TryGetProperty("response", out var resp) || resp.ValueKind != JsonValueKind.Object) return;
             var parsed = JsonNode.Parse(resp.GetRawText()) as JsonObject;
             if (parsed is null) return;

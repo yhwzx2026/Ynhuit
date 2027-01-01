@@ -4,7 +4,7 @@
 //   - 鉴权是请求头 token: <原始 token>，没有 Bearer 前缀；
 //   - 成功是业务码 code == 1（HTTP 200 里也可能带失败码），失败码 -101 = 未登录；
 //   - 字段 camelCase，分页是数字 page/size，id 是 long。
-// 逻辑照抄已调通的 ~/workspace/yunhuit-test/Ynhuit.Core/YunhuApiClient.cs + Models.cs，
+// 逻辑与已调通的参考实现保持一致，
 // 响应解析全部容错（字段缺失 / 数字变字符串都不崩），不要重新发明。
 // 注意：/v1/user/info 的文档写的是 proto 格式，直接解析可能失败，调用方必须当作可空处理。
 using System;
@@ -20,6 +20,8 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
+using Ynhuit.Models;
 using Ynhuit.Services.Data;
 
 namespace Ynhuit.Services.Data.Http;
@@ -94,7 +96,10 @@ public sealed record YunhuCommentReplyListRequest(long CommentId, int Size, int 
 public sealed record YunhuCommentRequest(long PostId, long CommentId, string Content);
 public sealed record YunhuPostLikeRequest(long Id);
 public sealed record YunhuPostCollectRequest(long Id);
-public sealed record YunhuCommentLikeRequest(long Id);
+/// <summary>打赏文章（社区文档）：postId/recvId(接受用户 ID，字符串)/amount(金币数)。</summary>
+public sealed record YunhuPostRewardRequest(long PostId, string RecvId, double Amount);
+/// <summary>打赏文章评论（社区文档）：postId/commentId/amount。</summary>
+public sealed record YunhuCommentRewardRequest(long PostId, long CommentId, double Amount);
 public sealed record YunhuBaInfoRequest(long Id);
 public sealed record YunhuBaFollowRequest(long BaId, int FollowSource);
 public sealed record YunhuBaUnfollowRequest(long BaId);
@@ -119,6 +124,12 @@ public sealed record YunhuSaveUserDataRequest(string? Introduction, int? Gender,
 public sealed record YunhuMsgForwardRecipient(string ChatId, int ChatType);
 public sealed record YunhuMsgForwardRequest(string MsgId, int ChatType, List<YunhuMsgForwardRecipient> Receive);
 public sealed record YunhuDismissNotificationRequest(string ChatId);
+/// <summary>申请加好友/群聊/机器人（Yhchat_MD3 AddFriendRequest）：chatType 2=群聊。</summary>
+public sealed record YunhuFriendApplyRequest(string ChatId, int ChatType, string Remark);
+/// <summary>解析 yhfx 分享链接（Yhchat_MD3 ShareInfoRequest / Murexide ShareInfoRequest）。</summary>
+public sealed record YunhuShareInfoRequest(string Key, string Ts);
+/// <summary>生成分享链接（Yhchat_MD3 CreateShareRequest / Murexide ShareCreateRequest）。</summary>
+public sealed record YunhuShareCreateRequest(string ChatId, int ChatType, string ChatName);
 
 [JsonSerializable(typeof(YunhuVerificationCodeRequest))]
 [JsonSerializable(typeof(YunhuVerificationLoginRequest))]
@@ -132,7 +143,8 @@ public sealed record YunhuDismissNotificationRequest(string ChatId);
 [JsonSerializable(typeof(YunhuCommentRequest))]
 [JsonSerializable(typeof(YunhuPostLikeRequest))]
 [JsonSerializable(typeof(YunhuPostCollectRequest))]
-[JsonSerializable(typeof(YunhuCommentLikeRequest))]
+[JsonSerializable(typeof(YunhuPostRewardRequest))]
+[JsonSerializable(typeof(YunhuCommentRewardRequest))]
 [JsonSerializable(typeof(YunhuBaInfoRequest))]
 [JsonSerializable(typeof(YunhuBaFollowRequest))]
 [JsonSerializable(typeof(YunhuBaUnfollowRequest))]
@@ -157,6 +169,9 @@ public sealed record YunhuDismissNotificationRequest(string ChatId);
 [JsonSerializable(typeof(YunhuMsgForwardRecipient))]
 [JsonSerializable(typeof(YunhuMsgForwardRequest))]
 [JsonSerializable(typeof(YunhuDismissNotificationRequest))]
+[JsonSerializable(typeof(YunhuFriendApplyRequest))]
+[JsonSerializable(typeof(YunhuShareInfoRequest))]
+[JsonSerializable(typeof(YunhuShareCreateRequest))]
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 internal sealed partial class YunhuJsonContext : JsonSerializerContext
 {
@@ -178,6 +193,15 @@ public sealed class YunhuApiClient
     private string? _token;
     private readonly string _deviceId;
     private bool _baCacheWarmed;
+    private bool _baFullFetchStarted;
+    private readonly object _baLock = new();
+    private readonly HashSet<long> _baResolveInFlight = new();
+    private readonly Dictionary<long, DateTimeOffset> _baResolveNegative = new();
+    private readonly SemaphoreSlim _baResolveGate = new(4);
+    private readonly SemaphoreSlim _baSaveGate = new(1);
+    private bool _baSaveDirty;
+    /// <summary>板块缓存落盘开关：生产开；注入假 handler 的探针默认关（不污染真实缓存文件），测落盘时显式开。</summary>
+    public bool PersistBaCache { get; set; }
 
     // 分区名 ⇄ baId 双向缓存（帖子列表里只有 baId，卡片上要显示分区名；名字查 id 给发帖/订阅用）
     private readonly Dictionary<string, long> _baIdsByName = new(StringComparer.OrdinalIgnoreCase);
@@ -236,6 +260,8 @@ public sealed class YunhuApiClient
             { Timeout = TimeSpan.FromSeconds(30) }
             : new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
         _deviceId = LoadOrCreateDeviceId();
+        PersistBaCache = handler is null;
+        if (PersistBaCache) LoadBaCacheFromDisk();   // 上次落盘的板块名先命中，冷启动不再等 ba-list
     }
 
     public string DeviceId => _deviceId;
@@ -306,6 +332,28 @@ public sealed class YunhuApiClient
         catch { return false; }
     }
 
+    // ---- API 密钥（官方 Community API，2026-12-19 探活：GET/POST /v1/user/api-keys、
+    // DELETE /v1/user/api-keys/{id}，未登录回 -101；字段名未公开，解析多名兼容）----
+    public Task<JsonObject> ApiKeyListAsync(CancellationToken ct = default) =>
+        GetJsonAsync("/v1/user/api-keys", ct);
+
+    public Task<JsonObject> ApiKeyCreateAsync(string remark, CancellationToken ct = default)
+    {
+        var body = new JsonObject { ["name"] = remark, ["remark"] = remark, ["note"] = remark };
+        return PostRawAsync("/v1/user/api-keys", body.ToJsonString(), ct);
+    }
+
+    public async Task<JsonObject> ApiKeyRevokeAsync(string id, CancellationToken ct = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Delete,
+            _baseUrl + "/v1/user/api-keys/" + Uri.EscapeDataString(id));
+        if (_token is { Length: > 0 }) req.Headers.Add("token", _token);
+        using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        var bytes = await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        if (!TryParseJson(bytes, out var obj)) throw new ApiException("服务返回了无法解析的响应", 503, null, "unavailable");
+        return CheckCode(obj);
+    }
+
     // ---- 分区 ----
     public async Task<JsonObject> BaListAsync(int typ, int size, int page, CancellationToken ct = default)
     {
@@ -321,7 +369,21 @@ public sealed class YunhuApiClient
         // 注意：路径是 ba/info，第一刀写的 ba-info 并不存在（实测 404）。
         var r = await PostAsync("/v1/community/ba/info",
             new YunhuBaInfoRequest(id), YunhuJsonContext.Default.YunhuBaInfoRequest, ct).ConfigureAwait(false);
-        if (YunhuMappers.BaObjectFrom(r) is { } ba) RememberBa(ba);
+        if (YunhuMappers.BaObjectFrom(r) is { } ba)
+        {
+            RememberBa(ba); _ = SaveBaCacheAsync();
+            // ba/info 的 isFollowed 是关注态可信来源：记进缓存并广播，
+            // 已显示的信息流卡片/详情立刻纠正（修已订阅仍显白色「订阅」）。
+            // ba 列表（typ=1/4）的同名字段口径未实测，不在这里记，避免假 false 污染。
+            if (ba["isFollowed"] is not null)
+            {
+                var baId = YunhuJson.GetLong(ba, "id");
+                var name = YunhuJson.GetStr(ba, "name");
+                var followed = YunhuJson.GetInt(ba, "isFollowed") == 1;
+                if (name.Length > 0 && BoardFollowState.Note(baId > 0 ? baId : null, name, followed))
+                    BoardFollowState.Broadcast(name, followed);
+            }
+        }
         return r;
     }
 
@@ -402,6 +464,14 @@ public sealed class YunhuApiClient
     public Task<JsonObject> PostCollectAsync(long id, CancellationToken ct = default) =>
         PostAsync("/v1/community/posts/post-collect",
             new YunhuPostCollectRequest(id), YunhuJsonContext.Default.YunhuPostCollectRequest, ct);
+
+    public Task<JsonObject> PostRewardAsync(long postId, string recvId, double amount, CancellationToken ct = default) =>
+        PostAsync("/v1/community/posts/post-reward",
+            new YunhuPostRewardRequest(postId, recvId, amount), YunhuJsonContext.Default.YunhuPostRewardRequest, ct);
+
+    public Task<JsonObject> CommentRewardAsync(long postId, long commentId, double amount, CancellationToken ct = default) =>
+        PostAsync("/v1/community/comment/comment-reward",
+            new YunhuCommentRewardRequest(postId, commentId, amount), YunhuJsonContext.Default.YunhuCommentRewardRequest, ct);
 
     public Task<JsonObject> PostCreateAsync(long baId, string title, string content, int contentType, CancellationToken ct = default) =>
         PostAsync("/v1/community/posts/create",
@@ -551,19 +621,108 @@ public sealed class YunhuApiClient
     }
 
     // ---- 分区缓存 ----
-    public bool TryGetBaId(string name, out long id) => _baIdsByName.TryGetValue(name, out id);
-    public bool TryGetBaName(long id, out string name) => _baNamesById.TryGetValue(id, out name!);
-    public bool TryGetBaAvatar(long id, out string avatar) => _baAvatarsById.TryGetValue(id, out avatar!);
-    public bool TryGetBaAvatar(string name, out string avatar) => _baAvatarsByName.TryGetValue(name, out avatar!);
+    // 板块总数上千，旧逻辑只拉 typ=4 第一页 100 个，100 名外的小板块缓存未命中就回落假名“云湖”
+    // （2026-12-31 主板块误识别调查）。现四级：响应自带 ba 对象直接读（ToPost）→ 未命中按需
+    // ba/info 补拉回填（QueueBaResolve）→ typ=4 分页拉全后台做 → 落盘持久化下次启动直接命中。
+    public bool TryGetBaId(string name, out long id) { lock (_baLock) return _baIdsByName.TryGetValue(name, out id); }
+    public bool TryGetBaName(long id, out string name) { lock (_baLock) return _baNamesById.TryGetValue(id, out name!); }
+    public bool TryGetBaAvatar(long id, out string avatar) { lock (_baLock) return _baAvatarsById.TryGetValue(id, out avatar!); }
+    public bool TryGetBaAvatar(string name, out string avatar) { lock (_baLock) return _baAvatarsByName.TryGetValue(name, out avatar!); }
 
-    /// <summary>首次拉信息流前把全部分区拉一次（typ=4 全部），让帖子卡片能显示分区名；只做一次。</summary>
+    /// <summary>首次拉信息流前把分区列表第一页拉一次（typ=4 全部），让帖子卡片能显示分区名；只做一次。
+    /// 第一页回来后其余页后台分页拉全（不堵首屏），拉完落盘。</summary>
     public async Task EnsureBaCacheAsync(CancellationToken ct = default)
     {
         if (_baCacheWarmed) return;
-        try { await BaListAsync(4, 100, 1, ct).ConfigureAwait(false); _baCacheWarmed = true; } catch { /* 缓存失败不影响信息流，分区名回落到“云湖”；下次调用再试 */ }
+        try
+        {
+            var r = await BaListAsync(4, 100, 1, ct).ConfigureAwait(false);
+            _baCacheWarmed = true;
+            var total = r["data"] is JsonObject d ? YunhuJson.GetInt(d, "total") : 0;
+            var fetched = YunhuMappers.ArrayFrom(r, "ba").Count;
+            if (!_baFullFetchStarted && (total > fetched || fetched >= 100))
+            {
+                _baFullFetchStarted = true;
+                _ = FetchRemainingBaPagesAsync(total);
+            }
+        }
+        catch { /* 缓存失败不影响信息流，名字留空走作者头部、补拉兜底；下次调用再试 */ }
     }
 
-    /// <summary>按分区名找 baId：缓存没有就拉一次全量列表；还找不到就是真没有（不要编一个 id）。</summary>
+    /// <summary>typ=4 其余页后台顺序拉全（页间让 150ms，不和首屏抢带宽）；失败静默停，
+    /// 已拉到的照常落盘，下次启动 Ensure 再补。</summary>
+    private async Task FetchRemainingBaPagesAsync(int total)
+    {
+        try
+        {
+            var fetched = 100;
+            for (var page = 2; page <= 60 && (total <= 0 || fetched < total); page++)
+            {
+                await Task.Delay(150).ConfigureAwait(false);
+                var r = await BaListAsync(4, 100, page).ConfigureAwait(false);
+                var n = YunhuMappers.ArrayFrom(r, "ba").Count;
+                fetched += n;
+                if (n < 100) break;
+            }
+        }
+        catch { /* 后台补全失败不影响使用 */ }
+        _ = SaveBaCacheAsync();
+    }
+
+    /// <summary>帖子对象自带的 ba{id,name,avatar}（文章页 SSR 已证 post 带 ba 对象）：
+    /// 直接记进缓存；此前不知道这个板块时广播回填已显示的卡片/详情。</summary>
+    public void NoteEmbeddedBa(JsonObject ba)
+    {
+        if (RememberBa(ba)) BroadcastBaResolved(ba);
+    }
+
+    /// <summary>baId&gt;0 但缓存没名字：后台 ba/info 补拉（同 id 去重、并发封顶 4、失败负缓存 10 分钟），
+    /// 拿到真名广播 BoardResolvedMessage 回填卡片/详情。映射路径只入队不等结果，不堵信息流。</summary>
+    public void QueueBaResolve(long baId)
+    {
+        if (baId <= 0 || TryGetBaName(baId, out _)) return;
+        lock (_baLock)
+        {
+            if (!_baResolveInFlight.Add(baId)) return;
+            if (_baResolveNegative.TryGetValue(baId, out var until) && until > DateTimeOffset.UtcNow)
+            { _baResolveInFlight.Remove(baId); return; }
+        }
+        _ = ResolveBaAsync(baId);
+    }
+
+    private async Task ResolveBaAsync(long baId)
+    {
+        await _baResolveGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!TryGetBaName(baId, out _))
+            {
+                var r = await BaInfoAsync(baId).ConfigureAwait(false);
+                if (YunhuMappers.BaObjectFrom(r) is { } ba && YunhuJson.GetStr(ba, "name").Length > 0)
+                    BroadcastBaResolved(ba);
+                else
+                    lock (_baLock) _baResolveNegative[baId] = DateTimeOffset.UtcNow.AddMinutes(10);
+            }
+        }
+        catch { lock (_baLock) _baResolveNegative[baId] = DateTimeOffset.UtcNow.AddMinutes(10); }
+        finally
+        {
+            _baResolveGate.Release();
+            lock (_baLock) _baResolveInFlight.Remove(baId);
+        }
+    }
+
+    private void BroadcastBaResolved(JsonObject ba)
+    {
+        var id = YunhuJson.GetLong(ba, "id");
+        var name = YunhuJson.GetStr(ba, "name");
+        if (id <= 0 || name.Length == 0) return;
+        var avatar = YunhuJson.GetStr(ba, "avatar");
+        WeakReferenceMessenger.Default.Send(
+            new BoardResolvedMessage(id, name, avatar.Length > 0 ? avatar : null));
+    }
+
+    /// <summary>按分区名找 baId：缓存没有就拉一次列表（全量分页后台补）；还找不到就是真没有（不要编一个 id）。</summary>
     public async Task<long> ResolveBaIdAsync(string name, CancellationToken ct = default)
     {
         if (TryGetBaId(name, out var id)) return id;
@@ -572,26 +731,85 @@ public sealed class YunhuApiClient
         throw new ApiException("分区不存在", 404, null, "not_found");
     }
 
-    public bool IsComment(string id) => _commentIds.Contains(id);
-
     private void RememberBas(JsonObject resp)
     {
         if (resp["data"] is not JsonObject d || d["ba"] is not JsonArray arr) return;
-        foreach (var item in arr.OfType<JsonObject>()) RememberBa(item);
+        var changed = false;
+        foreach (var item in arr.OfType<JsonObject>()) changed |= RememberBa(item);
+        if (changed) _ = SaveBaCacheAsync();
     }
 
-    private void RememberBa(JsonObject item)
+    /// <returns>此前不知道这个板块的名字（新记入）时 true。</returns>
+    private bool RememberBa(JsonObject item)
     {
         var id = YunhuJson.GetLong(item, "id");
         var name = YunhuJson.GetStr(item, "name");
-        if (id > 0 && name.Length > 0) { _baIdsByName[name] = id; _baNamesById[id] = name; }
         var avatar = YunhuJson.GetStr(item, "avatar");
-        if (avatar.Length > 0)
+        lock (_baLock)
         {
-            if (id > 0) _baAvatarsById[id] = avatar;
-            if (name.Length > 0) _baAvatarsByName[name] = avatar;
+            var isNew = id > 0 && name.Length > 0 && !_baNamesById.ContainsKey(id);
+            if (id > 0 && name.Length > 0) { _baIdsByName[name] = id; _baNamesById[id] = name; }
+            if (avatar.Length > 0)
+            {
+                if (id > 0) _baAvatarsById[id] = avatar;
+                if (name.Length > 0) _baAvatarsByName[name] = avatar;
+            }
+            return isNew;
         }
     }
+
+    // ---- 板块缓存落盘（LocalApplicationData/Ynhuit/ba-cache.json，[{id,name,avatar}]）----
+    private static string BaCachePath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ynhuit", "ba-cache.json");
+
+    private void LoadBaCacheFromDisk()
+    {
+        try
+        {
+            var path = BaCachePath();
+            if (!File.Exists(path)) return;
+            if (JsonNode.Parse(File.ReadAllText(path)) is not JsonArray arr) return;
+            foreach (var item in arr.OfType<JsonObject>()) RememberBa(item);
+        }
+        catch { /* 缓存文件坏了当没有，网络补 */ }
+    }
+
+    private async Task SaveBaCacheAsync()
+    {
+        if (!PersistBaCache) return;
+        // 保存进行中又来新数据：标脏，当前这轮写完再写一轮，别把最后一页丢在门外
+        if (!await _baSaveGate.WaitAsync(0).ConfigureAwait(false)) { lock (_baLock) _baSaveDirty = true; return; }
+        try
+        {
+            do
+            {
+                lock (_baLock) _baSaveDirty = false;
+                JsonArray arr;
+                lock (_baLock)
+                {
+                    arr = new JsonArray();
+                    foreach (var (id, name) in _baNamesById)
+                        arr.Add(new JsonObject
+                        {
+                            ["id"] = id,
+                            ["name"] = name,
+                            ["avatar"] = _baAvatarsById.TryGetValue(id, out var a) ? a : "",
+                        });
+                }
+                var path = BaCachePath();
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var tmp = path + ".tmp";
+                await File.WriteAllTextAsync(tmp, arr.ToJsonString()).ConfigureAwait(false);
+                File.Move(tmp, path, overwrite: true);
+            } while (TakeBaSaveDirty());
+        }
+        catch { /* 落盘失败不影响使用 */ }
+        finally { _baSaveGate.Release(); }
+    }
+
+    private bool TakeBaSaveDirty() { lock (_baLock) { var d = _baSaveDirty; _baSaveDirty = false; return d; } }
+
+    public bool IsComment(string id) => _commentIds.Contains(id);
 
     private void RememberComments(JsonObject resp)
     {
@@ -634,7 +852,17 @@ public sealed class YunhuApiClient
         };
         if (_token is { Length: > 0 }) req.Headers.Add("token", _token);
         using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
-        return await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        var bytes = await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        // 非 200 且不是 JSON 信封（限流/网关 HTML 页）：按状态码如实抛，别伪装成“无法解析”，
+        // 否则主页只剩笼统的“加载失败”，限流了都看不出来。JSON 信封照常返回给 CheckCode 报原话。
+        if (!resp.IsSuccessStatusCode && !TryParseJson(bytes, out _))
+        {
+            var status = (int)resp.StatusCode;
+            throw new ApiException(
+                status == 429 ? "请求太频繁，请稍后再试" : $"请求失败（HTTP {status}）",
+                status, null, "http_" + status);
+        }
+        return bytes;
     }
 
     /// <summary>发 POST（protobuf 请求体，application/octet-stream）、返回原始响应字节；给 conversation/list 这类 proto 接口用（Murexide 同款）。
@@ -803,10 +1031,51 @@ public sealed class YunhuApiClient
         await PostAsync("/v1/msg/msg-forward", req, YunhuJsonContext.Default.YunhuMsgForwardRequest, ct).ConfigureAwait(false);
     }
 
-    /// <summary>会话级已读：POST /v1/conversation/dismiss-notification（JSON {chatId}；Murexide 进聊天页时调它清未读）。</summary>
+    /// <summary>会话级已读：POST /v1/conversation/dismiss-notification（JSON {chatId}；Murexide 进聊天页时调它清未读）。
+    /// 普通群聊/单聊/机器人同一条（Yhchat_MD3/YunHuGram 亦然），没有单独的 mark-read 接口。</summary>
     public Task DismissConversationAsync(string chatId, CancellationToken ct = default) =>
         PostAsync("/v1/conversation/dismiss-notification", new YunhuDismissNotificationRequest(chatId),
             YunhuJsonContext.Default.YunhuDismissNotificationRequest, ct);
+
+    /// <summary>群聊资料：POST /v1/group/info（protobuf info_send{group_id=2}；
+    /// YunHuGram YhGroupService.getGroupInfo 同款）。响应解码见 YunhuProto.DecodeGroupInfo。</summary>
+    public async Task<JsonObject> GroupInfoAsync(string groupId, CancellationToken ct = default)
+    {
+        var bytes = await PostProtoBytesAsync("/v1/group/info", YunhuProto.EncodeStringField(2, groupId), ct).ConfigureAwait(false);
+        if (bytes.Length > 0 && bytes[0] == (byte)'{')
+        {
+            if (!TryParseJson(bytes, out var jsonObj)) throw new ApiException("服务返回了无法解析的响应", 503, null, "unavailable");
+            return CheckCode(jsonObj);
+        }
+        var obj = YunhuProto.DecodeGroupInfo(bytes)
+            ?? throw new ApiException("服务返回了无法解析的响应", 503, null, "unavailable");
+        if (obj["status"] is JsonObject st)
+        {
+            var scode = YunhuJson.GetInt(st, "code");
+            if (scode == -101) throw new ApiException("登录已过期，请重新登录", 401, null, "unauthorized");
+            if (scode != 1) throw new ApiException(YunhuJson.Msg(st).Length > 0 ? YunhuJson.Msg(st) : "群信息加载失败", 0, null, "yunhu_" + scode);
+        }
+        return obj;
+    }
+
+    /// <summary>申请加群：POST /v1/friend/apply（JSON {chatId,chatType:2,remark}；
+    /// Yhchat_MD3 ApiService.addFriend「添加好友/加入群聊/机器人」+ FriendRepository.applyFriend 同款）。</summary>
+    public Task<JsonObject> FriendApplyAsync(string chatId, int chatType, string remark, CancellationToken ct = default) =>
+        PostAsync("/v1/friend/apply", new YunhuFriendApplyRequest(chatId, chatType, remark),
+            YunhuJsonContext.Default.YunhuFriendApplyRequest, ct);
+
+    /// <summary>解析 yhfx 分享链接：POST /v1/share/info（JSON {key,ts} → data.share{chat_id,chat_type,chat_name,imageUrl,user_id}；
+    /// Yhchat_MD3 UserRepository.getShareInfo / Murexide ShareRepository.getShareInfo 同款）。</summary>
+    public Task<JsonObject> ShareInfoAsync(string key, string ts, CancellationToken ct = default) =>
+        PostAsync("/v1/share/info", new YunhuShareInfoRequest(key, ts),
+            YunhuJsonContext.Default.YunhuShareInfoRequest, ct);
+
+    /// <summary>生成内部分享链接：POST /v1/share/create（JSON {chatId,chatType,chatName} →
+    /// data{key,ts,shareUrl}，完整链接 shareUrl?key=&amp;ts=；Murexide ConversationDetailViewModel 拼
+    /// https://yhfx.jwznb.com/share?key=&amp;ts=，Yhchat_MD3 ShareData.getFullShareUrl 同款）。</summary>
+    public Task<JsonObject> ShareCreateAsync(string chatId, int chatType, string chatName, CancellationToken ct = default) =>
+        PostAsync("/v1/share/create", new YunhuShareCreateRequest(chatId, chatType, chatName),
+            YunhuJsonContext.Default.YunhuShareCreateRequest, ct);
 
     // ---- 图片上传（云湖图床） ----
     /// <summary>

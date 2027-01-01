@@ -169,6 +169,39 @@ public static class YunhuProto
         };
     }
 
+    /// <summary>
+    /// 解码 POST /v1/group/info 响应（group.proto info{status=1, data=2}；
+    /// Group_data{group_id=1,name=2,avatar_url=3,introduction=5,member=6,direct_join=8,
+    /// permisson_level=9,category_name=11}；YunHuGram YhGroupService.getGroupInfo +
+    /// YhProtoIO.parseGroupInfo 同款，请求 info_send{group_id=2}）。
+    /// 返回 {status:{code,msg}, data:{...}} 信封；解析失败返回 null。成员数不映射（分享页不显）。
+    /// </summary>
+    public static JsonObject? DecodeGroupInfo(byte[] bytes)
+    {
+        var root = ProtoMessage.Parse(bytes);
+        if (root is null) return null;
+        var status = root.GetMessage(1);
+        var code = status?.GetVarint(2) ?? 0;
+        var msg = status?.GetString(3) ?? "";
+        var data = root.GetMessage(2);
+        var d = new JsonObject();
+        if (data is not null)
+        {
+            d["group_id"] = data.GetString(1) ?? "";
+            d["name"] = data.GetString(2) ?? "";
+            d["avatar_url"] = data.GetString(3) ?? "";
+            d["introduction"] = data.GetString(5) ?? "";
+            d["direct_join"] = (long)(data.GetVarint(8) ?? 0);
+            d["permisson_level"] = (long)(data.GetVarint(9) ?? 0);
+            d["category_name"] = data.GetString(11) ?? "";
+        }
+        return new JsonObject
+        {
+            ["status"] = new JsonObject { ["code"] = (int)code, ["msg"] = msg },
+            ["data"] = d,
+        };
+    }
+
     /// <summary>最小 protobuf Wire 编码：一个 string 字段（tag + 长度 + UTF-8），给 ConversationListSend{md5} 这类单字段请求用。</summary>
     public static byte[] EncodeStringField(int field, string value)
     {
@@ -182,8 +215,6 @@ public static class YunhuProto
 
     // ================= 私聊消息（msg.proto / chat_ws_go.proto）================
     // 字段号全部照 Murexide 仓库 app/src/main/proto/msg.proto 与 chat_ws_go.proto；
-    // /v1/私信删除 不走 protobuf：文档 msg.md 明确写了 JSON 体 {"chatId","msgId","chatType"}，
-    // 见 YunhuApiClient.DeleteChatMessageAsync（YunhuMsgDeleteRequest）。
 
     /// <summary>发消息的参数（send_message_send；content.image 传七牛 key 不是 URL，media 照 Murexide toMessageMedia() 填）。</summary>
     public sealed record YunhuSendMessageParams(
@@ -197,7 +228,7 @@ public static class YunhuProto
         string FileKey, string FileHash, string FileType,
         long ImageHeight, long ImageWidth, long FileSize, string FileSuffix);
 
-    /// <summary>list_message / list_message_by_seq / list_message_by_update 的响应：status（字段 1）+ msg（字段 2）。解析失败返回 null。</summary>
+    /// <summary>list_message / list_message_by_seq 的响应：status（字段 1）+ msg（字段 2）。解析失败返回 null。</summary>
     public sealed record MsgListResult(int Code, string Msg, List<JsonObject> Messages);
 
     public static MsgListResult? DecodeMsgList(byte[] bytes)
@@ -353,16 +384,6 @@ public static class YunhuProto
         return w.ToArray();
     }
 
-    /// <summary>list_message_by_update_send{update_time=3, chat_type=4, chat_id=5, msg_count=7}；断线后按最后一条的 update_time 补拉。</summary>
-    public static byte[] EncodeListMessageByUpdate(long updateTimeMs, int chatType, string chatId, int count = 50)
-    {
-        var w = new ProtoWriter();
-        w.Varint(3, (ulong)updateTimeMs);
-        w.Varint(4, (ulong)chatType);
-        w.String(5, chatId);
-        w.Varint(7, (ulong)count);
-        return w.ToArray();
-    }
 
     /// <summary>list_message_by_seq_send{msg_seq=3, chat_type=4, chat_id=5}。</summary>
     public static byte[] EncodeListMessageBySeq(long msgSeq, int chatType, string chatId)

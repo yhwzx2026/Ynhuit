@@ -24,7 +24,7 @@ public partial class CommentComposerSheet : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    /// <summary>打字框 / 发送键跟字号走（比例对齐 参考客户端 右图量测：底部加入对话胶囊约 52dp、文字约 16；
+    /// <summary>打字框 / 发送键跟字号走（比例对齐右图量测：底部加入对话胶囊约 52dp、文字约 16；
     /// 面板输入字 16、发送键 48，小字号 0.9 倍时输入框 44→40、发送键 48→43）。工具栏 44 热区键不缩。</summary>
     private void ApplyChrome()
     {

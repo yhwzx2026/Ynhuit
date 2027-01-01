@@ -48,6 +48,14 @@ public partial class SearchCommunityResultRow : ObservableObject
         _app = app;
         Info = info;
         IconBrush = SolidColorBrush.Parse(info.IconColor);
+        var bus = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default;
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<SearchCommunityResultRow, Ynhuit.ViewModels.Post.CommunityFollowChangedMessage>(bus, this, (r, m) =>
+        {
+            if (!string.Equals(m.Community, r.Info.Name, System.StringComparison.OrdinalIgnoreCase)) return;
+            r.Info.IsSubscribed = m.Subscribed;
+            r.OnPropertyChanged(nameof(IsSubscribed));
+            r.OnPropertyChanged(nameof(JoinText));
+        });
     }
 
     public CommunityInfo Info { get; }
@@ -116,13 +124,13 @@ public partial class SearchUserRow(AppServices app, AccountInfo user) : Observab
     }
 }
 
-/// <summary>搜索结果里的帖子卡（参考客户端 搜索页样式的紧凑卡）：标题、分区名 + 时间、赞同数 · 评论数，
+/// <summary>搜索结果里的帖子卡（搜索页样式的紧凑卡）：标题、分区名 + 时间、赞同数 · 评论数，
 /// 右侧缩略图（有图才显示）；点进去是帖子详情（视频帖进视频页）。帖子 / 媒体两个 tab 共用。</summary>
 public partial class SearchPostRow(AppServices app, PostDto post) : ObservableObject
 {
     public PostDto Post { get; } = post;
     public string Title => Post.Title;
-    public string CommunityText => Post.IsDefaultBoard ? Post.Author : "v/" + Post.Subynhuit;
+    public string CommunityText => !Post.HasKnownBoard ? Post.Author : "v/" + Post.Subynhuit;
     public string Age => Loc.Age(Post.Age);
     public string VotesText => Format.Count(Post.Score) + " 赞同";
     public string CommentsText => Format.Count(Post.CommentCount) + " 条评论";
@@ -138,7 +146,7 @@ public partial class SearchPostRow(AppServices app, PostDto post) : ObservableOb
 }
 
 /// <summary>
-/// 搜索结果页（参考客户端 搜索页布局：返回 + 可编辑搜索框（带清除 X）→ 类型 tab（询问 / 帖子 / 社区 / 媒体 / 评论）
+/// 搜索结果页（搜索页布局：返回 + 可编辑搜索框（带清除 X）→ 类型 tab（询问 / 帖子 / 社区 / 媒体 / 评论）
 /// → 排序 / 时间筛选行 → 结果列表；帖子卡是右侧带缩略图的紧凑卡）。
 /// 云湖搜索（ISearchService.SearchAsync = GET /v1/search）只管帖子 / 社区 / 评论；
 /// 媒体 tab 是帖子搜索的客户端过滤（带图 / 视频才留）；询问 tab 是 CX 的 AI 总结，不走云湖搜索。

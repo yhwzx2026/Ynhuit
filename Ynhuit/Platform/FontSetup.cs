@@ -51,11 +51,12 @@ public static class FontSetup
 /// 系统字体缩放（Android「字体大小」）。Avalonia 只按屏幕密度缩放，不读 fontScale，
 /// 这里在 FontSize 由样式或本地值设置时乘上系数；继承来的值只乘“默认值 14”那一档
 /// （没写 FontSize 的 TextBlock 靠继承拿 14，祖先显式设过的字号传下来已缩过、不是 14，不会重复乘）。
-/// 系数限制在 0.85~1.3：超过 1.3 时固定高度的顶栏、按钮会挤压，只放大到可读范围。
+/// 系数限制在 0.8~1.3：超过 1.3 时固定高度的顶栏、按钮会挤压，只放大到可读范围；
+/// 下限 0.8 与设置「小」档对齐（2026-12-31 最小档 0.9→0.8，原钳制 0.85 会把小档吃掉一半）。
 /// </summary>
 public static class FontScale
 {
-    public const double Min = 0.85, Max = 1.3;
+    public const double Min = 0.8, Max = 1.3;
     private static double _system = 1.0, _user = 1.0;
     /// <summary>实际系数 = 系统缩放 × 用户设置（设置 › 字体大小），限制在 Min~Max。</summary>
     public static double Scale { get; private set; } = 1.0;

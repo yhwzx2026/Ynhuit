@@ -62,7 +62,7 @@ public partial class VideoPostViewModel : ViewModelBase, IBackHandler, Post.IOri
         catch { Ad = null; } // 广告失败不打扰用户
     }
 
-    public string Community => _post.IsDefaultBoard ? _post.Author : "v/" + _post.Subynhuit;
+    public string Community => !_post.HasKnownBoard ? _post.Author : "v/" + _post.Subynhuit;
     public string? CommunityIconUrl => _post.SubynhuitIcon;
     public string Author => _post.Author;
     public bool AuthorIsBot => _post.AuthorIsBot;

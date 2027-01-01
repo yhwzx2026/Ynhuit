@@ -3,9 +3,10 @@
 //   - PostDto.Score 是云湖点赞数 likeNum，不是净票数（云湖没有踩，小服务器未建，暂用点赞数代替；
 //     VoteAsync 只做提交，界面是乐观更新，不依赖返回值）；
 //   - 帖子没有图片字段（列表/详情响应里没有 image 字段），Kind 一律 text，Markdown 原文原样显示；
-//   - 帖子对象里没有分区名，只有 baId，分区名靠 YunhuApiClient 的分区缓存；baId=0 是默认主板块
-//     （未分区），Subynhuit 留空、界面不显示板块头像/名字/订阅；baId>0 但缓存没查到（缓存只有
-//     分区列表第一页 100 个）仍回落“云湖”保住按名字打开/订阅的旧路径，这是已知隐患。
+//   - 分区名：帖子对象可能自带 ba{id,name,avatar}（文章页 SSR 已证），有就直接读并回填缓存；
+//     没有靠 YunhuApiClient 分区缓存（落盘 + typ=4 分页拉全）。baId=0 是默认主板块（未分区），
+//     Subynhuit 留空；baId>0 但名字还没查到也留空（界面走作者头部）并入队 ba/info 补拉回填——
+//     永不回落假名“云湖”（2026-12-31 误识别调查：假名把用户带去不存在的板块）。
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -103,9 +104,14 @@ public static class YunhuMappers
     public static PostDto ToPost(JsonObject o, YunhuApiClient client)
     {
         var baId = YunhuJson.GetLong(o, "baId");
-        // baId=0：云湖默认主板块（未分区），没有真板块可显示/订阅，名字留空（旧逻辑回落“云湖”，
-        // 详情页按名字找板块必然 not_found 还弹 toast）。baId>0 查不到缓存才回落旧名。
-        var baName = baId <= 0 ? "" : client.TryGetBaName(baId, out var n) ? n : "云湖";
+        // 响应自带 ba 对象优先（id 与 baId 对得上才认，防串板块）；记进缓存并广播回填已显示卡片。
+        if (baId > 0 && o["ba"] is JsonObject embeddedBa
+            && YunhuJson.GetLong(embeddedBa, "id") == baId
+            && YunhuJson.GetStr(embeddedBa, "name").Length > 0)
+            client.NoteEmbeddedBa(embeddedBa);
+        // baId=0 真主板块、baId>0 名字未查到：都留空，不回落假名；未查到的入队补拉。
+        var baName = baId <= 0 ? "" : client.TryGetBaName(baId, out var n) ? n : "";
+        if (baId > 0 && baName.Length == 0) client.QueueBaResolve(baId);
         var senderId = YunhuJson.GetLong(o, "senderId");
         var content = YunhuJson.GetStr(o, "content");
         var isMarkdown = YunhuJson.GetInt(o, "contentType") == 2;
@@ -138,6 +144,9 @@ public static class YunhuMappers
             CommentCount = YunhuJson.GetInt(o, "commentNum"),
             MyVote = YunhuJson.GetInt(o, "isLiked") == 1 ? 1 : 0,
             IsSaved = YunhuJson.GetInt(o, "isCollected") == 1,
+            // 帖子响应没有关注字段：从可信缓存（关注列表/ba/info/广播）填，未知留 false
+            // 由卡片/详情 ResolveAsync 回填，不把未知当结论。
+            IsSubscribed = BoardFollowState.TryGet(baId > 0 ? baId : null, baName) ?? false,
             IsFollowing = false,
             // 云湖 contentType：1 纯文本，2 Markdown。之前直接丢掉，一律按纯文本显示，Markdown 标记原样露出。
             IsMarkdown = isMarkdown,
@@ -687,6 +696,8 @@ public static class YunhuMappers
         {
             Id = YunhuJson.GetLong(info, "id").ToString(),
             DisplayName = name,
+            Phone = NullIfEmpty(YunhuJson.GetStr(info, "phone")),
+            Email = NullIfEmpty(YunhuJson.GetStr(info, "email")),
         };
     }
 

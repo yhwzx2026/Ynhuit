@@ -134,6 +134,20 @@ public class VideoEmbedCard : Panel, IWebViewSlot
         // 用户又问“怎么是黑色”，所以现在未解析态也用兜底图（播放键照常在）。
         HasFailed = false;
         UpdateVisuals();
+        ResolveGated();
+    }
+
+    /// <summary>滚动闸门：甩动中不发解析/封面请求，停稳再补（点播放走 Play 直达不等闸门）。</summary>
+    private void ResolveGated()
+    {
+        var embed = Embed;
+        if (embed is null) return;
+        if (ScrollGate.IsActive)
+        {
+            ScrollGate.PostWhenIdle("video-resolve:" + embed.OriginalUrl, () =>
+            { if (Embed == embed && VisualRoot is not null) ResolveGated(); });
+            return;
+        }
         _ = TryResolveAsync();
         _ = TryFetchCoverAsync();
     }
@@ -141,8 +155,7 @@ public class VideoEmbedCard : Panel, IWebViewSlot
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _ = TryResolveAsync();
-        _ = TryFetchCoverAsync();
+        ResolveGated();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

@@ -43,7 +43,7 @@ public sealed class MockUserChatService(MockStore store) : IUserChatService
             new()
             {
                 ChatId = "g_vibecoding", ChatType = UserChatTypes.Group, Name = "Vibe Coding 交流群",
-                AvatarUrl = "icon_vibecoding.png", Preview = "NordicRoads: @我 明天一起联调那个插件？", CreatedAt = Ago(47), UnreadCount = 5, HasMention = true,
+                AvatarUrl = "icon_vibecoding.png", Preview = "NordicRoads: @我 明天一起联调那个插件？", CreatedAt = Ago(47), UnreadCount = _dismissed.Contains("g_vibecoding") ? 0 : 5, HasMention = !_dismissed.Contains("g_vibecoding"),
             },
             new()
             {
@@ -194,10 +194,36 @@ public sealed class MockUserChatService(MockStore store) : IUserChatService
         }
     }, ct);
 
-    public Task DismissAsync(string chatId, CancellationToken ct = default) => store.Reply(() =>
+    public Task DismissAsync(string chatId, long readUpToMs = 0, CancellationToken ct = default) => store.Reply(() =>
     {
         lock (_lock) _dismissed.Add(chatId);
     }, ct);
+
+    public Task<GroupInfo> GetGroupInfoAsync(string groupId, CancellationToken ct = default) => store.Reply(() => new GroupInfo
+    {
+        GroupId = groupId,
+        Name = groupId == "g_vibecoding" ? "Vibe Coding 交流群" : "群聊 " + groupId,
+        AvatarUrl = "icon_vibecoding.png",
+        Introduction = "一起聊聊 Vibe Coding 与 AI 编程工具。",
+        CategoryName = "技术-IT/互联网",
+        DirectJoin = true,
+    }, ct);
+
+    private readonly HashSet<string> _joinedGroups = new(StringComparer.Ordinal);
+
+    public Task JoinGroupAsync(string groupId, CancellationToken ct = default) => store.Reply(() =>
+    {
+        lock (_lock) _joinedGroups.Add(groupId);
+    }, ct);
+
+    public Task<ShareTargetInfo> ResolveShareAsync(string key, string ts, CancellationToken ct = default) => store.Reply(() => new ShareTargetInfo
+    {
+        ChatId = "g_vibecoding", ChatType = UserChatTypes.Group, ChatName = "Vibe Coding 交流群",
+        ImageUrl = "icon_vibecoding.png", InviterId = "u_pixel_pizza",
+    }, ct);
+
+    public Task<string> CreateShareLinkAsync(string chatId, int chatType, string chatName, CancellationToken ct = default) =>
+        store.Reply(() => $"https://yhfx.jwznb.com/share?key=mock-{chatId}&ts=1797598840", ct);
 
     public Task<List<ChatMessage>> GetUpdatesAsync(string chatId, int chatType, long sinceMs, CancellationToken ct = default) =>
         store.Reply(() => Messages(chatId).Where(m => m.UpdateTimeMs > sinceMs).Select(Copy).ToList(), ct);

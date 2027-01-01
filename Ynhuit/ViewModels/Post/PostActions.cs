@@ -39,7 +39,7 @@ public static class PostActions
                 orig?.IsShowingOriginal == true ? Loc.T("common.showTranslation") : where == MenuContext.Video ? Loc.T("post.menu.showOriginalVideo") : Loc.T("common.showOriginal"),
                 () => { if (orig is not null) _ = orig.ToggleOriginalAsync(); }),
             ["translation"] = new(s, "translation", "Ph.GearSix", Loc.T("settings.language"), () => app.Nav.Push(Settings.SettingsPages.Language(app))),
-            ["award"] = new(s, "award", "Ph.Medal", Loc.T("post.menu.award"), () => app.Sheets.Show(new AwardSheetViewModel(app, p.Id))),
+            ["award"] = new(s, "award", "Ph.Medal", Loc.T("post.menu.award"), () => app.Sheets.Show(new AwardSheetViewModel(app, new AwardTarget(p.Id, p.AuthorId)))),
             ["copy-text"] = new(s, "copy-text", "Ph.Copy", Loc.T("common.copyText"),
                 () => _ = app.CopyAsync(string.IsNullOrEmpty(p.RawBody) ? p.Title : p.Title + "\n\n" + p.RawBody, Loc.T("common.textCopied"))),
             ["hide"] = new(s, "hide", "Ph.EyeSlash", Loc.T("common.hide"),
@@ -195,6 +195,14 @@ public static class PostActions
             target.Gallery = images.Count > 1 ? images : null;
         }
         target.IsEdited = edited.IsEdited || target.IsEdited;
+        // 全文版带真板块名（详情 ba 对象/补拉已回填）时同步过来，列表版留空的头部随之补齐
+        if (edited.HasKnownBoard)
+        {
+            target.BaId = edited.BaId;
+            target.Subynhuit = edited.Subynhuit;
+            target.SubynhuitIcon = edited.SubynhuitIcon;
+            target.SubynhuitColor = edited.SubynhuitColor;
+        }
     }
 
     /// <summary>「下载」：图片 / 视频保存到相册（平台层 IShareService.SaveMediaAsync）。</summary>

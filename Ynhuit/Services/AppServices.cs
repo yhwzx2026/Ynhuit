@@ -23,6 +23,8 @@ public sealed class AppServices
         // 正文普通外链统一走 OpenUrl（读「打开链接」设置）；MarkdownView 无 AppServices 引用，走静态钩子
         Controls.MarkdownView.ExternalLinkOpener = OpenUrl;
         Platform.LauncherIcon.Apply(Theme.IsDark);
+        Mcp = new LocalMcpServer(this);
+        if (UserSettings.Current.McpEnabled && DevOptionsGate.IsVisible) Mcp.Start();
     }
 
     /// <summary>深浅色设置持久化：启动时从 settings.json 恢复，之后每次修改写回（截图工具关闭持久化时跳过，保持每个场景独立）。</summary>
@@ -61,6 +63,21 @@ public sealed class AppServices
     /// <summary>写剪贴板；MainView 用 TopLevel.Clipboard 设置。</summary>
     public System.Func<string, Task>? ClipboardWriter { get; set; }
 
+    /// <summary>系统保存文件（文件名, 内容）→ 是否已保存；MainView 用 StorageProvider.SaveFilePicker 设置。</summary>
+    public System.Func<string, string, Task<bool>>? FileSaver { get; set; }
+
+    /// <summary>导出日志（开发者门控入口调用）：系统保存选择器存 .log，取消不报错。</summary>
+    public async Task ExportLogAsync(bool video)
+    {
+        var name = $"ynhuit-{(video ? "video" : "app")}-{System.DateTime.Now:yyyyMMdd-HHmmss}.log";
+        try
+        {
+            if (FileSaver is { } save && await save(name, App.ReadLogForExport(video)))
+                Toast(Loc.T("settings.dev.logExported"));
+        }
+        catch (System.Exception e) { ReportError(e); }
+    }
+
     public async Task CopyAsync(string text, string toast)
     {
         if (ClipboardWriter is { } w) { try { await w(text); } catch { } }
@@ -75,10 +92,11 @@ public sealed class AppServices
     /// <summary>带操作按钮的轻提示（如「已取消保存 · 撤销」），约 4 秒；点按钮执行 action 并收起。</summary>
     public event System.EventHandler<ToastAction>? ToastActionRequested;
 
-    /// <summary>某个会话进聊天页清了未读（dismiss-notification 成功）后触发；收件箱据此刷新未读行与角标。</summary>
-    public event System.EventHandler? ConversationDismissed;
+    /// <summary>某个会话进聊天页清了未读后触发（参数 chatId；本地乐观清零即发，不等服务端回执）；
+    /// 收件箱据此立刻清掉对应行红点/计数并重刷列表与角标。</summary>
+    public event System.EventHandler<string>? ConversationDismissed;
 
-    public void NotifyConversationDismissed() => ConversationDismissed?.Invoke(this, System.EventArgs.Empty);
+    public void NotifyConversationDismissed(string chatId) => ConversationDismissed?.Invoke(this, chatId);
 
     /// <summary>已关注板块集合变了（创建板块后自动关注等）：侧栏「你的社区」据此重拉，不用重启才找得到新板块。</summary>
     public event System.EventHandler? CommunitiesChanged;
@@ -94,6 +112,13 @@ public sealed class AppServices
     /// 原处理不变，走 <see cref="OpenUrlExternal"/>。</summary>
     public void OpenUrl(string url)
     {
+        // 云湖群聊链接（yhchat.com/group/homepage/<id> 外部形式、yhfx.jwznb.com/share 内部形式）：
+        // 应用内渲染自有群分享页，不跳浏览器（2026-12-31）。
+        if (GroupLinkParser.TryParse(url) is { } groupLink)
+        {
+            Nav.Push(new ViewModels.Inbox.GroupShareViewModel(this, groupLink));
+            return;
+        }
         // 粘贴/正文里的云湖帖子链接（yhchat.com/c/p/<id> 与 yunhu:// 深链）：应用内打开对应帖子
         if (PostLinkParser.TryParsePostUrl(url) is { } postId)
         {
@@ -131,7 +156,11 @@ public sealed class AppServices
         // 刚提交的 pending 属于旧账户：换账户 / 登出 / 进出隐身时清掉；只刷新 token（同账户，
         // RefreshAsync 也走 SetSession → SessionChanged）时不清——刷新不能把刚发的评论清掉。
         var nextKey = Data.Auth.IsIncognito ? "incognito" : (Data.Auth.Session?.Account?.Id ?? CurrentAccount.Id ?? "");
-        if (_pendingAccountKey is not null && _pendingAccountKey != nextKey) PendingComments.Clear();
+        if (_pendingAccountKey is not null && _pendingAccountKey != nextKey)
+        {
+            PendingComments.Clear();
+            BoardFollowState.Clear();   // 旧账户关注态不能带到新账户（同账户刷新 token 不清）
+        }
         _pendingAccountKey = nextKey;
         _meGeneration++;                          // 之前发出的 GET /me 回来时丢弃（避免旧账户资料覆盖新账户）
         if (Data.Auth.IsIncognito) CurrentAccount = IncognitoAccount;
@@ -227,6 +256,8 @@ public sealed class AppServices
 
     /// <summary>文档嵌入卡缓存（%[Notion/FlowUs](链接)）：按链接缓存、失败负缓存、在飞去重。</summary>
     public DocEmbedCache DocCards { get; } = new();
+    /// <summary>本地 MCP 服务（开发者隐藏、回环配对；开关在开发者选项里）。</summary>
+    public LocalMcpServer Mcp { get; private set; } = null!;
 
     /// <summary>底部 Tab 栏状态。主外壳和带 Tab 栏的子页面（社区主页）共用同一个实例。</summary>
     public TabBarViewModel Tabs { get; }

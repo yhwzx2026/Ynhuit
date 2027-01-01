@@ -75,6 +75,10 @@ public interface ICommunityService
     /// <summary>当前账户加入的社区（社区 Tab、侧边栏「你的社区」）。</summary>
     Task<List<CommunityInfo>> GetMyCommunitiesAsync(CancellationToken ct = default);
 
+    /// <summary>官方全部板块（侧栏「全部社区」），分页；名称/头像/关注状态/成员与文章数走服务端字段。
+    /// 与「你的社区」=关注列表严格区分，不拿关注占位。</summary>
+    Task<PagedResult<CommunityInfo>> GetAllCommunitiesAsync(string? cursor = null, CancellationToken ct = default);
+
     Task SetSubscribedAsync(string name, bool subscribed, CancellationToken ct = default);
 
     Task SetFavoriteAsync(string name, bool favorite, CancellationToken ct = default);
@@ -254,10 +258,10 @@ public interface IInteractionService
     Task<ShareLink> GetShareLinkAsync(string thingId, CancellationToken ct = default);
 
     /// <summary>奖励弹窗：可赠送的奖励和金币余额。</summary>
-    Task<AwardCatalog> GetAwardsAsync(string thingId, CancellationToken ct = default);
+    Task<AwardCatalog> GetAwardsAsync(AwardTarget target, CancellationToken ct = default);
 
     /// <summary>赠送奖励（可附带 100 字以内的消息）。</summary>
-    Task GiveAwardAsync(string thingId, string awardId, string? message, CancellationToken ct = default);
+    Task GiveAwardAsync(AwardTarget target, string awardId, string? message, CancellationToken ct = default);
 }
 
 /// <summary>发帖：上传媒体、创建帖子（含「分享为帖子」引用评论、「转载到社区」）。</summary>
@@ -359,12 +363,26 @@ public interface IUserChatService
     Task RecallAsync(string msgId, string chatId, int chatType, CancellationToken ct = default);
     Task RecallBatchAsync(IReadOnlyList<string> msgIds, string chatId, int chatType, CancellationToken ct = default);
     Task EditAsync(string msgId, string chatId, int chatType, string text, int contentType = ChatContentType.Text, CancellationToken ct = default);
-    /// <summary>删除（仅删自己视图；/v1/私信删除 参数未探，服务端不认时报错原样显示）。</summary>
+    /// <summary>删除（仅删自己视图；云湖模式下接口未公开，暂未开放）。</summary>
     Task DeleteAsync(string msgId, string chatId, int chatType, CancellationToken ct = default);
     Task ForwardAsync(string msgId, int sourceChatType, IReadOnlyList<(string ChatId, int ChatType)> recipients, CancellationToken ct = default);
-    /// <summary>会话级已读（dismiss-notification；云湖没有单条已读回执，不要设计“已读”小字）。</summary>
-    Task DismissAsync(string chatId, CancellationToken ct = default);
-    /// <summary>断线后按最后一条的 update_time 补拉（断线补拉）。</summary>
+    /// <summary>会话级已读（dismiss-notification；云湖没有单条已读回执，不要设计“已读”小字）。
+    /// readUpToMs = 已读到的最后一条消息时间（Unix ms），本地已读水位用它压住服务端旧未读回弹。</summary>
+    Task DismissAsync(string chatId, long readUpToMs = 0, CancellationToken ct = default);
+
+    /// <summary>群聊资料（POST /v1/group/info）：群分享页/会话右上群详情用。</summary>
+    Task<GroupInfo> GetGroupInfoAsync(string groupId, CancellationToken ct = default);
+
+    /// <summary>申请加群（POST /v1/friend/apply，chatType=2；免审核群直接进、需审核群发申请，
+    /// 服务端 msg 原样抛 ApiException 给 UI 显示，不假装已加入）。</summary>
+    Task JoinGroupAsync(string groupId, CancellationToken ct = default);
+
+    /// <summary>解析 yhfx 分享链接（POST /v1/share/info {key,ts}）→ 目标会话 + 分享人。</summary>
+    Task<ShareTargetInfo> ResolveShareAsync(string key, string ts, CancellationToken ct = default);
+
+    /// <summary>生成内部（云湖客户端）分享链接（POST /v1/share/create → yhfx.jwznb.com/share?key=&amp;ts=）。</summary>
+    Task<string> CreateShareLinkAsync(string chatId, int chatType, string chatName, CancellationToken ct = default);
+    /// <summary>断线后按最后一条的 update_time 补拉（云湖模式下接口未公开，暂未开放）。</summary>
     Task<List<ChatMessage>> GetUpdatesAsync(string chatId, int chatType, long sinceMs, CancellationToken ct = default);
 
     /// <summary>保证 WebSocket 已连（有 token 时）；没登录时什么都不做，聊天只走 HTTP。</summary>

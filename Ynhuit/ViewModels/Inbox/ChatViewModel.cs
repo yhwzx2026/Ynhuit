@@ -138,7 +138,7 @@ public partial class ChatMessageRow : ObservableObject
     public bool IsVideo => Message.ContentType is ChatContentType.Video;
     public bool IsFile => Message.ContentType is ChatContentType.File;
     public bool IsArticle => Message.ContentType is ChatContentType.Article;
-    public bool IsHtml => Message.ContentType is ChatContentType.Html && !HasBoardCard;
+    public bool IsHtml => Message.ContentType is ChatContentType.Html && !HasBoardCard && !HasGroupCard;
 
     /// <summary>板块邀请卡：alley-detail 深链藏在 text/buttons/form/html 任一载荷（ChatCardParser 抽）。
     /// 通知行已有板块小卡，不重复出。</summary>
@@ -147,8 +147,15 @@ public partial class ChatMessageRow : ObservableObject
     public string BoardCardName => BoardInvite?.Name ?? "板块";
     public string BoardCardSubtitle => BoardInvite?.Subtitle ?? "邀请加入该板块";
 
+    /// <summary>群聊邀请卡：消息载荷带云湖群链接（group/homepage 或 yhfx share）→ 出卡，点开进群分享页。</summary>
+    public Services.GroupLinkParser.GroupLink? GroupInvite =>
+        _isNotification ? null : ChatCardParser.TryGroupInvite(Message);
+    public bool HasGroupCard => GroupInvite is not null && !HasBoardCard;
+    public string GroupCardName => "群聊邀请";
+    public string GroupCardSubtitle => "邀请加入群聊";
+
     /// <summary>整条就是邀请/分享文案时只出卡不露原文；普通消息顺带提板块链接则原文照显、卡在下方。</summary>
-    private bool IsBoardCardOnly => HasBoardCard &&
+    private bool IsBoardCardOnly => (HasBoardCard || HasGroupCard) &&
         (Message.ContentType is not (ChatContentType.Text or ChatContentType.Markdown) ||
          Message.Text.Contains("邀请加入", StringComparison.Ordinal) ||
          Message.Text.Trim().Split('\n').Length <= 4);
@@ -159,7 +166,7 @@ public partial class ChatMessageRow : ObservableObject
     public string ArticleSummary => Controls.MarkdownView.ToPlainText(Message.PostContent);
 
     /// <summary>tip/call/form/A2UI 等类型的可读降级文本；有它就不算暂不支持。</summary>
-    public string? FallbackText => HasBoardCard || IsHtml ? null : ChatCardParser.FallbackText(Message);
+    public string? FallbackText => HasBoardCard || HasGroupCard || IsHtml ? null : ChatCardParser.FallbackText(Message);
     public bool HasFallbackText => !string.IsNullOrEmpty(FallbackText) &&
         Message.ContentType is not (ChatContentType.Text or ChatContentType.Markdown or ChatContentType.Article);
     public string UnsupportedText => $"这条消息暂不支持显示（类型 {Message.ContentType}）";
@@ -196,7 +203,7 @@ public partial class ChatMessageRow : ObservableObject
 /// <summary>
 /// 1v1 私聊页：顶栏头像 + 名字；气泡式消息列表（自己的右对齐、对方的左对齐，同一发送者 5 分钟内叠放，
 /// 跨天插日期分隔线）；底部输入框 + 发图 + 发送；长按消息出菜单（回复 / 复制 / 编辑 / 撤回 / 转发 / 删除）。
-/// 历史走 list-message 翻页；实时走 WebSocket（MessageReceived），断线重连后靠 断线补拉 补拉；
+/// 历史走 list-message 翻页；实时走 WebSocket（MessageReceived），断线重连后补拉（云湖模式下暂未开放，调用方静默忽略）；
 /// 进会话调 dismiss-notification 清未读。云湖没有单条已读回执，这里不显示“已读”小字。
 /// </summary>
 public partial class ChatViewModel : ViewModelBase, IBackHandler
@@ -244,6 +251,7 @@ public partial class ChatViewModel : ViewModelBase, IBackHandler
 
     /// <summary>机器人会话（chat_type=3）。通知 Tab 里内嵌的是同一类会话，但只读（见 IsReadOnly）。</summary>
     public bool IsBotSession => ChatType == UserChatTypes.Bot;
+    public bool IsGroup => ChatType == UserChatTypes.Group;
 
     /// <summary>是不是通知 Tab 里内嵌的只读实例（社区助手通知）：没有输入栏、不能发消息、不能回复。单独打开的机器人聊天页不是只读的。</summary>
     public bool IsReadOnly { get; }
@@ -300,11 +308,26 @@ public partial class ChatViewModel : ViewModelBase, IBackHandler
     /// <summary>通知 Tab 内嵌时用：刷新 / 切回通知 Tab 时重拉消息（重拉完照常清未读、滚到底）。</summary>
     public Task RefreshAsync() => LoadAsync();
 
-    /// <summary>顶栏头像 / 名字：打开对方主页（1v1 时 chatId 就是对方 userId）。</summary>
+    /// <summary>顶栏头像 / 名字：1v1 打开对方主页（chatId 就是对方 userId）；群聊打开群详情。</summary>
     [RelayCommand]
     private void OpenProfile()
     {
         if (ChatType == UserChatTypes.Private) Profile.ProfileViewModel.Open(_app, Name, ChatId, AvatarUrl);
+        else if (IsGroup) OpenGroupDetail();
+    }
+
+    /// <summary>会话右上群详情入口（群聊才显）：群资料 + 分享（外部/内部两种形式）。</summary>
+    [RelayCommand]
+    private void OpenGroupDetail()
+    {
+        if (IsGroup) _app.Nav.Push(new GroupShareViewModel(_app, ChatId, Name, AvatarUrl));
+    }
+
+    /// <summary>点群聊邀请卡：进群分享页（不跳浏览器）。</summary>
+    [RelayCommand]
+    private void OpenGroupInvite(ChatMessageRow row)
+    {
+        if (row.GroupInvite is { } link) _app.Nav.Push(new GroupShareViewModel(_app, link));
     }
 
     [RelayCommand]
@@ -624,6 +647,8 @@ public partial class ChatViewModel : ViewModelBase, IBackHandler
                 }
                 if (updates.Count > 0) ScrollToEndRequested?.Invoke(this, EventArgs.Empty);
             });
+            // 补拉到的消息人在会话里已看到：照常清未读+记水位，别让 by-update 把红点刷回列表。
+            if (updates.Any(m => !m.FromMe)) _ = DismissAsync();
         }
         catch { }
         finally { _catchingUp = false; }
@@ -631,14 +656,13 @@ public partial class ChatViewModel : ViewModelBase, IBackHandler
 
     private async Task DismissAsync()
     {
-        try
-        {
-            await _app.Data.UserChats.DismissAsync(ChatId);
-            // 清未读成功：通知收件箱刷新行，dock 角标重刷。
-            _app.NotifyConversationDismissed();
-            _ = _app.Tabs.RefreshInboxBadgeAsync();
-        }
-        catch { }
+        // 已读水位 = 已看到的最后一条消息时间（本地乐观清零靠它压住服务端旧未读回弹）。
+        var readUpToMs = Messages.Count > 0 ? Messages.Max(r => r.Message.SendTimeMs) : 0;
+        try { await _app.Data.UserChats.DismissAsync(ChatId, readUpToMs); }
+        catch { /* 服务端清未读失败也不回滚本地红点：水位已记，下次进会话再发 dismiss */ }
+        // 本地乐观清零即通知收件箱清行红点/计数 + 重刷，dock 角标重刷。
+        _app.NotifyConversationDismissed(ChatId);
+        _ = _app.Tabs.RefreshInboxBadgeAsync();
     }
 
     private void Detach()

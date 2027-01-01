@@ -3,14 +3,16 @@ using Ynhuit.Services;
 namespace Ynhuit.Controls.Motion;
 
 /// <summary>
-/// 动效偏好：液态玻璃档位为 Off（用户手动关闭，或系统「减少透明度 / 高对比度 / 省电」自动降级）时视为「减少动态效果」，
-/// 微交互退化为直接变色 + 数字更新。截图 / 测试可用 <see cref="ForceReduced"/> 强制。
+/// 动效偏好：只跟用户「减少动态效果」开关走（2026-12-24 与液态玻璃档位解绑）。
+/// 此前 Reduced = 减少动效 || 玻璃 Off，而启动强制玻璃 Off（App.axaml.cs），
+/// 于是果冻形变/点赞动画/底部弹窗弹入/侧栏弹簧/提示淡入永远被砍——玻璃是
+/// 材质档位，不该连带关动效。截图 / 测试可用 <see cref="ForceReduced"/> 强制。
 /// </summary>
 public static class MotionPrefs
 {
     /// <summary>null = 跟随设置；true / false = 强制。</summary>
     public static bool? ForceReduced { get; set; }
 
-    /// <summary>减少动态效果：强制值 → 设置 › 减少动态效果 → 玻璃档位 Off。</summary>
-    public static bool Reduced => ForceReduced ?? (UserSettings.Current.ReduceMotion || GlassSettings.Current.Effective == GlassQuality.Off);
+    /// <summary>减少动态效果：强制值 → 设置 › 减少动态效果。</summary>
+    public static bool Reduced => ForceReduced ?? UserSettings.Current.ReduceMotion;
 }

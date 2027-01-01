@@ -33,8 +33,9 @@
                     <!-- 社区内搜索：范围标签「v/xxx ×」，点 × 改为全站搜索 -->
                     <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" Padding="0" IsVisible="{Binding HasScope}"
                             Command="{Binding ClearScopeCommand}" ToolTip.Tip="改为搜索全站">
-                        <Border CornerRadius="14" Padding="12,5,8,5" Background="{DynamicResource Dx.Brush.FillStrong}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                        <!-- chip 胶囊形：高 28 不超过搜索框内高，圆角=高/2 同心；VerticalAlignment 防 hitpad 48 高拉满 -->
+                        <Border Height="28" CornerRadius="14" Padding="12,0,8,0" VerticalAlignment="Center" Background="{DynamicResource Dx.Brush.FillStrong}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding ScopeText}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
                                 <PathIcon Data="{StaticResource Ph.X}" Width="14" Height="14" />
                             </StackPanel>
@@ -91,7 +92,7 @@
                 </Button>
                 <!-- 搜索按钮（纸飞机）：48×48 圆角方块，Margin 0，不再用 hitpad 把热区扩到卡片外面；
                      卡片 CornerRadius 26，按钮角到圆心的距离 22.6 < 26，四个角都落在卡片圆角弧线内 -->
-                <Button Margin="0" Classes="dx-bare" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Width="48" Height="48" CornerRadius="19"
+                <Button Margin="0" Classes="dx-bare" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Width="48" Height="48" CornerRadius="24"
                         Padding="0" BorderThickness="0" Background="{DynamicResource Dx.Brush.FillStrong}" Command="{Binding SubmitCommand}">
                     <PathIcon Data="{StaticResource Ph.PaperPlaneRight}" Width="18" Height="18"
                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />

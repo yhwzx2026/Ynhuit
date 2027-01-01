@@ -5,6 +5,7 @@
              xmlns:g="using:Ynhuit.Controls.Glass"
              xmlns:shell="using:Ynhuit.Views.Shell"
              xmlns:svc="using:Ynhuit.Services"
+             xmlns:perf="using:Ynhuit.Services.Perf"
              x:Class="Ynhuit.Views.MainView"
              x:DataType="vm:MainViewModel"
 >
@@ -24,6 +25,13 @@
                 IsVisible="{Binding IsEnabled, Source={x:Static svc:FrameStats.Current}}">
             <TextBlock FontSize="12" Foreground="White"
                        Text="{Binding Text, Source={x:Static svc:FrameStats.Current}}" />
+        </Border>
+        <!-- 卡顿探针浮层：仅开发者选项解锁且探针开关打开时显示，正式界面不露 -->
+        <Border VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="6,34,6,0" Padding="6,3"
+                Background="#D0000000" CornerRadius="6" IsHitTestVisible="False"
+                IsVisible="{Binding IsEnabled, Source={x:Static perf:StallProbe.Current}}">
+            <TextBlock FontSize="10" Foreground="#FFFFE066" TextWrapping="Wrap"
+                       Text="{Binding Text, Source={x:Static perf:StallProbe.Current}}" />
         </Border>
         <!-- 底部弹窗层（覆盖在页面之上，含状态栏区域的遮罩） -->
         <c:BottomSheetHost Name="SheetHost" Sheet="{Binding Sheets.Current, Mode=TwoWay}" />

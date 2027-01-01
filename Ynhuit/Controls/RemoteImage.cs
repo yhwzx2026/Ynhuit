@@ -33,10 +33,11 @@ public static class RemoteImage
     private static readonly AttachedProperty<CancellationTokenSource?> CtsProperty =
         AvaloniaProperty.RegisterAttached<Image, CancellationTokenSource?>("Cts", typeof(RemoteImage));
 
-    // 共享播放器（卡顿修复）：同一 GifAnimation 全应用只跑一个定时器，
-    // 列表里同板块头像重复出现多少次都只推进一次帧、同步换图；
-    // 旧实现每实例一个 DispatcherTimer 且 Interval 逐帧重置，漂移累积+多表抢 UI 线程。
-    // 按 Stopwatch 时间轴算当前帧，落后直接跳帧不补播，帧间隔不累积误差。
+    // 共享播放器：同一 GifAnimation 全应用只跑一个定时器+一个后台解码会话，
+    // 列表里同板块头像重复出现多少次都只推进一次帧、同步换图。
+    // 2026-12-24 流式化：帧在后台线程逐帧解进两张复用位图轮换（内存恒定），
+    // UI 线程只换 Source 引用；解码没跟上就跳帧不补播、不排队。
+    // 按 Stopwatch 时间轴算当前帧，帧间隔不累积误差。
     private sealed class GifPlayer
     {
         public required GifAnimation Anim;
@@ -44,14 +45,26 @@ public static class RemoteImage
         public DispatcherTimer? Timer;
         public readonly Stopwatch Clock = new();
         public long BaseElapsedMs;
-        public int Index = -1;
+        public int Index = -1;              // 当前已上屏帧
         public long TotalMs;
         public long[] Cumulative = System.Array.Empty<long>();
         public bool Paused;
+        public GifAnimation.GifDecoder? Decoder;
+        public Avalonia.Media.Imaging.WriteableBitmap? BufferA;
+        public Avalonia.Media.Imaging.WriteableBitmap? BufferB;
+        public bool FrontIsA;
+        public bool Decoding;               // 后台解帧在飞（UI 线程读写）
+        public bool Stopped;
     }
     private static readonly Dictionary<GifAnimation, GifPlayer> Players = new();
     private static readonly AttachedProperty<GifPlayer?> PlayerProperty =
         AvaloniaProperty.RegisterAttached<Image, GifPlayer?>("GifPlayer", typeof(RemoteImage));
+
+    private static readonly AttachedProperty<string?> LoadedUrlProperty =
+        AvaloniaProperty.RegisterAttached<Image, string?>("LoadedUrl", typeof(RemoteImage));
+
+    private static readonly AttachedProperty<bool> HookedProperty =
+        AvaloniaProperty.RegisterAttached<Image, bool>("Hooked", typeof(RemoteImage));
 
     static RemoteImage() => UrlProperty.Changed.AddClassHandler<Image>((img, _) => Load(img));
 
@@ -68,8 +81,12 @@ public static class RemoteImage
         player.Subs.Remove(img);
         if (player.Subs.Count == 0)
         {
+            player.Stopped = true;
             player.Timer?.Stop();
             Players.Remove(player.Anim);
+            // 解码会话等在飞的后台解帧结束后再释放（Decoding 时由其收尾释放）
+            if (!player.Decoding) player.Decoder?.Dispose();
+            player.Decoder = null;
         }
     }
 
@@ -80,10 +97,12 @@ public static class RemoteImage
         if (!Players.TryGetValue(anim, out var player))
         {
             player = new GifPlayer { Anim = anim };
-            player.Cumulative = new long[anim.Frames.Count];
+            player.Cumulative = new long[anim.FrameCount];
             long acc = 0;
-            for (var i = 0; i < anim.Frames.Count; i++) { acc += anim.DelaysMs[i]; player.Cumulative[i] = acc; }
+            for (var i = 0; i < anim.FrameCount; i++) { acc += anim.DelaysMs[i]; player.Cumulative[i] = acc; }
             player.TotalMs = System.Math.Max(1, acc);
+            player.BufferA = anim.CreateBuffer();
+            player.BufferB = anim.CreateBuffer();
             Players[anim] = player;
             player.Clock.Start();
             var timer = new DispatcherTimer();
@@ -94,17 +113,35 @@ public static class RemoteImage
         }
         player.Subs.Add(img);
         img.SetValue(PlayerProperty, player);
-        img.DetachedFromVisualTree -= OnDetached;
-        img.DetachedFromVisualTree += OnDetached;
-        var idx = FrameAt(player, ElapsedMs(player));
-        player.Index = idx;
-        img.Source = anim.Frames[idx];
+        EnsureHooks(img);
+        // 首帧/当前帧由后台解好再上屏，解好前保持静态图，不在 UI 线程解码
+        if (player.Index >= 0)
+            img.Source = player.FrontIsA ? player.BufferA : player.BufferB;
+        else
+            RequestFrame(player, FrameAt(player, ElapsedMs(player)));
         if (player.Paused) { player.Paused = false; player.Clock.Restart(); SchedulePlayer(player, 0); }
     }
 
     private static void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        if (sender is Image img) StopPlayer(img);
+        if (sender is not Image img) return;
+        StopPlayer(img);
+        // 脱离视觉树（虚拟化回收/滑出）即撤回未完成的下载/解码，不为看不见的图花 CPU；
+        // 重新挂载时 OnAttached 按当前 Url 重走 Load（缓存命中即时上屏）。
+        img.GetValue(CtsProperty)?.Cancel();
+    }
+
+    private static void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is Image img && !string.IsNullOrWhiteSpace(GetUrl(img))) Load(img);
+    }
+
+    private static void EnsureHooks(Image img)
+    {
+        if (img.GetValue(HookedProperty)) return;
+        img.SetValue(HookedProperty, true);
+        img.DetachedFromVisualTree += OnDetached;
+        img.AttachedToVisualTree += OnAttached;
     }
 
     private static long ElapsedMs(GifPlayer p) => p.BaseElapsedMs + (p.Paused ? 0 : p.Clock.ElapsedMilliseconds);
@@ -139,20 +176,49 @@ public static class RemoteImage
             return;
         }
         if (p.Paused) { p.Paused = false; p.Clock.Restart(); }
+        // 离屏期间错过换帧的订阅者回来时先同步到当前前缓冲（后缓冲会被后台覆写）
+        if (p.Index >= 0)
+        {
+            var front = p.FrontIsA ? p.BufferA : p.BufferB;
+            foreach (var sub in p.Subs)
+                if (sub.IsEffectivelyVisible && sub.GetValue(PlayerProperty) == p
+                    && !ReferenceEquals(sub.Source, front))
+                    sub.Source = front;
+        }
         var elapsed = ElapsedMs(p);
         var idx = FrameAt(p, elapsed);
-        if (idx != p.Index)
-        {
-            p.Index = idx;
-            foreach (var sub in p.Subs)
-                if (sub.IsEffectivelyVisible && sub.GetValue(PlayerProperty) == p)
-                    sub.Source = p.Anim.Frames[idx];
-        }
+        if (idx != p.Index) RequestFrame(p, idx);
         SchedulePlayer(p, elapsed);
+    }
+
+    /// <summary>后台解一帧进后缓冲，解好回 UI 线程换 Source（引用轮换触发重绘）。
+    /// 在飞时直接跳过（落后跳帧不补播）；播放器已停则释放解码会话。</summary>
+    private static void RequestFrame(GifPlayer p, int idx)
+    {
+        if (p.Decoding || p.Stopped) return;
+        p.Decoding = true;
+        p.Decoder ??= p.Anim.CreateDecoder();
+        var decoder = p.Decoder;
+        var back = p.FrontIsA ? p.BufferB : p.BufferA;
+        System.Threading.Tasks.Task.Run(() => decoder.DecodeFrame(idx, back!)).ContinueWith(t =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                p.Decoding = false;
+                if (p.Stopped) { decoder.Dispose(); return; }
+                if (t.Status != System.Threading.Tasks.TaskStatus.RanToCompletion || !t.Result) return;
+                p.FrontIsA = !p.FrontIsA;
+                p.Index = idx;
+                foreach (var sub in p.Subs)
+                    if (sub.IsEffectivelyVisible && sub.GetValue(PlayerProperty) == p)
+                        sub.Source = back;
+            }, DispatcherPriority.Background);
+        }, System.Threading.Tasks.TaskScheduler.Default);
     }
 
     private static async void Load(Image img)
     {
+        EnsureHooks(img);
         img.GetValue(CtsProperty)?.Cancel();
         StopPlayer(img);
         var url = GetUrl(img);
@@ -172,8 +238,11 @@ public static class RemoteImage
         if (Services.UserSettings.Current.LowDataMode) w = w > 0 ? System.Math.Min(w, Services.ContentPrefs.LowDataDecodeWidth) : Services.ContentPrefs.LowDataDecodeWidth;
         int? width = w > 0 ? w : null;
         var loader = ImageLoader.Current;
+        // 回滚重挂同一 URL 且图还在：不重走缓存查询/赋值，只补 GIF 播放器
+        if (img.Source is not null && img.GetValue(LoadedUrlProperty) == url)
+        { _ = TryAnimate(img, url, width, loader); return; }
         var hit = loader.TryGetCached(url, width);
-        if (hit is not null) { img.Source = hit; SetLoadFailed(img, false); _ = TryAnimate(img, url, width, loader); return; }
+        if (hit is not null) { Ynhuit.Services.Perf.StallProbe.ImageSet(hit); img.Source = hit; img.SetValue(LoadedUrlProperty, url); SetLoadFailed(img, false); _ = TryAnimate(img, url, width, loader); return; }
 
         img.Source = null;
         SetLoadFailed(img, false);
@@ -183,7 +252,7 @@ public static class RemoteImage
         if (cts.IsCancellationRequested) return;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            if (GetUrl(img) == url) { img.Source = bmp; SetLoadFailed(img, bmp is null); }
+            if (GetUrl(img) == url) { Ynhuit.Services.Perf.StallProbe.ImageSet(bmp); img.Source = bmp; if (bmp is not null) img.SetValue(LoadedUrlProperty, url); SetLoadFailed(img, bmp is null); }
         });
         if (bmp is not null && GetUrl(img) == url) _ = TryAnimate(img, url, width, loader);
     }

@@ -116,6 +116,11 @@ public sealed class AndroidVideoWebViewHost : NativeWebView, IVideoWebViewHost
         catch { /* 宿主已销毁时静默 */ }
     }
 
+    public async System.Threading.Tasks.Task<string?> ExecuteScriptAsync(string script)
+    {
+        try { return await InvokeScript(script); } catch { return null; }
+    }
+
     internal void RaiseLoadFailed() => LoadFailed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>

@@ -19,7 +19,7 @@
                             BorderBrush="{DynamicResource Dx.Brush.TextPrimary}">
                         <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource Dx.Brush.TextPrimary}" />
                     </Border>
-                    <TextBlock Text="{Binding Balance}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding BalanceText}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
             <TextBlock Grid.Column="1" Text="{loc:Tr award.title}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
@@ -51,7 +51,9 @@
                             </Style>
                         </Button.Styles>
                         <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <Image c:RemoteImage.Url="{Binding IconUrl}" Width="62" Height="62" />
+                            <Image c:RemoteImage.Url="{Binding IconUrl}" Width="62" Height="62" IsVisible="{Binding HasIcon}" />
+                            <TextBlock Text="{Binding NameText}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"
+                                       IsVisible="{Binding !HasIcon}" />
                             <Border HorizontalAlignment="Center" CornerRadius="8" Padding="7,1" Background="#1C3A27"
                                     IsVisible="{Binding IsFree}">
                                 <TextBlock Text="{loc:Tr common.free}" FontSize="12.5" FontWeight="Bold" Foreground="#3FBF5F" />
@@ -75,7 +77,8 @@
                    Foreground="{DynamicResource Dx.Brush.TextSoft}"
                    IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <Border Margin="20,16,20,0" MinHeight="50" CornerRadius="25" Background="{DynamicResource Dx.Brush.InputFill}" Padding="20,0">
+        <Border Margin="20,16,20,0" MinHeight="50" CornerRadius="25" Background="{DynamicResource Dx.Brush.InputFill}" Padding="20,0"
+                IsVisible="{Binding !IsCoin}">
             <Panel>
                 <TextBlock Text="{loc:Tr award.addMessage}" FontSize="17" VerticalAlignment="Center" IsHitTestVisible="False"
                            Foreground="{DynamicResource Dx.Brush.TextSecondary}"
@@ -84,12 +87,23 @@
                          VerticalAlignment="Center" />
             </Panel>
         </Border>
-        <TextBlock Text="{Binding RemainingText}" HorizontalAlignment="Right" Margin="0,6,40,0" FontSize="13.5"
+        <TextBlock Text="{Binding RemainingText}" HorizontalAlignment="Right" Margin="0,6,40,0" FontSize="13.5" IsVisible="{Binding !IsCoin}"
                    Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+
+        <Border Margin="20,16,20,0" MinHeight="50" CornerRadius="25" Background="{DynamicResource Dx.Brush.InputFill}" Padding="20,0"
+                IsVisible="{Binding IsCoin}">
+            <Panel>
+                <TextBlock Text="{loc:Tr award.customAmount}" FontSize="17" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                           IsVisible="{Binding CustomAmount, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding CustomAmount}" MaxLength="10"
+                         VerticalAlignment="Center" />
+            </Panel>
+        </Border>
 
         <Button Theme="{StaticResource Dx.PillButton}" Margin="20,18,20,0" HorizontalAlignment="Stretch" MinHeight="52"
                 FontSize="16" Content="{Binding GiveText}" Command="{Binding GiveCommand}" />
-        <TextBlock HorizontalAlignment="Center" Margin="0,12,0,4" FontSize="12.5"
+        <TextBlock HorizontalAlignment="Center" Margin="0,12,0,4" FontSize="12.5" IsVisible="{Binding !IsCoin}"
                    Foreground="{DynamicResource Dx.Brush.TextSecondary}">
             <Run Text="{loc:Tr award.terms}" /><Run Text="Econ Terms" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
         </TextBlock>

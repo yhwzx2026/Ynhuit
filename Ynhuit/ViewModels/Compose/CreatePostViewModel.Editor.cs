@@ -432,26 +432,47 @@ public partial class CreatePostViewModel
     private void OnDraftTimerTick(object? sender, EventArgs e)
     {
         _draftTimer?.Stop();
-        UserSettings.Current.ComposeDraft = string.Join("\u001F",
-            Community ?? "", Title ?? "", Body ?? "", IsMarkdown ? "1" : "0",
-            Flair?.ToSyntax() ?? "");
-        DraftStateText = Loc.T("compose.draftSaved");
+        SaveDraftNow();
+    }
+
+    /// <summary>立即保存草稿（自动保存防抖到点 / 退出时）：多份草稿 upsert，含图片媒体；空内容删该草稿。</summary>
+    internal void SaveDraftNow()
+    {
+        if (IsEditing || IsCrosspost || IsQuote) return;
+        DraftId ??= Guid.NewGuid().ToString("N");
+        var draft = new ComposeDraft
+        {
+            Id = DraftId,
+            Community = Community,
+            Title = Title,
+            Body = Body,
+            IsMarkdown = IsMarkdown,
+            FlairSyntax = Flair?.ToSyntax() ?? "",
+            Media = Media.Where(m => m.MediaId is not null)
+                .Select(m => new DraftMedia { Name = m.Name, MediaId = m.MediaId }).ToList(),
+        };
+        ComposeDraftStore.Upsert(draft);
+        DraftStateText = draft.HasContent ? Loc.T("compose.draftSaved") : "";
     }
 
     internal void RestoreDraftIfAny()
     {
-        // 板块页预选入口：草稿标题/正文照常恢复，但板块以预选为准（用户刚在该板块点发帖，意图明确）。
-        if (IsEditing || IsCrosspost || IsQuote || (Community is not null && _preselectedCommunity is null) || Title is not null || Body is not null) return;
-        var draft = UserSettings.Current.ComposeDraft;
-        if (string.IsNullOrEmpty(draft)) return;
-        var parts = draft.Split('\u001F');
-        if (parts.Length < 5) return;
-        Community = _preselectedCommunity ?? (parts[0].Length > 0 ? parts[0] : null);
-        Title = parts[1].Length > 0 ? parts[1] : null;
-        Body = parts[2].Length > 0 ? parts[2] : null;
-        IsMarkdown = parts[3] == "1";
-        var (flair, _) = FlairCodec.ExtractSyntax(parts[4]);
+        if (IsEditing || IsCrosspost || IsQuote) return;
+        // 指定草稿（草稿列表点开）恢复那份；普通新建入口恢复最近一份（保持原单草稿手感）
+        var draft = DraftId is not null ? ComposeDraftStore.Get(DraftId)
+            : (Community is null && Title is null && Body is null
+                ? ComposeDraftStore.LoadAll().FirstOrDefault() : null);
+        if (draft is null) return;
+        DraftId = draft.Id;
+        Community = _preselectedCommunity ?? draft.Community;
+        Title = draft.Title;
+        Body = draft.Body;
+        IsMarkdown = draft.IsMarkdown;
+        var (flair, _) = FlairCodec.ExtractSyntax(draft.FlairSyntax);
         Flair = flair;
+        Media.Clear();
+        foreach (var m in draft.Media)
+            Media.Add(new MediaChip(m.Name) { MediaId = m.MediaId, IsUploading = false });
         if (!IsMarkdown) RebuildSegments();
         DraftStateText = Loc.T("compose.draftSaved");
     }
@@ -459,6 +480,8 @@ public partial class CreatePostViewModel
     internal void ClearDraft()
     {
         _draftTimer?.Stop();
+        if (DraftId is not null) ComposeDraftStore.Delete(DraftId);
+        DraftId = null;
         UserSettings.Current.ComposeDraft = "";
         DraftStateText = "";
     }

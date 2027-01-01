@@ -10,7 +10,7 @@ namespace Ynhuit;
 /// ViewModel → View 映射。用显式注册代替反射，Android Release 裁剪/AOT 下也安全。
 /// 新增页面时在 Map 里加一行。
 /// </summary>
-public class ViewLocator : IDataTemplate
+public class ViewLocator : IRecyclingDataTemplate
 {
     private static readonly Dictionary<Type, Func<Control>> Map = new()
     {
@@ -25,6 +25,8 @@ public class ViewLocator : IDataTemplate
         [typeof(ViewModels.Compose.DiscardPostSheetViewModel)] = () => new Views.Compose.DiscardPostSheet(),
         [typeof(ViewModels.Compose.FlairEditorSheetViewModel)] = () => new Views.Compose.FlairEditorSheet(),
         [typeof(ViewModels.Compose.DocEmbedSheetViewModel)] = () => new Views.Compose.DocEmbedSheet(),
+        [typeof(ViewModels.Settings.McpEnableSheetViewModel)] = () => new Views.Settings.McpEnableSheet(),
+        [typeof(ViewModels.Settings.ApiKeySheetViewModel)] = () => new Views.Settings.ApiKeySheet(),
         [typeof(ViewModels.Post.ConfirmSheetViewModel)] = () => new Views.Post.ConfirmSheet(),
         [typeof(ViewModels.Profile.FeedOptionsSheetViewModel)] = () => new Views.Profile.FeedOptionsSheet(),
         [typeof(ViewModels.Profile.ContributionsSheetViewModel)] = () => new Views.Profile.ContributionsSheet(),
@@ -45,6 +47,7 @@ public class ViewLocator : IDataTemplate
         [typeof(ViewModels.Post.ShareSheetViewModel)] = () => new Views.Post.ShareSheet(),
         [typeof(ViewModels.Post.CommentSortSheetViewModel)] = () => new Views.Post.CommentSortSheet(),
         [typeof(ViewModels.Compose.CreatePostViewModel)] = () => new Views.Compose.CreatePostView(),
+        [typeof(ViewModels.Compose.DraftsViewModel)] = () => new Views.Compose.DraftsView(),
         [typeof(ViewModels.Compose.CommunityPickerSheetViewModel)] = () => new Views.Compose.CommunityPickerSheet(),
         [typeof(ViewModels.Auth.AuthSheetViewModel)] = () => new Views.Auth.AuthSheet(),
         [typeof(ViewModels.Auth.AuthFormViewModel)] = () => new Views.Auth.AuthFormView(),
@@ -59,13 +62,17 @@ public class ViewLocator : IDataTemplate
         [typeof(ViewModels.Profile.ProfileViewModel)] = () => new Views.Profile.ProfileView(),
         [typeof(ViewModels.Profile.AccountSheetViewModel)] = () => new Views.Profile.AccountSheet(),
         [typeof(ViewModels.Profile.MyAccountSheetViewModel)] = () => new Views.Profile.MyAccountSheet(),
+        [typeof(ViewModels.Profile.HistoryViewModel)] = () => new Views.Profile.HistoryView(),
         [typeof(ViewModels.Profile.EditProfileViewModel)] = () => new Views.Profile.EditProfileView(),
         [typeof(ViewModels.Search.SearchViewModel)] = () => new Views.Search.SearchView(),
         [typeof(ViewModels.Search.SearchResultsViewModel)] = () => new Views.Search.SearchResultsView(),
         [typeof(ViewModels.Ads.AdPersonalizationSheetViewModel)] = () => new Views.Ads.AdPersonalizationSheet(),
         [typeof(ViewModels.Home.DevHomeViewModel)] = () => new Views.Home.DevHomeView(),
+        [typeof(ViewModels.Home.ListKitTestViewModel)] = () => new Views.Home.ListKitTestView(),
+        [typeof(ViewModels.Home.DrawnCardAbViewModel)] = () => new Views.Home.DrawnCardAbView(),
         [typeof(ViewModels.Feed.FeedPageViewModel)] = () => new Views.Feed.FeedPageView(),
         [typeof(ViewModels.Shell.InfoPageViewModel)] = () => new Views.Shell.InfoPageView(),
+        [typeof(ViewModels.Shell.AboutViewModel)] = () => new Views.Shell.AboutView(),
         [typeof(ViewModels.Shell.WebPageViewModel)] = () => new Views.Shell.WebPageView(),
         [typeof(ViewModels.Shell.CustomFeedsViewModel)] = () => new Views.Shell.CustomFeedsView(),
         [typeof(ViewModels.Settings.SettingsViewModel)] = () => new Views.Settings.SettingsPageView(),
@@ -76,6 +83,7 @@ public class ViewLocator : IDataTemplate
         [typeof(ViewModels.Bots.BotPanelViewModel)] = () => new Views.Bots.BotPanelView(),
         [typeof(ViewModels.Bots.BotChatViewModel)] = () => new Views.Bots.BotChatView(),
         [typeof(ViewModels.Inbox.ChatViewModel)] = () => new Views.Inbox.ChatView(),
+        [typeof(ViewModels.Inbox.GroupShareViewModel)] = () => new Views.Inbox.GroupShareView(),
         [typeof(ViewModels.Inbox.ForwardSheetViewModel)] = () => new Views.Inbox.ForwardSheetView(),
         [typeof(ViewModels.Bots.BotCreateGuideViewModel)] = () => new Views.Bots.BotCreateGuideView(),
         [typeof(ViewModels.Bots.BotImagePickerSheetViewModel)] = () => new Views.Bots.BotImagePickerSheet(),
@@ -93,6 +101,24 @@ public class ViewLocator : IDataTemplate
         [typeof(ViewModels.CreateCommunity.ReviewStepViewModel)] = () => new Views.CreateCommunity.ReviewStepView(),
         [typeof(ViewModels.CreateCommunity.CommunityTypeSheetViewModel)] = () => new Views.CreateCommunity.CommunityTypeSheet(),
     };
+
+    // 列表行类型：容器回收时复用已有视图，只换 DataContext。
+    // 之前 ViewLocator 只实现 IDataTemplate，VirtualizingStackPanel 回收容器后
+    // ContentPresenter 每次都 new PostCardView（真机探针：每张卡 create≈20-100ms + measure≈30ms）。
+    private static readonly HashSet<Type> Recyclable = new()
+    {
+        typeof(ViewModels.Feed.PostCardViewModel),
+    };
+
+    public Control? Build(object? data, Control? existing)
+    {
+        if (existing is not null && data is not null
+            && Recyclable.Contains(data.GetType())
+            && Map.TryGetValue(data.GetType(), out _)
+            && existing.GetType() == typeof(Views.Feed.PostCardView))
+            return existing;
+        return Build(data);
+    }
 
     public Control? Build(object? param)
     {

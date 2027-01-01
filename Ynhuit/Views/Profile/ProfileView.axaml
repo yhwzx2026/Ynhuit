@@ -49,9 +49,13 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
         </Style>
+        <!-- 已保存筛选真胶囊：定高 36 + 圆角 18（=高/2）。按钮带 hitpad（高 48、布局槽 36），
+             Border 必须定高并居中，否则被 ContentPresenter 拉满 48 高、圆角 16 就成方角块（2026-12-31 报）。 -->
         <Style Selector="Border.chip">
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="18,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
         </Style>
         <Style Selector="Border.chip.on">
@@ -60,6 +64,8 @@
         <Style Selector="Border.chip TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.chip.on TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.Background}" />

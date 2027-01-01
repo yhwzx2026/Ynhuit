@@ -12,9 +12,9 @@
             <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
         </Grid>
         <Panel>
-            <ScrollViewer Name="FeedScroller" c:FeedScroll.Enabled="True" c:DockInset.PadBottom="True">
+            <ScrollViewer Name="FeedScroller" c:FeedScroll.Enabled="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" IsScrollInertiaEnabled="True" c:DockInset.PadBottom="True">
                     <StackPanel>
-                        <ItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
+                        <c:FeedItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
                         <!-- 加载完成但什么都没有：空状态页（带重试），放在滚动内容里 -->
                         <c:EmptyState IsVisible="{Binding IsEmpty}" Icon="{StaticResource Ph.Tray}"
                                       Title="{loc:Tr empty.feedTitle}" Subtitle="{loc:Tr empty.feedSubtitle}"

@@ -11,9 +11,21 @@ using Ynhuit.ViewModels.Bots;
 
 namespace Ynhuit.ViewModels.Inbox;
 
-/// <summary>收件箱「消息」Tab 的一行用户私信会话（不是 bot 会话）：头像、名字、最后一条消息摘要、相对时间、未读角标。</summary>
-public sealed class UserConversationRow(UserConversation c)
+/// <summary>收件箱「消息」Tab 的一行用户私信会话（不是 bot 会话）：头像、名字、最后一条消息摘要、相对时间、未读角标。
+/// 未读数可原地清零并通知 UI（进会话乐观清红点，不等列表重拉）。</summary>
+public sealed class UserConversationRow(UserConversation c) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
+    /// <summary>乐观清未读：原地清零 + 通知红点/计数绑定刷新。</summary>
+    public void ClearUnread()
+    {
+        if (Conversation.UnreadCount == 0 && !Conversation.HasMention) return;
+        Conversation.UnreadCount = 0;
+        Conversation.HasMention = false;
+        OnPropertyChanged(nameof(Unread));
+        OnPropertyChanged(nameof(HasUnread));
+        OnPropertyChanged(nameof(UnreadText));
+    }
+
     public UserConversation Conversation { get; } = c;
     public string Id => Conversation.ChatId;
     public string Name => Conversation.Name;
@@ -46,8 +58,9 @@ public partial class InboxViewModel : ViewModelBase
     public InboxViewModel(AppServices app)
     {
         _app = app;
-        // 内嵌聊天 VM 清了未读（dismiss-notification 成功）→ 只重刷会话列表与角标，不动聊天 VM。
-        _app.ConversationDismissed += (_, _) => _ = RefreshAsync();
+        // 某会话清了未读（进聊天页本地乐观清零即发）→ 先原地清对应行红点/计数，
+        // 再重刷消息列表+通知会话+角标（水位过滤保证服务端旧未读不刷回来）；不动内嵌聊天 VM 防死循环。
+        _app.ConversationDismissed += (_, chatId) => OnConversationDismissed(chatId);
         // 消息加载态变化时刷新 IsMessagesLoading（只在消息 Tab 显示指示器）。
         MessagesLoad.PropertyChanged += (_, e) =>
         {
@@ -139,6 +152,22 @@ public partial class InboxViewModel : ViewModelBase
         });
     }
 
+    private void OnConversationDismissed(string chatId)
+    {
+        foreach (var row in Conversations)
+            if (row.Id == chatId) row.ClearUnread();
+        if (AssistantConversation is { } a && a.ChatId == chatId)
+        {
+            a.UnreadCount = 0;
+            _app.Tabs.InboxBadge = 0;
+        }
+        OnPropertyChanged(nameof(MessagesUnread));
+        OnPropertyChanged(nameof(HasMessagesUnread));
+        OnPropertyChanged(nameof(HasUnread));
+        _ = RefreshMessagesAsync();
+        _ = RefreshAsync();
+    }
+
     public async Task RefreshAsync()
     {
         await RefreshConversationsAsync();
@@ -214,6 +243,10 @@ public partial class InboxViewModel : ViewModelBase
     [RelayCommand]
     private void OpenChat(UserConversationRow row)
     {
+        // 点开即乐观清红点/计数（聊天页随后调 dismiss-notification + 记已读水位），返回列表不再有红点。
+        row.ClearUnread();
+        OnPropertyChanged(nameof(MessagesUnread));
+        OnPropertyChanged(nameof(HasMessagesUnread));
         _app.Nav.Push(new ChatViewModel(_app, row.Conversation));
     }
 }

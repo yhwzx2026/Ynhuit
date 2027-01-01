@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Ynhuit.ViewModels.CreateCommunity;
 
-/// <summary>第 4 步：查看公开介绍（参考客户端 命名后那步）。
+/// <summary>第 4 步：查看公开介绍（命名后那步）。
 /// 公开介绍由第 1 步的社区理念生成，可在这里改。
 /// 云湖 ba/create 只收 name + avatar，没有介绍字段——创建成功后自动发介绍载体帖保存这段介绍
 /// （板块载体帖，2026-12-15 定版），板块详情「描述」区渲染它。</summary>

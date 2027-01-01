@@ -7,6 +7,8 @@ public sealed record AccountInfo(string Name, string Avatar, int Hrosto, string 
 {
     public string Id { get; init; } = "";
     public string? DisplayName { get; init; }
+    public string? Phone { get; init; }
+    public string? Email { get; init; }
     public string? About { get; init; }
     /// <summary>云湖个人资料字段（get-user-data）：性别 1-男 2-女 3-其他（0/未知为 null）、
     /// 生日 Unix 秒（UTC 零点）、所在地省/市/区 + GB/T 2260 locationCode。Mock/原生为空。</summary>

@@ -23,7 +23,7 @@ namespace Ynhuit.Controls;
 ///   右侧 <see cref="RollingNumber"/> 向上滚（旧数字上滑出、新数字从下方滑入）。共 560ms。
 /// - 踩（变为已投）：同样的缩放弹跳（520ms），用自己的颜色，没有圆环，数字向下滚。
 /// - 取消（任一方向）：快速反向 1 → 0.88 → 1（240ms），没有圆环，数字反向滚。
-/// - 减少动态效果（<see cref="MotionPrefs.Reduced"/>，液态玻璃 Off）：只直接变色 + 数字更新。
+/// - 减少动态效果（<see cref="MotionPrefs.Reduced"/>）：只直接变色 + 数字更新。
 ///
 /// 动画是时间 t 的纯函数（<see cref="ApplyAt"/>），逐帧由 TopLevel.RequestAnimationFrame 推进；
 /// 截图工具可用 <see cref="SimulateTap"/>（manualClock）+ <see cref="Seek"/> 定格任意时刻。

@@ -21,7 +21,7 @@ public partial class MyAccountSheetViewModel : ViewModelBase
     public MyAccountSheetViewModel() : this(new AppServices()) { }
 
     /// <summary>草稿数：应用不保存草稿，恒为 0。</summary>
-    public int DraftCount => 0;
+    public int DraftCount => ComposeDraftStore.Count;
 
     /// <summary>在线状态：云湖没有在线状态接口，登录即在线，只显示当前状态。</summary>
     public bool IsOnline => _app.Data.Auth.IsSignedIn;
@@ -50,8 +50,18 @@ public partial class MyAccountSheetViewModel : ViewModelBase
         _app.Nav.Push(new EditProfileViewModel(_app));
     }
 
-    [RelayCommand] private void OpenDrafts() => _app.Toast(Loc.T("common.pending"));
-    [RelayCommand] private void OpenHistory() => _app.Toast(Loc.T("common.pending"));
+    [RelayCommand]
+    private void OpenDrafts()
+    {
+        _app.Sheets.Close();
+        _app.Nav.Push(new Compose.DraftsViewModel(_app));
+    }
+    [RelayCommand]
+    private void OpenHistory()
+    {
+        _app.Sheets.Close();
+        _app.Nav.Push(new HistoryViewModel(_app));
+    }
     [RelayCommand] private void OpenOnlineStatus() => _app.Toast(Loc.T("common.pending"));
     [RelayCommand] private void OpenAvatarStyle() => _app.Toast(Loc.T("common.pending"));
     [RelayCommand] private void AddToCustomFeed() => _app.Toast(Loc.T("common.pending"));

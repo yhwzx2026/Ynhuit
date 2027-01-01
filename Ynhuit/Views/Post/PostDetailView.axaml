@@ -177,17 +177,20 @@
                                 Classes.secondary="{Binding IsSubscribed}"
                                 Content="{Binding SubscribeText}" Command="{Binding ToggleSubscribeCommand}" />
                         <!-- 社区名 → 社区页；作者 → 用户主页 -->
-                        <!-- 流式字号：StackPanel 横向拉满（占满订阅按钮左边的余宽），超长名字省略，不挤订阅按钮 -->
-                        <StackPanel VerticalAlignment="Center">
+                        <!-- 流式字号：StackPanel 收缩到内容宽（HorizontalAlignment=Left，不拉满订阅按钮左边的余宽），
+                             否则作者行 DockPanel 把时间推到最右、短昵称与分隔点之间留一大段空（2026-12-31 报）；
+                             超长名字仍在余宽内省略（测量受 DockPanel 余宽约束），不挤订阅按钮，时间完整显示 -->
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
                             <!-- 触控热区例外（四件批量第一件）：板块主页按钮（板块名），不扩。文字行紧贴作者行，垫层会误触作者按钮。 -->
                             <Button Classes="dx-bare no-hitpad" Command="{Binding OpenCommunityCommand}" IsVisible="{Binding ShowBoard}">
                                 <TextBlock Text="{Binding Subynhuit}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                             </Button>
-                            <!-- 年龄靠右固定、作者名作填充项：长作者名只省略自己，年龄（• 3 天）永远完整显示 -->
+                            <!-- 时间靠右固定、作者名作填充项：长作者名只省略自己，时间（· 3 天）永远完整显示；
+                                 外层 StackPanel 收缩到内容宽后，分隔点紧贴昵称（见上） -->
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" FontSize="15" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                                    <Run Text=" • " /><Run Text="{Binding Age}" />
+                                    <Run Text=" · " /><Run Text="{Binding Age}" />
                                 </TextBlock>
                                 <!-- 触控热区例外（四件批量第一件）：发帖人主页按钮，不扩。行高 22 的文字链，紧贴订阅按钮；垫层会盖住订阅按钮或把点正文误判成点作者。 -->
                                 <Button Classes="dx-bare no-hitpad" Command="{Binding OpenAuthorCommand}">
@@ -373,6 +376,16 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- 音乐裸链接卡：点播放进评论框上方胶囊播放栏 -->
+                    <ItemsControl ItemsSource="{Binding MusicEmbeds}" IsVisible="{Binding HasMusicEmbeds}" Margin="16,14,16,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <c:MusicEmbedCard Embed="{Binding}" Margin="0,0,0,10"
+                                    PlayCommand="{Binding $parent[UserControl].((vm:PostDetailViewModel)DataContext).PlayMusicCommand}"
+                                    OpenExternalCommand="{Binding $parent[UserControl].((vm:PostDetailViewModel)DataContext).OpenVideoExternalCommand}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <!-- 转载/引用微卡：正文裸帖子链接解析出的原帖入口（与信息流卡片同款，点开跳原帖） -->
                     <Button Classes="dx-bare" Margin="16,14,16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             IsVisible="{Binding HasCrosspost}" Command="{Binding OpenCrosspostCommand}">
@@ -458,6 +471,11 @@
                     Width="52" Height="52" Background="{DynamicResource Dx.Brush.Fill}"
                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,92"
                     Content="{StaticResource Ph.CaretDown}" />
+
+            <!-- 胶囊播放栏：评论框上方（封面/歌名/VIP/播放/下一首/可拉进度条） -->
+            <c:MusicCapsuleBar Embed="{Binding NowPlayingMusic}" IsVisible="{Binding HasNowPlayingMusic}"
+                               NextCommand="{Binding NextMusicCommand}" CloseCommand="{Binding CloseMusicCommand}"
+                               VerticalAlignment="Bottom" Margin="10,0,10,72" />
 
             <!-- 底部「加入对话」：MinHeight / CornerRadius 跟字号走（code-behind ApplyChrome），小字号变矮 -->
             <Button Name="JoinButton" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"

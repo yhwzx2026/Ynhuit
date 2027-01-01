@@ -41,3 +41,29 @@ public static class UserChatTypes
     /// <summary>社区助手机器人 ID（用户提供，2026-12-07 经官方分享页交叉验证：名称“社区助手(2901)”、简介“社区通知机器人”）。通知就是与它的对话。</summary>
     public const string CommunityAssistantId = "61504323";
 }
+
+/// <summary>群聊资料（POST /v1/group/info，protobuf group.proto info.Group_data）：
+/// 分享页/群详情只用头像、名、简介、分类；成员数/建群时间不展示（用户定），故不映射。</summary>
+public sealed class GroupInfo
+{
+    public string GroupId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? AvatarUrl { get; set; }
+    public string Introduction { get; set; } = "";
+    public string CategoryName { get; set; } = "";
+    /// <summary>进群免审核（direct_join）。</summary>
+    public bool DirectJoin { get; set; }
+    /// <summary>我的权限等级（permisson_level：群主 100、管理员 2、普通成员/非成员待真机核对，不单独据此判成员）。</summary>
+    public int PermissionLevel { get; set; }
+}
+
+/// <summary>yhfx 分享链接解析结果（POST /v1/share/info → data.share）：
+/// chat_id/chat_type/chat_name/imageUrl + 分享人 user_id（邀请人名片用，名字/头像再按 id 查）。</summary>
+public sealed class ShareTargetInfo
+{
+    public string ChatId { get; set; } = "";
+    public int ChatType { get; set; }
+    public string ChatName { get; set; } = "";
+    public string? ImageUrl { get; set; }
+    public string InviterId { get; set; } = "";
+}

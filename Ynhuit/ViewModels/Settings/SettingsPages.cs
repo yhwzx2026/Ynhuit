@@ -23,7 +23,7 @@ public static class SettingsPages
     internal static readonly string[] Languages = { "跟随系统", "简体中文", "English" };      // i18n:keep 规范值
     internal static readonly string[] TranslateTargets = { "跟随应用语言", "简体中文", "English" };  // i18n:keep 规范值
     internal static readonly string[] TranslateEngines = { "未选择", "ML Kit 端侧" };  // i18n:keep 规范值
-    internal const string MlKitEngine = "ML Kit 端侧";  // i18n:keep 规范值
+    internal const string MlKitEngine = OnDeviceTranslate.EngineMlKit;
     private const string FollowSystem = "跟随系统";   // i18n:keep 规范值
 
     internal static OptionItem[] DarkThemeOptions() => new[]
@@ -36,12 +36,49 @@ public static class SettingsPages
     public static SettingsPageViewModel Account(AppServices app)
     {
         var p = new SettingsPageViewModel(app, T("settings.account"));
-        p.Rows.Add(new LinkRow(Loc.T("settings.account.settingsFor", app.CurrentAccount.Name), "Rx.Avatar",
-            () => p.ComingSoon(T("settings.account.settings")), subtitle: T("settings.account.settingsDesc")));
-        p.Rows.Add(new LinkRow(T("settings.account.premium"), "Rx.Star", () => p.ComingSoon("Ynhuit Premium")));
+        var acct = app.CurrentAccount;
+        // 账号卡：昵称 / id / 手机号邮箱脱敏（服务端没给就不显示，不编）
+        var masked = string.Join(" · ", new[]
+        {
+            string.IsNullOrEmpty(acct.Id) ? null : "ID " + acct.Id,
+            MaskPhone(acct.Phone), MaskEmail(acct.Email),
+        }.Where(x => !string.IsNullOrEmpty(x)));
+        p.Rows.Add(new LinkRow(Loc.T("settings.account.settingsFor", acct.Name), "Rx.Avatar",
+            () => app.Nav.Push(new Profile.ProfileViewModel(app)),
+            subtitle: masked.Length > 0 ? masked : T("settings.account.settingsDesc")));
+        p.Rows.Add(new LinkRow(T("settings.account.premium"), "Rx.Star", () => app.Toast("请到云湖官方客户端中订阅")));
+        // 切换账号：多登录态列表（当前 + 已保存其他账户 + 添加账户）
+        p.Rows.Add(new LinkRow("切换账号", "Rx.Person",
+            () => app.Sheets.Show(new Profile.AccountSheetViewModel(app, null)),
+            subtitle: app.Data.Auth.OtherSessions.Count > 0
+                ? $"已保存 {app.Data.Auth.OtherSessions.Count + 1} 个账号" : "添加并切换其他账号"));
+        // 提取 Token：复制当前会话 token 到剪贴板（只复制，不显示不记日志）
+        p.Rows.Add(new LinkRow("提取 Token", "Rx.LockClosed", () =>
+        {
+            var token = app.Data.Auth.Session?.AccessToken;
+            if (string.IsNullOrEmpty(token)) { app.Toast("当前未登录，没有 Token"); return; }
+            _ = app.CopyAsync(token, "Token 已复制到剪贴板");
+        }, subtitle: "复制当前登录 Token"));
+        // 账号安全 · API 密钥（官方 Community API：生成备注/完整只显示一次/列表掩码/撤销）
+        p.Rows.Add(new LinkRow("API 密钥", "Rx.LockClosed",
+            () => app.Sheets.Show(new ApiKeySheetViewModel(app)),
+            subtitle: "账号安全 · 生成、查看掩码与撤销"));
         // 退出登录：IAuthService.SignOutAsync → MainViewModel 收到 SessionChanged 后回到开始界面
         p.Rows.Add(new LinkRow(T("settings.account.signOut"), "Rx.Exit", () => _ = app.Data.Auth.SignOutAsync()) { ShowChevron = false });
         return p;
+    }
+
+    internal static string? MaskPhone(string? phone) =>
+        string.IsNullOrWhiteSpace(phone) ? null
+        : phone.Length >= 7 ? phone[..3] + "****" + phone[^4..] : phone[..1] + "***";
+
+    internal static string? MaskEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return null;
+        var at = email.IndexOf('@');
+        if (at <= 0) return email[..1] + "***";
+        var head = email[..System.Math.Min(2, at)];
+        return head + "***" + email[at..];
     }
 
     // ── 外观与显示 ──
@@ -287,13 +324,67 @@ public static class SettingsPages
         }
     }
 
+    // ── 开发者选项（Release 连点版本号 5 次解锁后才有入口，Debug 默认可见）──
+    public static SettingsPageViewModel Developer(AppServices app)
+    {
+        var p = new SettingsPageViewModel(app, T("settings.dev.title"));
+        p.Rows.Add(new NoteRow(T("settings.dev.note")));
+        p.Rows.Add(new ToggleRow(T("settings.dev.title"), "Rx.Code",
+            () => DevOptionsGate.IsVisible,
+            v => { if (!v) { Ynhuit.Services.Perf.StallProbe.Current.SetEnabled(false); DevOptionsGate.Lock(); app.Mcp.Stop(); app.Toast("开发者选项已关闭"); } },
+            "关闭后重新隐藏，连点版本号 5 次再解锁"));
+        p.Rows.Add(new LinkRow(T("settings.group.version"), "Rx.InfoCircled", () => { },
+            () => Branding.Brand.Version) { ShowChevron = false });
+        p.Rows.Add(new LinkRow(T("settings.dev.build"), "Rx.Code", () => { },
+#if DEBUG
+            () => "Debug") { ShowChevron = false });
+#else
+            () => "Release") { ShowChevron = false });
+#endif
+        // 机器人设置移入开发者隐藏区，同门控（Release 未解锁不可见）
+        p.Rows.Add(new LinkRow(T("settings.bots"), "Rx.Face", () => app.OpenBotPanel?.Invoke(null),
+            subtitle: T("settings.home.botsDesc")));
+        p.Rows.Add(new ToggleRow("卡顿探针", "Rx.Code",
+            () => Ynhuit.Services.Perf.StallProbe.Current.IsEnabled,
+            v => Ynhuit.Services.Perf.StallProbe.Current.SetEnabled(v),
+            "帧口径掉帧浮层与 stall.log；默认关，关闭开发者选项同步停"));
+        p.Rows.Add(new LinkRow(T("settings.help.exportVideoLog"), "Rx.InfoCircled", () => _ = app.ExportLogAsync(video: true)));
+        p.Rows.Add(new LinkRow(T("settings.dev.exportAppLog"), "Rx.InfoCircled", () => _ = app.ExportLogAsync(video: false)));
+        // 本地 MCP（开发者隐藏、仅本机回环配对；危险操作待确认在此批准）
+        p.Rows.Add(new SectionRow("本地 MCP"));
+        // 开启双重门控：开发者解锁 + 输入自己 ID；关闭直接关
+        p.Rows.Add(new LinkRow("启用本地 MCP（127.0.0.1:8765）", "Rx.Code",
+            () => app.Sheets.Show(new McpEnableSheetViewModel(app)),
+            () => UserSettings.Current.McpEnabled && app.Mcp.IsRunning ? "已开启" : "未开启",
+            subtitle: "开启需输入自己的云湖 ID"));
+        p.Rows.Add(new LinkRow("关闭本地 MCP", "Rx.Code",
+            () => { UserSettings.Current.McpEnabled = false; app.Mcp.Stop(); app.Toast("本地 MCP 已关闭"); }));
+        p.Rows.Add(new LinkRow("生成配对码（读+写）", "Rx.Code",
+            () => app.Toast("配对码 " + app.Mcp.GeneratePairingCode(allowWrite: true, allowDangerous: false) + "（5 分钟内 POST /pair）")));
+        p.Rows.Add(new LinkRow("生成配对码（含危险操作）", "Rx.Code",
+            () => app.Toast("配对码 " + app.Mcp.GeneratePairingCode(allowWrite: true, allowDangerous: true) + "（危险操作仍需逐次确认）")));
+        p.Rows.Add(new LinkRow("撤销已配对 token", "Rx.Code",
+            () => { app.Mcp.RevokeToken(); app.Toast("已撤销 MCP token"); }));
+        foreach (var pending in app.Mcp.Pending)
+        {
+            var captured = pending;
+            p.Rows.Add(new LinkRow("待确认：" + captured.Summary, "Rx.Code",
+                () => { app.Mcp.ApproveConfirmation(captured.Id); app.Toast("已批准，agent 带 confirmation_id 再次调用即执行"); },
+                subtitle: "点按批准 · 编号 " + captured.Id));
+            p.Rows.Add(new LinkRow("拒绝：" + captured.Summary, "Rx.Code",
+                () => { app.Mcp.RejectConfirmation(captured.Id); app.Toast("已拒绝"); }));
+        }
+        return p;
+    }
+
     // ── 帮助与关于 ──
     public static SettingsPageViewModel Help(AppServices app)
     {
         var p = new SettingsPageViewModel(app, T("settings.help")) { Footer = Loc.T("common.version", Branding.Brand.Version) };
         p.Rows.Add(new LinkRow(T("settings.help.center"), "Rx.QuestionMarkCircled", () => p.ComingSoon(T("settings.help.center"))));
         p.Rows.Add(new LinkRow(T("settings.help.report"), "Rx.EnvelopeClosed", () => p.ComingSoon(T("settings.help.report"))));
-        p.Rows.Add(new LinkRow(Loc.T("settings.help.visit", "v/bugs"), "Rx.Code", () => p.ComingSoon("v/bugs")));
+        p.Rows.Add(new LinkRow(Loc.T("settings.help.visit", "v/bugs"), "Rx.Code",
+            () => Community.CommunityViewModel.OpenById(app, "1112")));
         p.Rows.Add(new SectionRow(T("settings.help.about")));
         p.Rows.Add(new LinkRow(T("info.rules.title"), "Rx.FileText", () => app.Nav.Push(Shell.InfoPageViewModel.For(app, "rules")!)));
         p.Rows.Add(new LinkRow(T("info.privacy.title"), "Rx.LockClosed", () => app.Nav.Push(Shell.InfoPageViewModel.For(app, "privacy")!)));
@@ -301,7 +392,6 @@ public static class SettingsPages
         p.Rows.Add(new LinkRow(T("info.yunhu-agreement.title"), "Rx.Person", () => app.Nav.Push(Shell.InfoPageViewModel.For(app, "yunhu-agreement")!)));
         p.Rows.Add(new LinkRow(T("info.yunhu-privacy.title"), "Rx.LockClosed", () => app.Nav.Push(Shell.InfoPageViewModel.For(app, "yunhu-privacy")!)));
         p.MoreRows.Add(new LinkRow(T("info.credits.title"), "Rx.FileText", () => app.Nav.Push(Shell.InfoPageViewModel.For(app, "credits")!)));
-        p.MoreRows.Add(new LinkRow(T("settings.help.exportVideoLog"), "Rx.InfoCircled", () => p.ComingSoon(T("settings.help.exportVideoLog"))));
         return p;
     }
 }

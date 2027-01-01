@@ -38,10 +38,10 @@ public sealed class ComposeAttachment
     {
         Kind = AttachmentKind.Crosspost, SourceId = p.Id,
         // 默认主板块（baId=0）没有板块头像/名字：用作者头像，meta 不带 v/。
-        AvatarUrl = p.IsDefaultBoard ? p.AuthorAvatar : p.SubynhuitIcon,
-        Header = p.IsDefaultBoard ? p.Author : "v/" + p.Subynhuit,
+        AvatarUrl = !p.HasKnownBoard ? p.AuthorAvatar : p.SubynhuitIcon,
+        Header = !p.HasKnownBoard ? p.Author : "v/" + p.Subynhuit,
         Age = Loc.Age(p.Age), Title = p.Title, Body = p.BodyNoFlair, SuggestedTitle = p.Title,
         ThumbUrl = p.IsVideo ? (p.VideoFrames is { Count: > 0 } f ? f[0] : p.Image) : p.Image,
-        MetaLine = p.IsDefaultBoard ? $"{Loc.Age(p.Age)} • {p.Author}" : $"v/{p.Subynhuit} • {Loc.Age(p.Age)} • {p.Author}",
+        MetaLine = !p.HasKnownBoard ? $"{Loc.Age(p.Age)} • {p.Author}" : $"v/{p.Subynhuit} • {Loc.Age(p.Age)} • {p.Author}",
     };
 }

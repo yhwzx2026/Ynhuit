@@ -32,7 +32,7 @@
         <StackPanel VerticalAlignment="Top" c:SafeArea.TopMargin="32">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
                 <c:BrandLogo Width="40" Height="40" />
-                <TextBlock Text="ynhuit" FontSize="36" FontWeight="Black" Foreground="#22D36B"
+                <TextBlock Text="Ynhuit" FontSize="36" FontWeight="Black" Foreground="#22D36B"
                            VerticalAlignment="Center" Margin="0,-6,0,0" />
             </StackPanel>
             <!-- 标语保持一行：窄屏（≤360dp）整体等比缩小，不会折出孤字 -->

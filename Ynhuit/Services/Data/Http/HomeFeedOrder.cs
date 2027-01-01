@@ -35,12 +35,17 @@ public static class HomeFeedOrder
     /// fresh 加载重排：置顶（原顺序）+ 新帖（最多 3 条、按时间倒序）+ 其余洗牌。
     /// 不改输入列表，返回新列表；输入为空直接返回空列表。
     /// </summary>
-    public static List<PostDto> Reorder(List<PostDto> items, DateTimeOffset now, Random? rng = null)
+    /// <summary>云湖全局置顶帖 id（首页首位）。</summary>
+    public const string GlobalPinnedPostId = "1074";
+
+    public static List<PostDto> Reorder(List<PostDto> items, DateTimeOffset now, Random? rng = null, bool pinGlobal = true)
     {
         if (items.Count == 0) return new List<PostDto>();
         rng ??= Random.Shared;
-        var stickied = items.Where(p => p.IsStickied).ToList();
-        var rest = items.Where(p => !p.IsStickied).ToList();
+        // 关掉「首页显示云湖全局置顶帖」：1074 不固定占位，进普通池按新帖/随机逻辑任意位置或不出现
+        bool Pinned(PostDto p) => p.IsStickied && (pinGlobal || p.Id != GlobalPinnedPostId);
+        var stickied = items.Where(Pinned).ToList();
+        var rest = items.Where(p => !Pinned(p)).ToList();
         var fresh = rest.Where(p => IsFresh(p, now)).OrderByDescending(p => p.CreatedAt).Take(MaxFresh).ToList();
         var freshIds = new HashSet<string>(fresh.Select(p => p.Id));
         var remaining = rest.Where(p => !freshIds.Contains(p.Id)).ToList();

@@ -92,16 +92,8 @@
             </Button>
             <Border Classes="sep" />
 
-            <Button Classes="dhead" Command="{Binding OpenCommand}" CommandParameter="games">
-                <DockPanel><PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" /><TextBlock Text="{loc:Tr drawer.games}" /></DockPanel>
-            </Button>
-            <Border Classes="sep" />
             <Button Classes="dhead" Command="{Binding OpenCommand}" CommandParameter="pro">
                 <DockPanel><PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" /><TextBlock Text="Ynhuit Pro" /></DockPanel>
-            </Button>
-            <Border Classes="sep" />
-            <Button Classes="dhead" Command="{Binding OpenCommand}" CommandParameter="resources">
-                <DockPanel><PathIcon DockPanel.Dock="Right" Data="{StaticResource Ph.CaretRight}" /><TextBlock Text="{loc:Tr drawer.resources}" /></DockPanel>
             </Button>
             <Border Classes="sep" />
 
@@ -172,8 +164,8 @@
                     <DockPanel><PathIcon Data="{StaticResource Ph.Scroll}" /><TextBlock Classes="t" Text="{loc:Tr info.credits.title}" /></DockPanel>
                 </Button>
             </StackPanel>
-            <Border Classes="sep" Margin="0,6,0,0" />
-            <Button Classes="drow" Command="{Binding OpenDevHomeCommand}">
+            <Border Classes="sep" Margin="0,6,0,0" IsVisible="{Binding ShowDevHome}" />
+            <Button Classes="drow" Command="{Binding OpenDevHomeCommand}" IsVisible="{Binding ShowDevHome}">
                 <DockPanel><PathIcon Data="{StaticResource Ph.Bug}" /><TextBlock Classes="t" Text="{loc:Tr drawer.devPreview}" /></DockPanel>
             </Button>
         </StackPanel>

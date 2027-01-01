@@ -38,7 +38,7 @@
     </Style>
 
     <!-- 帖子操作栏里的描边胶囊容器 -->
-    <!-- 参考客户端 实测：投票/评论胶囊高约 28-30dp（原 40 太高） -->
+    <!-- 实测：投票/评论胶囊高约 28-30dp（原 40 太高） -->
     <Style Selector="Border.action-pill">
         <Setter Property="Height" Value="30" />
         <Setter Property="CornerRadius" Value="15" />
@@ -72,8 +72,13 @@
         <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonPrimary}" />
         <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.OnButtonPrimary}" />
     </Style>
-    <Style Selector="Button#SendButton:disabled /template/ ContentPresenter">
+    <Style Selector="Button#SendButton:disabled">
         <Setter Property="Background" Value="{DynamicResource Dx.Brush.ButtonSecondary}" />
         <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <!-- ContentPresenter 铺底是方块，禁用底色只走按钮自己的圆角底 -->
+    <Style Selector="Button#SendButton:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 </Styles>

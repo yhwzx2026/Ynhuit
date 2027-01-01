@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace Ynhuit.ViewModels.Post;
 
@@ -8,15 +9,21 @@ public enum VoteState { None, Up, Down }
 /// <summary>赞/踩：再次点击同一方向取消。帖子和评论共用。</summary>
 public partial class VoteViewModel : ObservableObject
 {
-    private readonly int _baseScore;
+    private int _baseScore;
     private readonly System.Action<int>? _onVote;
+    private readonly string? _postId;
     private bool _init = true;
+    private bool _syncing;
 
     /// <param name="onVote">用户点赞/踩后回调（1 / -1 / 0），用于提交到后端；界面先乐观更新。</param>
-    public VoteViewModel(int score, VoteState initial = VoteState.None, System.Action<int>? onVote = null)
+    /// <param name="postId">帖子 Id（评论传 null）：投票后广播 PostVoteChangedMessage，
+    /// 信息流卡片/详情/媒体查看器同帖即时同步。</param>
+    public VoteViewModel(int score, VoteState initial = VoteState.None, System.Action<int>? onVote = null,
+        string? postId = null)
     {
         _baseScore = score - (initial == VoteState.Up ? 1 : initial == VoteState.Down ? -1 : 0);
         _onVote = onVote;
+        _postId = postId;
         State = initial;
         _init = false;
     }
@@ -26,7 +33,23 @@ public partial class VoteViewModel : ObservableObject
 
     partial void OnStateChanged(VoteState value)
     {
-        if (!_init) _onVote?.Invoke(value == VoteState.Up ? 1 : value == VoteState.Down ? -1 : 0);
+        if (_init || _syncing) return;
+        var dir = value == VoteState.Up ? 1 : value == VoteState.Down ? -1 : 0;
+        _onVote?.Invoke(dir);
+        if (!string.IsNullOrEmpty(_postId))
+            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(
+                new PostVoteChangedMessage(_postId, dir, Score, this));
+    }
+
+    /// <summary>套用别处（信息流/详情）同帖的投票结果：只改显示，不重复提交后端、不再广播。</summary>
+    public void SyncFrom(int dir, int score)
+    {
+        _baseScore = score - dir;
+        _syncing = true;
+        try { State = FromDir(dir); }
+        finally { _syncing = false; }
+        OnPropertyChanged(nameof(Score));
+        OnPropertyChanged(nameof(ScoreText));
     }
 
     [ObservableProperty]

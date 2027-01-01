@@ -9,7 +9,7 @@ using Ynhuit.Services.Data;
 namespace Ynhuit.ViewModels.Profile;
 
 /// <summary>
-/// 编辑个人资料。跟随全局主题（2026-12-13 按 参考客户端 深色编辑页改版，深底大圆角输入框；
+/// 编辑个人资料。跟随全局主题（2026-12-13 按深色编辑页版式改版，深底大圆角输入框；
 /// 不再固定浅色）。云湖字段：头像 edit-avatar proto、昵称 edit-nickname proto、
 /// 个性签名/性别(1男2女3其他)/生日(Unix 秒)/所在地(省市区+locationCode) 走 save-user-data；
 /// 预填走 GetMeAsync（user/info + get-user-data 合并）。

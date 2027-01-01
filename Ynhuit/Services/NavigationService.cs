@@ -14,7 +14,9 @@ namespace Ynhuit.Services;
 /// 对外 API 不变（95 处 Nav.Push/SetRoot/Replace/PopToRoot/GoBack 调用点不动）；
 /// 内部把 VM 栈镜像到 NavigationPage 的 Page 栈：每个 VM 的 View 用薄 ContentPage
 /// 包一层再 push（不改 73 个视图的根元素），全页 HasNavigationBar=false（顶栏还是我们自己画的），
-/// 转场显式传 null（无动画，与原来瞬间切换一致）。
+/// 大页面默认转场：淡入+轻微位移/缩放 240ms（FadeSlidePageTransition，
+/// 2026-12-31 修硬切生硬）；减少动效开关开时瞬间切换。搜索 morph 等显式传
+/// null 的入口保持无转场，SetRoot（底部 Tab 切换）保持瞬间。
 /// 导航操作串行化：NavigationPage 在 IsNavigating 期间会静默丢弃新的 Push/Pop，
 /// 所以所有操作排队、一次只跑一个；返回只走 MainViewModel.HandleBack() 一条路
 /// （NavigationPage 本身不接 TopLevel.BackRequested，不会双重 pop，实测见 snap navtest）。
@@ -27,6 +29,12 @@ public partial class NavigationService : ObservableObject
     private readonly List<ViewModelBase> _ordered = new();
 
     private readonly Queue<Func<Task>> _ops = new();
+
+    // 全局返回：单次逐级退栈；短时间（1.5s 窗口）连续三次直接回 dock 顶层（栈底）。
+    // 所有返回入口（系统返回键/手势经 MainViewModel.HandleBack、页内返回钮）都走 GoBack，统一计数；
+    // Push/SetRoot/Replace 重置计数，程序化退栈与手动返回同规则。
+    private readonly List<DateTime> _backPresses = new();
+    private static readonly TimeSpan BackTripleWindow = TimeSpan.FromMilliseconds(1500);
     private bool _pumping;
     private NavigationPage? _host;
 
@@ -46,7 +54,7 @@ public partial class NavigationService : ObservableObject
         if (_host == host) return;
         _host = host;
         host.IsGestureEnabled = false;   // 边缘右滑返回先关，只走 HandleBack
-        host.PageTransition = null;      // 转场显式关（与原来瞬间切换一致）
+        host.PageTransition = null;      // 默认转场关：每次操作显式传（见 DefaultTransition）
         host.ModalTransition = null;
         // 回退到前台的页面若在上次字号切换后没重建过，在这里重建（见 _stalePages）
         host.Popped += (_, _) => RebuildStaleTop();
@@ -140,12 +148,20 @@ public partial class NavigationService : ObservableObject
         });
     }
 
-    public void Push(ViewModelBase page) => Push(page, null);
+    private static readonly Avalonia.Animation.IPageTransition FadeSlide =
+        new Controls.Motion.FadeSlidePageTransition();
 
-    /// <summary>带官方页面转场的 Push（搜索页打开用 CrossFade 150ms，与微交互 0.12–0.2s 令牌一致）；
-    /// 不传转场时仍是 null（瞬间切换，其余 90 多处调用点行为不变）。</summary>
+    /// <summary>大页面默认转场；减少动效时 null（瞬间切换）。</summary>
+    private static Avalonia.Animation.IPageTransition? DefaultTransition() =>
+        Controls.Motion.MotionPrefs.Reduced ? null : FadeSlide;
+
+    public void Push(ViewModelBase page) => Push(page, DefaultTransition());
+
+    /// <summary>显式转场的 Push：搜索 morph 入口传 null（变形取代转场），
+    /// 其余大页面走无参 Push 的默认淡入位移转场。</summary>
     public void Push(ViewModelBase page, Avalonia.Animation.IPageTransition? transition)
     {
+        _backPresses.Clear();
         if (Current is not null) _back.Push(Current);
         Current = page;
         _ordered.Add(page);
@@ -162,6 +178,7 @@ public partial class NavigationService : ObservableObject
     /// 所以换根必须先 PopToRoot 再 Replace；只有空栈时设 Content 才建根。</summary>
     public void SetRoot(ViewModelBase page)
     {
+        _backPresses.Clear();
         _back.Clear();
         Current = page;
         _ordered.Clear();
@@ -175,6 +192,7 @@ public partial class NavigationService : ObservableObject
                 _host.Content = Wrap(page);
                 return;
             }
+            // 底部 Tab 切换保持瞬间（不走大页面转场，避免切 Tab 拖泥带水）
             await _host.PopToRootAsync(null);
             await _host.ReplaceAsync(Wrap(page), null);
         });
@@ -190,7 +208,7 @@ public partial class NavigationService : ObservableObject
         {
             if (_host is null) return;
             if (_host.StackDepth == 0) { _host.Content = Wrap(page); return; }   // 空栈时 ReplaceAsync 是 no-op，改设 Content 建根
-            await _host.ReplaceAsync(Wrap(page), null);
+            await _host.ReplaceAsync(Wrap(page), DefaultTransition());
         });
     }
 
@@ -205,20 +223,29 @@ public partial class NavigationService : ObservableObject
         Enqueue(async () =>
         {
             if (_host is null) return;
-            await _host.PopToRootAsync(null);
+            await _host.PopToRootAsync(DefaultTransition());
         });
     }
 
     public bool GoBack()
     {
-        if (_back.Count == 0) return false;
+        if (_back.Count == 0) { _backPresses.Clear(); return false; }
+        var now = DateTime.UtcNow;
+        _backPresses.RemoveAll(t => now - t > BackTripleWindow);
+        _backPresses.Add(now);
+        if (_backPresses.Count >= 3)
+        {
+            _backPresses.Clear();
+            PopToRoot();   // 连续三次：回 dock 顶层
+            return true;
+        }
         Current = _back.Pop();
         _ordered.RemoveAt(_ordered.Count - 1);
         OnPropertyChanged(nameof(CanGoBack));
         Enqueue(async () =>
         {
             if (_host is null) return;
-            await _host.PopAsync(null);
+            await _host.PopAsync(DefaultTransition());
         });
         return true;
     }

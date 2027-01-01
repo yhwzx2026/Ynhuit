@@ -11,6 +11,8 @@
                     Command="{Binding BackCommand}" IsVisible="{Binding IsPage}" />
             <TextBlock Classes="title" Text="{Binding Heading}" Margin="16,6,0,6" VerticalAlignment="Center" />
         </DockPanel>
+        <Button DockPanel.Dock="Bottom" Content="加载更多" HorizontalAlignment="Center" Margin="0,8"
+                Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" />
         <ScrollViewer c:DockInset.PadBottom="True">
             <ItemsControl ItemsSource="{Binding Rows}" Classes="dx-content">
                 <ItemsControl.ItemTemplate>

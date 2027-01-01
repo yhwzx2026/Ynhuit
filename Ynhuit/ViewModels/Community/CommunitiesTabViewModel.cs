@@ -11,11 +11,11 @@ public sealed record CommunityRow(CommunityInfo Info, string? Blurb = null)
     public string Title => "v/" + Info.Name;
     public string? IconUrl => Info.Icon;
     public bool HasIcon => !string.IsNullOrEmpty(Info.Icon);
-    public string Subtitle => Blurb ?? Info.StatsLine ?? "";
+    public string Subtitle => Blurb ?? ((Info.IsSubscribed ? "已关注 · " : "") + (Info.StatsLine ?? ""));
 }
 
-/// <summary>已加入的社区列表（ICommunityService.GetMyCommunitiesAsync）。
-/// 2026-11-02 起不再是底部 Tab：从左侧抽屉「全部社区」以普通页面打开（IsPage = 显示返回按钮）。</summary>
+/// <summary>全部社区 = 官方全部板块（GetAllCommunitiesAsync 分页），与侧栏「你的社区」=关注列表严格区分。
+/// 从左侧抽屉「全部社区」以普通页面打开（IsPage = 显示返回按钮）。</summary>
 public partial class CommunitiesTabViewModel : ViewModelBase
 {
     private readonly AppServices _app;
@@ -27,11 +27,24 @@ public partial class CommunitiesTabViewModel : ViewModelBase
     {
         _app = app;
         IsDiscover = discover;
+        var bus = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default;
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<CommunitiesTabViewModel, Ynhuit.ViewModels.Post.CommunityFollowChangedMessage>(bus, this, (r, m) =>
+        {
+            for (var i = 0; i < r.Rows.Count; i++)
+            {
+                if (!string.Equals(m.Community, r.Rows[i].Info.Name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                r.Rows[i].Info.IsSubscribed = m.Subscribed;
+                r.Rows[i] = r.Rows[i] with { };   // 行是 record，换新实例刷新「已关注」副标题
+            }
+        });
         _ = RefreshAsync();
     }
 
     public bool IsDiscover { get; }
-    public string Heading => IsDiscover ? "社区推荐" : "社区";
+    public string Heading => IsDiscover ? "社区推荐" : "全部社区";
+    private string? _cursor;
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    public partial bool HasMore { get; private set; }
 
     /// <summary>作为独立页面打开（顶栏有返回按钮）。</summary>
     public bool IsPage { get; init; }
@@ -50,9 +63,27 @@ public partial class CommunitiesTabViewModel : ViewModelBase
             foreach (var p in await _app.Data.Search.GetPopularCommunitiesAsync()) Rows.Add(new CommunityRow(p.Community, p.Blurb));
             return;
         }
-        var list = await _app.Data.Communities.GetMyCommunitiesAsync();
-        foreach (var c in list) Rows.Add(new CommunityRow(c));
+        var page = await _app.Data.Communities.GetAllCommunitiesAsync();
+        _cursor = page.NextCursor;
+        HasMore = page.HasMore;
+        foreach (var c in page.Items) Rows.Add(new CommunityRow(c));
     });
+
+    [RelayCommand]
+    private async Task LoadMoreAsync()
+    {
+        if (!HasMore || _cursor is null) return;
+        try
+        {
+            var page = await _app.Data.Communities.GetAllCommunitiesAsync(_cursor);
+            _cursor = page.NextCursor;
+            HasMore = page.HasMore;
+            var seen = new System.Collections.Generic.HashSet<string>();
+            foreach (var r in Rows) seen.Add(r.Info.Id);
+            foreach (var c in page.Items) if (seen.Add(c.Id)) Rows.Add(new CommunityRow(c));
+        }
+        catch (System.Exception e) { _app.ReportError(e); }
+    }
 
     [RelayCommand]
     private void Open(CommunityRow row) => CommunityViewModel.Open(_app, row.Info.Name, row.Info);

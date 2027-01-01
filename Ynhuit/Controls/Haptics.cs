@@ -15,7 +15,7 @@ namespace Ynhuit.Controls;
 /// - 只在「按下」时触发一次（PointerPressed / :pressed 出现时），不要等 Click，松手再震就晚了；
 /// - 同一按压只震一次：<see cref="Haptics.Tick"/> 内部有 50ms 合并窗口，同一按压经 BreathFeedback + Jelly
 ///   两条路径触发时第二记会被丢弃；松手、拖动、滚动、拉伸不补震；
-/// - 震动不跟随 <see cref="Motion.MotionPrefs.Reduced"/>：玻璃 Off 时 Reduced 恒为真、Jelly 形变已退化，
+/// - 震动不跟随 <see cref="Motion.MotionPrefs.Reduced"/>：减少动效时 Jelly 形变退化，
 ///   但按压的触感仍要给——震动不是视觉动效；
 /// - 所有调用都包 try/catch：无马达、缺 VIBRATE 权限、厂商 ROM 异常时静默跳过，绝不影响 UI。
 /// </summary>

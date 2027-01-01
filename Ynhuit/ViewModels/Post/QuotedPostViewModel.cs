@@ -42,7 +42,7 @@ public sealed partial class QuotedPostViewModel : ViewModelBase
     /// <summary>微卡是否显示：有引用链接就显示（拉取中/失败是占位态，不先藏后闪）。</summary>
     public bool HasCrosspost => QuotedPostId is not null || Crosspost is not null;
     public string CrosspostMeta => Crosspost is { } x
-        ? x.IsDefaultBoard ? $"{Loc.Age(x.Age)} • {x.Author}" : $"v/{x.Subynhuit} • {Loc.Age(x.Age)} • {x.Author}"
+        ? !x.HasKnownBoard ? $"{Loc.Age(x.Age)} • {x.Author}" : $"v/{x.Subynhuit} • {Loc.Age(x.Age)} • {x.Author}"
         : "";
     public string CrosspostStats => Crosspost is { } x
         ? Loc.P("post.votes", x.Score, Format.Count(x.Score)) + " • " + Loc.P("post.comments", x.CommentCount, Format.Count(x.CommentCount))
@@ -93,12 +93,21 @@ public sealed partial class QuotedPostViewModel : ViewModelBase
         if (parent is not null && await IsHiddenCarrierAsync(parent))
         {
             if (_wantedId != id) return;
-            Crosspost = null;
-            QuotedPostId = null;
+            ScrollGate.PostWhenIdle("quoted-apply:" + id, () =>
+            {
+                if (_wantedId != id) return;
+                Crosspost = null;
+                QuotedPostId = null;
+            });
             return;
         }
-        if (parent is not null) Crosspost = parent;
-        else QuotedFailed = true;
+        // 回填会改卡高：滚动中攒到停稳再应用（触发时过了闸门不代表回来时没在滚）
+        ScrollGate.PostWhenIdle("quoted-apply:" + id, () =>
+        {
+            if (_wantedId != id) return;
+            if (parent is not null) Crosspost = parent;
+            else QuotedFailed = true;
+        });
     }
 
     private async Task HideIfCarrierAsync(string id, CrosspostParent parent)

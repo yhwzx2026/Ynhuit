@@ -1,7 +1,7 @@
 // 云湖账户登录（Ynhuit 里唯一登录方式，叫“云湖账户登录”）。
-// 流程（探针 ~/workspace/reverse/yunhu/verification-probe.md）：
+// 流程：
 //   手机号：StartPhoneAsync 取图片验证码 → SendPhoneCodeAsync（解法 + captcha id → 发短信）
-//           → VerifyPhoneAsync（短信码 → token；未注册手机号自动注册，失败提示含“注册”时再试 注册回退接口）
+//           → VerifyPhoneAsync（短信码 → token；未注册手机号的注册接口未公开，暂未开放）
 //   邮箱：只有邮箱 + 密码登录（email-login），没有邮箱注册、没有邮箱验证码登录。
 // token 说明：云湖没有 refresh 接口，token 过期时间未知；会话的 RefreshToken / ExpiresIn 始终为 null，
 // 所以 AuthServiceBase 的刷新逻辑自然不触发——token 失效时接口返回 -101（按 401 走），
@@ -25,9 +25,20 @@ public sealed class YunhuAuthService : AuthServiceBase
     public YunhuAuthService(YunhuApiClient client, ISessionStore store) : base(store)
     {
         _client = client;
-        // 启动时从已存会话恢复 token；之后会话每次变化（登录 / 退出 / 隐身 / 换账户）都同步
+        // 启动时从已存会话恢复 token 与身份；之后会话每次变化（登录 / 退出 / 隐身 / 换账户）都同步。
+        // 身份必须一起恢复：以前只恢复 token，CurrentUserId 冷启动为 null，
+        // 首页磁盘缓存按账号校验时对不上被整份丢弃，接口一抖就只剩“加载失败”。
+        SyncClientIdentity();
+        SessionChanged += (_, _) => SyncClientIdentity();
+    }
+
+    private void SyncClientIdentity()
+    {
         _client.SetToken(Session?.AccessToken);
-        SessionChanged += (_, _) => _client.SetToken(Session?.AccessToken);
+        var account = Session?.Account;
+        _client.CurrentUserId = account is not null && long.TryParse(account.Id, out var uid) && uid > 0 ? uid : null;
+        _client.CurrentUserName = string.IsNullOrWhiteSpace(account?.Name) ? null : account.Name;
+        _client.CurrentUserAvatar = string.IsNullOrWhiteSpace(account?.Avatar) ? null : account.Avatar;
     }
 
     private static ApiException Unsupported() => new(HttpCompat.PendingMessage, 501, null, "unsupported");
@@ -63,8 +74,16 @@ public sealed class YunhuAuthService : AuthServiceBase
 
     public override async Task<AuthResponse> VerifyPhoneAsync(string challengeId, string code, bool marketingOptIn, CancellationToken ct = default)
     {
-        // 未注册手机号验证后自动注册；注册回退接口未公开，暂不接入。
-        JsonObject resp = await _client.VerificationLoginAsync(_phone, code, ct).ConfigureAwait(false);
+        JsonObject resp;
+        try
+        {
+            resp = await _client.VerificationLoginAsync(_phone, code, ct).ConfigureAwait(false);
+        }
+        catch (ApiException e) when (e.Message.Contains("注册", StringComparison.Ordinal))
+        {
+            // 注册接口未公开：未注册手机号暂未开放注册，明示而不是假装登录成功。
+            throw new ApiException("该手机号尚未注册，注册暂未开放。", 501, null, "unsupported");
+        }
         var token = TokenOf(resp);
         var account = await BuildAccountAsync(token, _phone, ct).ConfigureAwait(false);
         return Accept(new AuthResponse { AccessToken = token, RefreshToken = null, ExpiresIn = null, Account = account, IsNewUser = false });
@@ -116,7 +135,11 @@ public sealed class YunhuAuthService : AuthServiceBase
         _client.SetToken(token);
         try
         {
-            var info = await _client.GetUserInfoAsync(ct).ConfigureAwait(false);
+            // token 已拿到即登录成功：资料拉取限时 10 秒，失败/超时用 fallback 账户进主页，
+            // 真实资料由启动刷新后台重试，不挡登录、不误报网络失败。
+            using var infoCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            infoCts.CancelAfter(TimeSpan.FromSeconds(10));
+            var info = await _client.GetUserInfoAsync(infoCts.Token).ConfigureAwait(false);
             if (info is not null)
             {
                 var name = YunhuJson.GetStr(info, "name");

@@ -23,6 +23,8 @@ public interface IVideoWebViewHost
     void LoadHtml(string html, Uri baseUri);
     /// <summary>停掉当前加载/播放（切走、暂停时调；宿主本身不销毁，留给下次复用）。</summary>
     void StopLoading();
+    /// <summary>在当前页执行 JS 并取字符串结果（音乐进度条 seek/查进度用）；失败返回 null。</summary>
+    System.Threading.Tasks.Task<string?> ExecuteScriptAsync(string script);
     /// <summary>主页面加载失败（断网、解析不出等）：卡片据此切到兜底图。</summary>
     event EventHandler? LoadFailed;
     /// <summary>主页面一次导航完成（最终地址 + 是否成功）：文档卡据此识别登录墙降级超链接。</summary>
@@ -70,6 +72,9 @@ public sealed class VideoPlayerPool
 
     private IVideoWebViewHost? _host;
     private IWebViewSlot? _slot;
+    /// <summary>当前宿主正在播的地址/HTML 标识：同槽换歌（胶囊下一首 Spotify/YTM）
+    /// 地址不同必须重载，原来同槽直接返回成功、旧歌继续播新标题（2026-12-19 修）。</summary>
+    private string? _currentKey;
 
     /// <summary>当前挂着宿主的卡片（没有时为 null）。</summary>
     public IWebViewSlot? CurrentSlot => _slot;
@@ -91,9 +96,9 @@ public sealed class VideoPlayerPool
         => embed.EmbedUrl is not null && TryShow(card, embed.EmbedUrl, webNavigation: false);
 
     /// <summary>在指定视频卡上播一段 HTML 播放页（AcFun m3u8）；无平台宿主返回 false。</summary>
-    public bool TryPlayHtml(VideoEmbedCard card, string html)
+    public bool TryPlayHtml(IWebViewSlot card, string html)
     {
-        if (_slot == card && _host is not null) return true;
+        // 同槽换内容（胶囊下一首）必须重载，不能因同 slot 直接返回。
         Stop();
         if (_host is null)
         {
@@ -103,6 +108,7 @@ public sealed class VideoPlayerPool
             _host.Navigated += OnHostNavigated;
         }
         _slot = card;
+        _currentKey = "html:" + html.GetHashCode(StringComparison.Ordinal);
         card.AttachWebView(_host.View);
         _host.LoadHtml(html, VideoPlayerWeb.YouTubeBaseUri);
         return true;
@@ -114,7 +120,7 @@ public sealed class VideoPlayerPool
     /// </summary>
     public bool TryShow(IWebViewSlot slot, string url, bool webNavigation)
     {
-        if (_slot == slot && _host is not null) return true;
+        if (_slot == slot && _host is not null && _currentKey == url) return true;
         Stop();
         if (_host is null)
         {
@@ -124,6 +130,7 @@ public sealed class VideoPlayerPool
             _host.Navigated += OnHostNavigated;
         }
         _slot = slot;
+        _currentKey = url;
         slot.AttachWebView(_host.View);
         _host.Load(url, webNavigation);
         return true;
@@ -132,6 +139,7 @@ public sealed class VideoPlayerPool
     /// <summary>停：当前卡片摘下宿主、宿主停掉加载（宿主实例保留，下次复用）。</summary>
     public void Stop()
     {
+        _currentKey = null;
         if (_slot is not null)
         {
             var slot = _slot;
@@ -140,6 +148,10 @@ public sealed class VideoPlayerPool
         }
         try { _host?.StopLoading(); } catch { /* 平台宿主异常不抛到 UI */ }
     }
+
+    /// <summary>当前宿主页执行 JS（音乐 seek/进度）；无宿主返回 null。</summary>
+    public System.Threading.Tasks.Task<string?> ExecuteScriptAsync(string script)
+        => _host?.ExecuteScriptAsync(script) ?? System.Threading.Tasks.Task.FromResult<string?>(null);
 
     private void OnHostLoadFailed(object? sender, EventArgs e)
     {

@@ -50,6 +50,40 @@ public partial class App : Application
         WriteCrashLog(kind, text);
     }
 
+    // ---- 外部媒体（视频）解析日志：独立 video.log，开发者选项导出 ----
+    private static string VideoLogPath()
+    {
+        try { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ynhuit", "video.log"); }
+        catch { return ""; }
+    }
+
+    /// <summary>记一条外部媒体解析记录（平台/目标/结果/失败原因）；不记签名播放链接全文。</summary>
+    public static void LogVideo(string text)
+    {
+        try
+        {
+            var path = VideoLogPath();
+            if (path.Length == 0) return;
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            lock (_crashLogGate)
+                File.AppendAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [video] {text}\n");
+        }
+        catch { /* 日志本身绝不能再抛 */ }
+    }
+
+    /// <summary>导出日志全文（带版本/时间头）；文件不存在返回只有头的文本，不假装有记录。</summary>
+    public static string ReadLogForExport(bool video)
+    {
+        var head = $"Ynhuit {Branding.Brand.Version} {(video ? "video" : "app")} log exported {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n";
+        try
+        {
+            var path = video ? VideoLogPath() : CrashLogPath();
+            return head + (path.Length > 0 && File.Exists(path) ? File.ReadAllText(path) : "(no records)\n");
+        }
+        catch (System.Exception e) { return head + "(read failed: " + e.Message + ")\n"; }
+    }
+
     /// <summary>UI 线程异常的可视出口：MainViewModel 构造时把这里接到 AppServices.Toast，
     /// 这样布局/渲染期抛错也不再静默（2026-12-03 搜索胶囊“点不动能说话”）。赋值而非 +=，旧实例不会残留。</summary>
     public static Action<string>? UiErrorToast { get; set; }
@@ -109,7 +143,8 @@ public partial class App : Application
         // 多语言：按设置（跟随系统 / 简体中文 / English）发布词典资源，{loc:Tr} 和 Loc.T 依赖它
         Services.Loc.Init();
 #if DEBUG
-        this.AttachDeveloperTools();
+        // 开发者工具挂载失败绝不能拖死启动（Android 上无桌面窗口环境）
+        try { this.AttachDeveloperTools(); } catch { }
 #endif
     }
 

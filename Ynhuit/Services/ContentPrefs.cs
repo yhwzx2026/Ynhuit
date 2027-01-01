@@ -61,7 +61,7 @@ public static class ContentPrefs
     /// <summary>字体大小选项 → 字号系数（再乘系统字体缩放，总系数限制在 FontScale.Min~Max）。</summary>
     public static double FontFactor(string label) => label switch
     {
-        "小" => 0.9,   // i18n:keep 规范值
+        "小" => 0.8,   // i18n:keep 规范值（2026-12-31：0.9 与默认差距太小，最小档再降）
         "大" => 1.15,   // i18n:keep 规范值
         "特大" => 1.3,   // i18n:keep 规范值
         _ => 1.0,

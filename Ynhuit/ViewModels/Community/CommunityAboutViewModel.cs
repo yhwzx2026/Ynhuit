@@ -52,6 +52,14 @@ public partial class CommunityAboutViewModel : ViewModelBase, IFullBleedPage
         _app = app;
         Info = info;
         _owner = owner;
+        var bus = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default;
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<CommunityAboutViewModel, Ynhuit.ViewModels.Post.CommunityFollowChangedMessage>(bus, this, (r, m) =>
+        {
+            if (!string.Equals(m.Community, r.Info.Name, System.StringComparison.OrdinalIgnoreCase)) return;
+            r.Info.IsSubscribed = m.Subscribed;
+            r.OnPropertyChanged(nameof(IsSubscribed));
+            r.OnPropertyChanged(nameof(SubscribeText));
+        });
         _ = Load.RunAsync(async () =>
         {
             var a = await app.Data.Communities.GetAboutAsync(info.Name);

@@ -39,7 +39,7 @@
     <Panel>
     <Panel>
         <Grid>
-            <ScrollViewer Name="CommunityScroller" c:FeedScroll.Enabled="True" c:DockInset.PadBottom="True">
+            <ScrollViewer Name="CommunityScroller" c:FeedScroll.Enabled="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" IsScrollInertiaEnabled="True" c:DockInset.PadBottom="True">
                 <StackPanel>
                     <!-- 横幅 -->
                     <!-- 延伸到状态栏下；状态栏以下可见 78dp -->
@@ -268,7 +268,7 @@
                         </Button>
                     </DockPanel>
                     <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" />
-                    <ItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
+                    <c:FeedItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
                     <!-- 加载完成但什么都没有：空状态页（带重试），替掉原来那条 320 高的空白占位 -->
                     <c:EmptyState IsVisible="{Binding IsEmpty}" Icon="{StaticResource Ph.Tray}"
                                   Title="{loc:Tr empty.communityTitle}" Subtitle="{loc:Tr empty.communitySubtitle}"

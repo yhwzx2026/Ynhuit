@@ -161,6 +161,9 @@ public sealed class HttpCommunityService(ApiClient api) : ICommunityService
     public async Task<List<CommunityInfo>> GetMyCommunitiesAsync(CancellationToken ct = default) =>
         (await api.GetAsync("me/communities?limit=100", J.ListServerCommunity, ct).ConfigureAwait(false)).Select(ServerMappers.ToCommunity).ToList();
 
+    public async Task<PagedResult<CommunityInfo>> GetAllCommunitiesAsync(string? cursor = null, CancellationToken ct = default) =>
+        new() { Items = await GetMyCommunitiesAsync(ct).ConfigureAwait(false) };
+
     /// <summary>加入：POST /communities/{name}/join（返回社区）；退出：DELETE 同路径（204）。均无请求体。</summary>
     public Task SetSubscribedAsync(string name, bool subscribed, CancellationToken ct = default) =>
         api.SendAsync(subscribed ? HttpMethod.Post : HttpMethod.Delete, $"communities/{Q(name)}/join", ct);
@@ -454,11 +457,11 @@ public sealed class HttpInteractionService(ApiClient api) : IInteractionService
     public Task<ShareLink> GetShareLinkAsync(string thingId, CancellationToken ct = default) =>
         Pending(api.GetAsync($"things/{Q(thingId)}/share-link", J.ShareLink, ct));
 
-    public Task<AwardCatalog> GetAwardsAsync(string thingId, CancellationToken ct = default) =>
-        Pending(api.GetAsync($"things/{Q(thingId)}/awards", J.AwardCatalog, ct));
+    public Task<AwardCatalog> GetAwardsAsync(AwardTarget target, CancellationToken ct = default) =>
+        Pending(api.GetAsync($"things/{Q(target.PostId)}/awards", J.AwardCatalog, ct));
 
-    public Task GiveAwardAsync(string thingId, string awardId, string? message, CancellationToken ct = default) =>
-        Pending(api.SendAsync(HttpMethod.Post, $"things/{Q(thingId)}/awards", new GiveAwardRequest { AwardId = awardId, Message = message }, J.GiveAwardRequest, ct));
+    public Task GiveAwardAsync(AwardTarget target, string awardId, string? message, CancellationToken ct = default) =>
+        Pending(api.SendAsync(HttpMethod.Post, $"things/{Q(target.PostId)}/awards", new GiveAwardRequest { AwardId = awardId, Message = message }, J.GiveAwardRequest, ct));
 }
 
 public sealed class HttpComposeService(ApiClient api) : IComposeService
@@ -656,7 +659,19 @@ public sealed class HttpPendingUserChatService : IUserChatService
     public Task ForwardAsync(string msgId, int sourceChatType, IReadOnlyList<(string ChatId, int ChatType)> recipients, CancellationToken ct = default) =>
         throw new ApiException(HttpCompat.PendingMessage, 501, null, "unsupported");
 
-    public Task DismissAsync(string chatId, CancellationToken ct = default) =>
+    public Task DismissAsync(string chatId, long readUpToMs = 0, CancellationToken ct = default) =>
+        throw new ApiException(HttpCompat.PendingMessage, 501, null, "unsupported");
+
+    public Task<GroupInfo> GetGroupInfoAsync(string groupId, CancellationToken ct = default) =>
+        throw new ApiException(HttpCompat.PendingMessage, 501, null, "unsupported");
+
+    public Task JoinGroupAsync(string groupId, CancellationToken ct = default) =>
+        throw new ApiException(HttpCompat.PendingMessage, 501, null, "unsupported");
+
+    public Task<ShareTargetInfo> ResolveShareAsync(string key, string ts, CancellationToken ct = default) =>
+        throw new ApiException(HttpCompat.PendingMessage, 501, null, "unsupported");
+
+    public Task<string> CreateShareLinkAsync(string chatId, int chatType, string chatName, CancellationToken ct = default) =>
         throw new ApiException(HttpCompat.PendingMessage, 501, null, "unsupported");
 
     public Task<List<ChatMessage>> GetUpdatesAsync(string chatId, int chatType, long sinceMs, CancellationToken ct = default) =>

@@ -24,4 +24,7 @@
     <PackageReference Include="CSharpMath.Avalonia" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ynhuit.ListKit.Avalonia\Ynhuit.ListKit.Avalonia.csproj" />
+  </ItemGroup>
 </Project>

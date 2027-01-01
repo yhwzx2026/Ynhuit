@@ -38,20 +38,26 @@ public sealed class YunhuFeedService : IFeedService
     public async Task<PagedResult<PostDto>> GetHomeFeedAsync(string? cursor = null, CancellationToken ct = default, string? sort = null) =>
         await GetRecommendPageAsync(cursor, ct, reorderFresh: true).ConfigureAwait(false);
 
-    /// <summary>抽屉热门 / 最新页：同样走推荐接口（云湖没有 hot / new 之分），但不重排——洗牌只动主页 Tab。</summary>
+    /// <summary>侧栏流行 / 最新：流行按点赞（Score）递减、最新走 post-list typ=4 并按发布时间新到旧；
+    /// 都不走主页随机洗牌，同分/同时以发布时间、id 递减兜底，分页顺序稳定确定。</summary>
     public async Task<PagedResult<PostDto>> GetPopularFeedAsync(string sort = "hot", string? cursor = null, CancellationToken ct = default) =>
-        await GetRecommendPageAsync(cursor, ct, reorderFresh: false).ConfigureAwait(false);
+        await GetRecommendPageAsync(cursor, ct, reorderFresh: false, drawerSort: sort).ConfigureAwait(false);
 
-    private async Task<PagedResult<PostDto>> GetRecommendPageAsync(string? cursor, CancellationToken ct, bool reorderFresh)
+    private async Task<PagedResult<PostDto>> GetRecommendPageAsync(string? cursor, CancellationToken ct, bool reorderFresh, string? drawerSort = null)
     {
         var page = YunhuMappers.PageFromCursor(cursor);
         // 并行化（P0-1）：分区列表与推荐帖子一起发——以前先等 ba-list 再发 recommend，串行等 2 个 TTFB。
-        // 帖子先回来也不等分区缓存热完再映射：映射时分区名按当时已知的缓存解析，查不到回落“云湖”，
+        // 帖子先回来也不等分区缓存热完再映射：映射时分区名按当时已知的缓存解析，查不到留空走作者头部、补拉回填真名，
         // 但这里仍等 baTask 完成再映射——卡片在构造时就把分区名读进 Header，晚到的名字补不进去；
         // 并行本身已省掉一个完整 TTFB（取两者 max 而不是 sum）。EnsureBaCacheAsync 内部已吞异常，不会抛。
         var baTask = _client.EnsureBaCacheAsync(ct);
-        var resp = await _client.PostListRecommendAsync(YunhuMappers.PageSize, page, ct).ConfigureAwait(false);
-        await baTask.ConfigureAwait(false);
+        var resp = drawerSort == "new"
+            ? await _client.PostListAsync(0, YunhuMappers.PageSize, page, typ: 4, ct).ConfigureAwait(false)
+            : await _client.PostListRecommendAsync(YunhuMappers.PageSize, page, ct).ConfigureAwait(false);
+        // 分区名只是卡片头部文案：ba-list 慢/挂时不能把已回来的帖子堵在门外
+        // （以前无上限等，ba 挂满 30s 超时首屏就跟着挂）。等 0.8s 没好就先映射（2026-12-24 再缩，分区名后台补），
+        // 分区名留空，ba 缓存后台继续热、补拉回填，不显示假名。
+        await Task.WhenAny(baTask, Task.Delay(800)).ConfigureAwait(false);
         var items = YunhuMappers.ArrayFrom(resp, "posts").Select(o => YunhuMappers.ToPost(o, _client)).ToList();
         // 磁盘缓存（P0-3）：只存第一页的原始响应；换页不存。映射在读缓存时重做，不存 PostDto。
         if (cursor is null && items.Count > 0) Services.FeedCache.Save(_client.CurrentUserId?.ToString(), resp);
@@ -61,6 +67,13 @@ public sealed class YunhuFeedService : IFeedService
         // fresh 加载重排（只在 cursor 为空的第一页）：推荐接口按分数排、顺序总是一样，冷启动 / 点 dock 小房子
         // 刷新时在这边洗一次 + 翻少量新帖到前面；往下翻（带 cursor）不重洗，顺序稳定。
         if (cursor is null && reorderFresh) items = await ReorderFreshAsync(items, ct).ConfigureAwait(false);
+        if (drawerSort == "new")
+            items = items.OrderByDescending(p => p.CreatedAt ?? DateTimeOffset.MinValue)
+                .ThenByDescending(p => long.TryParse(p.Id, out var id) ? id : 0).ToList();
+        else if (drawerSort is not null)
+            items = items.OrderByDescending(p => p.Score)
+                .ThenByDescending(p => p.CreatedAt ?? DateTimeOffset.MinValue)
+                .ThenByDescending(p => long.TryParse(p.Id, out var id) ? id : 0).ToList();
         var total = resp["data"] is System.Text.Json.Nodes.JsonObject d ? YunhuJson.GetInt(d, "total") : 0;
         return new PagedResult<PostDto> { Items = items, Total = total > 0 ? total : null, NextCursor = YunhuMappers.NextCursor(page, YunhuMappers.PageSize, resp, fetched) };
     }
@@ -76,7 +89,9 @@ public sealed class YunhuFeedService : IFeedService
         {
             try
             {
-                var latestResp = await _client.PostListAsync(0, 5, 1, typ: 4, ct).ConfigureAwait(false);
+                using var supplementCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                supplementCts.CancelAfter(TimeSpan.FromMilliseconds(1500));
+                var latestResp = await _client.PostListAsync(0, 5, 1, typ: 4, supplementCts.Token).ConfigureAwait(false);
                 var seen = new HashSet<string>(items.Select(p => p.Id));
                 var extra = YunhuMappers.ArrayFrom(latestResp, "posts")
                     .Select(o => YunhuMappers.ToPost(o, _client))
@@ -87,7 +102,7 @@ public sealed class YunhuFeedService : IFeedService
             }
             catch { /* 补取失败不挡信息流 */ }
         }
-        return HomeFeedOrder.Reorder(items, now);
+        return HomeFeedOrder.Reorder(items, now, pinGlobal: Services.UserSettings.Current.ShowGlobalPinnedPost);
     }
 
     /// <summary>首页磁盘缓存：读 FeedCache 里的原始 recommend 响应，按当前分区缓存映射。没有缓存返回 null。</summary>
@@ -100,7 +115,7 @@ public sealed class YunhuFeedService : IFeedService
         if (items.Count == 0) return Task.FromResult<(PagedResult<PostDto>, DateTimeOffset)?>(null);
         // 冷启动第一眼也不能是上次的顺序：缓存快照同样洗一次（只动显示顺序，不动存盘的原始响应）；
         // 紧接着的后台网络刷新会再洗一次换成新顺序，全程不出现老顺序。
-        items = HomeFeedOrder.Reorder(items, DateTimeOffset.UtcNow);
+        items = HomeFeedOrder.Reorder(items, DateTimeOffset.UtcNow, pinGlobal: Services.UserSettings.Current.ShowGlobalPinnedPost);
         var page = new PagedResult<PostDto> { Items = items, NextCursor = YunhuMappers.NextCursor(1, YunhuMappers.PageSize, resp, items.Count) };
         return Task.FromResult<(PagedResult<PostDto>, DateTimeOffset)?>((page, savedAt));
     }
@@ -124,6 +139,11 @@ public sealed class YunhuFeedService : IFeedService
         var id = YunhuPending.ParseId(postId);
         var resp = await _client.PostDetailAsync(id, ct).ConfigureAwait(false);
         var obj = YunhuMappers.PostObjectFrom(resp) ?? throw new ApiException("帖子不存在", 404, null, "not_found");
+        // 详情响应可能把 ba 对象放在 data 层与 post 平级（ba/info 同款形状）：有就先记进缓存再映射。
+        if (resp["data"] is JsonObject d && d["ba"] is JsonObject siblingBa
+            && YunhuJson.GetLong(siblingBa, "id") == YunhuJson.GetLong(obj, "baId")
+            && YunhuJson.GetStr(siblingBa, "name").Length > 0)
+            _client.NoteEmbeddedBa(siblingBa);
         return YunhuMappers.ToPost(obj, _client);
     }
 
@@ -280,7 +300,22 @@ public sealed class YunhuCommunityService : ICommunityService
         var resp = await _client.BaListAsync(1, 100, 1, ct).ConfigureAwait(false);
         var list = YunhuMappers.ArrayFrom(resp, "ba").Select(YunhuMappers.ToCommunity).ToList();
         foreach (var c in list) c.IsSubscribed = true;   // typ=1 就是已关注列表
+        BoardFollowState.NoteFollowingList(list);   // 回填卡片/详情订阅态（广播纠正白色「订阅」）
         return list;
+    }
+
+    public async Task<PagedResult<CommunityInfo>> GetAllCommunitiesAsync(string? cursor = null, CancellationToken ct = default)
+    {
+        var page = YunhuMappers.PageFromCursor(cursor);
+        var resp = await _client.BaListAsync(4, YunhuMappers.PageSize, page, ct).ConfigureAwait(false);   // typ=4 全部板块
+        var items = YunhuMappers.ArrayFrom(resp, "ba").Select(YunhuMappers.ToCommunity).ToList();
+        var total = resp["data"] is System.Text.Json.Nodes.JsonObject d ? YunhuJson.GetInt(d, "total") : 0;
+        return new PagedResult<CommunityInfo>
+        {
+            Items = items,
+            Total = total > 0 ? total : null,
+            NextCursor = YunhuMappers.NextCursor(page, YunhuMappers.PageSize, resp, items.Count),
+        };
     }
 
     public async Task SetSubscribedAsync(string name, bool subscribed, CancellationToken ct = default)
@@ -289,6 +324,7 @@ public sealed class YunhuCommunityService : ICommunityService
         // followSource：第一刀传的是 1，文档示例和 Murexide 用的都是 2，已改成 2。
         if (subscribed) await _client.BaFollowAsync(baId, followSource: 2, ct).ConfigureAwait(false);
         else await _client.BaUnfollowAsync(baId, ct).ConfigureAwait(false);
+        BoardFollowState.Note(baId, name, subscribed);
     }
 
     public Task SetFavoriteAsync(string name, bool favorite, CancellationToken ct = default) => throw YunhuPending.Throw();
@@ -717,8 +753,8 @@ public sealed class YunhuInteractionService : IInteractionService
 
     /// <summary>
     /// 投票：界面是乐观更新（VoteViewModel），这里只做后台提交，失败时抛错由 AppServices.ReportError 提示。
-    /// 云湖只有点赞（post-like / 评论点赞），没有踩；dir==-1 直接走“暂未开放”。
-    /// 注意：post-like / 评论点赞 是否“再次调用即取消”未经实测——这里按切换（toggle）理解：
+    /// 云湖只有帖子点赞（post-like），没有踩；dir==-1 直接走“暂未开放”。评论点赞接口未公开，同样暂未开放。
+    /// 注意：post-like 是否“再次调用即取消”未经实测——这里按切换（toggle）理解：
     /// dir==1 点赞，dir==0 再调一次取消。实测后如发现不是切换，再改。
     /// </summary>
     public async Task VoteAsync(string thingId, int dir, CancellationToken ct = default)
@@ -807,7 +843,7 @@ public sealed class YunhuInteractionService : IInteractionService
         await _client.PostDeleteAsync(id, ct).ConfigureAwait(false);
     }
 
-    // 改评论：云湖 290 条 /v1/ 路径里没有评论编辑接口（只有 comment / 评论点赞 / comment-list / comment-reply-list / comment-reward / delete），继续 Pending。
+    // 改评论：云湖没有公开的评论编辑接口，继续 Pending。
     public Task<CommentDto> UpdateCommentAsync(string commentId, string body, CancellationToken ct = default) => throw YunhuPending.Throw();
 
     /// <summary>删评论：接口未公开，暂未开放。</summary>
@@ -855,8 +891,42 @@ public sealed class YunhuInteractionService : IInteractionService
         var id = YunhuPending.ParseId(thingId);
         return Task.FromResult(new ShareLink { Url = PostLinkParser.LinkFor(id.ToString()) });
     }
-    public Task<AwardCatalog> GetAwardsAsync(string thingId, CancellationToken ct = default) => throw YunhuPending.Throw();
-    public Task GiveAwardAsync(string thingId, string awardId, string? message, CancellationToken ct = default) => throw YunhuPending.Throw();
+    /// <summary>云湖金币投币：余额取 /v1/user/info 的 coin（proto 字段 8，Murexide user.proto 同证）；
+    /// 金额档位与 Yhchat_MD3 打赏对话框一致（0.1/0.5/1/2/5/10，可自定义）。</summary>
+    public async Task<AwardCatalog> GetAwardsAsync(AwardTarget target, CancellationToken ct = default)
+    {
+        var info = await _client.GetUserInfoAsync(ct).ConfigureAwait(false);
+        double balance = 0;
+        if (info?["coin"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<double>(out var c)) balance = c;
+        return new AwardCatalog
+        {
+            Balance = balance,
+            IsCoin = true,
+            Notice = Loc.T("award.coinNotice"),
+            Awards = new[] { 0.1, 0.5, 1.0, 2.0, 5.0, 10.0 }.Select(a => new AwardDto
+            {
+                Id = a.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Name = a.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
+                Cost = a,
+            }).ToList(),
+        };
+    }
+
+    /// <summary>投币：帖子 post-reward{postId,recvId,amount} / 评论 comment-reward{postId,commentId,amount}
+    /// （社区文档字段；awardId 即金额）。云湖打赏无附言字段，message 忽略。失败抛服务端原话。</summary>
+    public async Task GiveAwardAsync(AwardTarget target, string awardId, string? message, CancellationToken ct = default)
+    {
+        if (!double.TryParse(awardId, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var amount) || amount <= 0)
+            throw new ApiException(Loc.T("award.badAmount"), 400, null, "bad_amount");
+        var postId = YunhuPending.ParseId(target.PostId);
+        if (target.CommentId is { Length: > 0 } cid)
+            await _client.CommentRewardAsync(postId, YunhuPending.ParseId(cid), amount, ct).ConfigureAwait(false);
+        else if (target.AuthorId is { Length: > 0 } recv)
+            await _client.PostRewardAsync(postId, recv, amount, ct).ConfigureAwait(false);
+        else
+            throw new ApiException(Loc.T("award.noAuthor"), 400, null, "no_author");
+    }
 }
 
 public sealed class YunhuComposeService : IComposeService
@@ -1059,9 +1129,9 @@ public sealed class YunhuPendingBotChatService : IBotChatService
 /// </summary>
 /// <summary>
 /// 1v1 私聊（云湖正常私聊原样接；群聊、机器人对话、语音通话不在此）。
-/// 历史/发送/撤回/编辑走 /v1/msg/*（protobuf，字段号见 YunhuProto）；删除按撤回同款形状推测（未证实）；
+/// 历史/发送/撤回/编辑走 /v1/msg/*（protobuf，字段号见 YunhuProto）；删除接口未公开，暂未开放；
 /// 转发走 /v1/msg/msg-forward（JSON，Murexide 同款）；已读走 /v1/conversation/dismiss-notification（JSON）；
-/// 实时走 YunhuChatClient（WebSocket），断线后靠 断线补拉 补拉。
+/// 实时走 YunhuChatClient（WebSocket），断线补拉接口未公开，暂未开放。
 /// </summary>
 public sealed class YunhuUserChatService : IUserChatService
 {
@@ -1162,8 +1232,66 @@ public sealed class YunhuUserChatService : IUserChatService
     public Task ForwardAsync(string msgId, int sourceChatType, IReadOnlyList<(string ChatId, int ChatType)> recipients, CancellationToken ct = default) =>
         _client.ForwardChatMessageAsync(msgId, sourceChatType, recipients, ct);
 
-    public Task DismissAsync(string chatId, CancellationToken ct = default) =>
-        _client.DismissConversationAsync(chatId, ct);
+    public async Task DismissAsync(string chatId, long readUpToMs = 0, CancellationToken ct = default)
+    {
+        // 本地乐观清零先行：记已读水位压住缓存/服务端旧未读回弹（红点不等人），
+        // 再发服务端 dismiss-notification（普通群聊与通知会话同一条接口）。
+        Services.ConversationCache.MarkRead(_client.CurrentUserId?.ToString(), chatId, readUpToMs);
+        await _client.DismissConversationAsync(chatId, ct).ConfigureAwait(false);
+    }
+
+    public async Task<GroupInfo> GetGroupInfoAsync(string groupId, CancellationToken ct = default)
+    {
+        var resp = await _client.GroupInfoAsync(groupId, ct).ConfigureAwait(false);
+        var d = resp["data"] is JsonObject o ? o : new JsonObject();
+        // proto 解码键是 snake_case；服务端若回 JSON 可能是 camelCase，两边都认。
+        string S(params string[] keys) { foreach (var k in keys) { var v = YunhuJson.GetStr(d, k); if (v.Length > 0) return v; } return ""; }
+        long L(params string[] keys) { foreach (var k in keys) { var v = YunhuJson.GetLong(d, k); if (v != 0) return v; } return 0; }
+        var avatar = S("avatar_url", "avatarUrl", "avatar");
+        return new GroupInfo
+        {
+            GroupId = S("group_id", "groupId") is { Length: > 0 } gid ? gid : groupId,
+            Name = S("name", "groupName"),
+            AvatarUrl = avatar.Length > 0 ? avatar : null,
+            Introduction = S("introduction", "intro"),
+            CategoryName = S("category_name", "categoryName"),
+            DirectJoin = L("direct_join", "directJoin") != 0,
+            PermissionLevel = (int)L("permisson_level", "permission_level", "permissionLevel"),
+        };
+    }
+
+    public async Task JoinGroupAsync(string groupId, CancellationToken ct = default) =>
+        await _client.FriendApplyAsync(groupId, UserChatTypes.Group, "通过分享链接添加", ct).ConfigureAwait(false);
+
+    public async Task<ShareTargetInfo> ResolveShareAsync(string key, string ts, CancellationToken ct = default)
+    {
+        var resp = await _client.ShareInfoAsync(key, ts, ct).ConfigureAwait(false);
+        var share = (resp["data"] as JsonObject)?["share"] as JsonObject
+            ?? throw new ApiException("分享链接已失效", 404, null, "share_invalid");
+        var image = YunhuJson.GetStr(share, "imageUrl");
+        if (image.Length > 0 && !image.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            image = "https://chat-img.jwznb.com/" + image.TrimStart('/');
+        return new ShareTargetInfo
+        {
+            ChatId = YunhuJson.GetIdStr(share, "chat_id") is { Length: > 0 } cid ? cid : YunhuJson.GetIdStr(share, "chatId"),
+            ChatType = YunhuJson.GetInt(share, "chat_type") is var t and > 0 ? t : YunhuJson.GetInt(share, "chatType"),
+            ChatName = YunhuJson.GetStr(share, "chat_name") is { Length: > 0 } n ? n : YunhuJson.GetStr(share, "chatName"),
+            ImageUrl = image.Length > 0 ? image : null,
+            InviterId = YunhuJson.GetIdStr(share, "user_id") is { Length: > 0 } uid ? uid : YunhuJson.GetIdStr(share, "create_by"),
+        };
+    }
+
+    public async Task<string> CreateShareLinkAsync(string chatId, int chatType, string chatName, CancellationToken ct = default)
+    {
+        var resp = await _client.ShareCreateAsync(chatId, chatType, chatName, ct).ConfigureAwait(false);
+        var d = resp["data"] as JsonObject ?? throw new ApiException("生成分享链接失败", 503, null, "unavailable");
+        var key = YunhuJson.GetStr(d, "key");
+        var ts = YunhuJson.GetLong(d, "ts");
+        var shareUrl = YunhuJson.GetStr(d, "shareUrl");
+        if (key.Length == 0 || ts <= 0) throw new ApiException("生成分享链接失败", 503, null, "unavailable");
+        var baseUrl = shareUrl.Length > 0 ? shareUrl : "https://yhfx.jwznb.com/share";
+        return $"{baseUrl}?key={Uri.EscapeDataString(key)}&ts={ts}";
+    }
 
     // 断线补拉接口未公开，暂未开放；调用方会静默忽略。
     public Task<List<ChatMessage>> GetUpdatesAsync(string chatId, int chatType, long sinceMs, CancellationToken ct = default) =>
@@ -1257,7 +1385,7 @@ public sealed class YunhuPendingNotificationService : INotificationService
 }
 
 /// <summary>
-/// 版主操作（第二刀部分接通）：置顶/取消置顶走 edit-sticky（切换），删帖走 posts/delete，删评论走 删评论；
+/// 版主操作：置顶/取消置顶走 edit-sticky（切换），删帖走 posts/delete；删评论接口未公开，暂未开放；
 /// 其余动作（审核通过、驳回举报、锁定、版规、队列、封禁、日志）云湖没有对应接口，继续“暂未开放”。
 /// </summary>
 public sealed class YunhuModerationService : IModerationService
@@ -1287,8 +1415,11 @@ public sealed class YunhuModerationService : IModerationService
         }
     }
 
-    public Task<ModActionResult> ModerateCommentAsync(string commentId, ModActionRequest request, CancellationToken ct = default) =>
+    public async Task<ModActionResult> ModerateCommentAsync(string commentId, ModActionRequest request, CancellationToken ct = default)
+    {
+        // 删评论接口未公开，暂未开放。
         throw YunhuPending.Throw();
+    }
 
     public Task<PagedResult<CommunityBan>> GetBansAsync(string community, string? cursor = null, CancellationToken ct = default) => throw YunhuPending.Throw();
     public Task<CommunityBan> BanUserAsync(string community, string username, BanRequest request, CancellationToken ct = default) => throw YunhuPending.Throw();

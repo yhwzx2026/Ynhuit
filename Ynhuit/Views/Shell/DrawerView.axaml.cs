@@ -63,7 +63,7 @@ public partial class DrawerView : UserControl
 
     private void OnCommunitiesChanged(object? sender, NotifyCollectionChangedEventArgs e) => ApplyChrome();
 
-    /// <summary>侧栏视觉尺寸跟字号走：行图标 20、头像 32/24 按 FontScale.Chrome 缩放（参考客户端 实测：行图标约 20dp、社区头像约 20dp）。
+    /// <summary>侧栏视觉尺寸跟字号走：行图标 20、头像 32/24 按 FontScale.Chrome 缩放（实测：行图标约 20dp、社区头像约 20dp）。
     /// 行高 48/52 是触控热区，不缩；18 的小三角、主题按钮里 24 的图标不动。
     /// Tag 标记已处理过的元素，字号来回切时始终按基准值重算，不会越缩越小。</summary>
     private bool _chromeApplied;

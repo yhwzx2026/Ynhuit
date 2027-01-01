@@ -163,3 +163,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ## CSharpMath.Avalonia
 - Used in: LaTeX formula rendering (1.0.0-pre.2)
 - License: MIT
+
+## Ynhuit.ListKit 机制来源
+
+以下为机制/算法借鉴、代码自写，未复制第三方源码：
+
+- AndroidX RecyclerView（Apache-2.0）：GapWorker deadline 预取、锚点+fill 窗口、回收分池思想。
+- AOSP VelocityTracker（Apache-2.0）：LSQ2 二次最小二乘测速算法思想，C# 自写（文件头已标注）。
+- Airbnb Epoxy（Apache-2.0）：不可变快照、generation 丢弃过期、payload 局部重绑纪律。
+- Maui.VirtualListView / Redth（MIT）：MeasureInvalidated 合并、Key+Revision diff、Key 锚点、池策略思想；恢复失败改静默放弃。
+- OverScroller/Choreographer（AOSP，Apache-2.0）：未启用。
+
+## Telegram for Android（机制参考）
+
+- Used in: 滚动与媒体管线机制参考（布局预计算、解码队列与取消、动画闸门），独立实现，未使用其代码
+- Source: https://github.com/TelegramMessenger/Telegram-Android
+- License: GNU GPL v2 or later (mechanism reference only; no code copied)

@@ -97,6 +97,7 @@ public partial class MainView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _topLevel = TopLevel.GetTopLevel(this);
+        Ynhuit.Services.Perf.StallProbe.Current.Attach(_topLevel);
         if (_topLevel is null) return;
         Ynhuit.Controls.FrameClock.Attach(_topLevel);   // 动画统一按渲染帧推进
         TopLevel.SetAutoSafeAreaPadding(_topLevel, false);
@@ -108,6 +109,23 @@ public partial class MainView : UserControl
             mvm.App.UriLauncher = async u => await _topLevel.Launcher.LaunchUriAsync(u);
             mvm.App.ClipboardWriter = async t => { if (_topLevel.Clipboard is { } cb) await cb.SetTextAsync(t); };
             mvm.App.MediaPicker = new StorageMediaPicker(_topLevel);
+            mvm.App.FileSaver = async (name, content) =>
+            {
+                var file = await _topLevel.StorageProvider.SaveFilePickerAsync(
+                    new Avalonia.Platform.Storage.FilePickerSaveOptions
+                    {
+                        SuggestedFileName = name,
+                        FileTypeChoices = new[]
+                        {
+                            new Avalonia.Platform.Storage.FilePickerFileType("Log")
+                            { Patterns = new[] { "*.log", "*.txt" } },
+                        },
+                    });
+                if (file is null) return false;
+                await using var stream = await file.OpenWriteAsync();
+                await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(content));
+                return true;
+            };
             mvm.App.ToastRequested -= OnToast;
             mvm.App.ToastRequested += OnToast;
             mvm.App.ToastActionRequested -= OnToastWithAction;

@@ -114,7 +114,7 @@
 
     <!-- ========== 帖子操作栏整颗可点的描边胶囊（评论：图标 + 数字一起按下，呼吸遮罩覆盖整颗胶囊）
          触控热区（四件批量第一件）：与 Dx.PillButton 同款机制 B + 视觉封顶——Height 48、Margin 0,-4（占位仍 40），
-         视觉 Border 按 MinHeight（30，参考客户端 实测胶囊约 28-30dp）封顶居中，透明垫层填满 48 Bounds 负责命中。 -->
+         视觉 Border 按 MinHeight（30，实测胶囊约 28-30dp）封顶居中，透明垫层填满 48 Bounds 负责命中。 -->
     <ControlTheme x:Key="Dx.ActionPillButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
@@ -146,7 +146,7 @@
          Content 传 Geometry；Classes="filled" 时带深色圆底（社区页横幅上的按钮）
          触控热区（四件批量第一件，机制 B，见 snap hit-probe 实验 A4/A5）：
          模板内垫层扩不到 Bounds 外（A4 实测），所以按钮本身做到 48×48 + Margin -4（布局槽仍 40），
-         透明底 + 居中 20px 图标（参考客户端 实测图标约 20dp），视觉与占位都不变。Width/Height 在此写死 48，不改 Tokens（Dx.Size.IconButton=40
+         透明底 + 居中 20px 图标（实测图标约 20dp），视觉与占位都不变。Width/Height 在此写死 48，不改 Tokens（Dx.Size.IconButton=40
          留给另一件）；PostStyles 里的 Button.sm（36）与 Border.action-pill Button（40×37）是样式优先级，
          压不住主题，见各处本地 Width/Height 48 + 负 Margin。filled 的深色圆底按 40 封顶居中（见下），
          命中仍是 48——圆底本身就是视觉，长到 48 就变样了；BotPanel 那颗原来 36 的，封顶 40，圆边 +2px。 -->
@@ -176,6 +176,9 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
         <!-- filled 圆底封顶 40 居中：命中垫层填满 48 Bounds，圆底不跟着长 -->
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
         <Style Selector="^.filled /template/ Border#PART_Root">
             <Setter Property="Width" Value="40" />
             <Setter Property="Height" Value="40" />

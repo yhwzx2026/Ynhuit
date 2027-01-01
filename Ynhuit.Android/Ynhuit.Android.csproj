@@ -10,13 +10,22 @@
          Every package built a minute or more after the previous one gets a
          strictly larger versionCode; no manual bump. -->
     <ApplicationVersion>$([MSBuild]::Divide($([System.DateTime]::Now.Ticks), 600000000))</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>1.0.012</ApplicationDisplayVersion>
     <AssemblyVersion>2026.0.0.0</AssemblyVersion>
     <FileVersion>2026.0.0.0</FileVersion>
-    <!-- arm64 only: x86_64 dropped, it was emulator-only bulk. -->
-    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- arm64 only (Release 2026-12-17; Debug 2026-12-19 双架构+嵌入程序集
+         128MB 超上传上限，Debug 也只 arm64，真机交付优先于模拟器）。 -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <!-- AOT（2026-12-24 诊断核实）：此前交付的 Debug 包无 libaot-*.so，Mono 边跑边 JIT，
+         每滑到新卡型/新代码路径主线程停下来编译。Release 开全量 AOT（非 Profiled：
+         Profiled 只编译启动画像内的方法，信息流新分支仍会 JIT），代价是 APK 变大、
+         构建变慢。Debug 保持 JIT 方便调试，真机流畅度对比必须用 Release 包。 -->
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- Debug 也把程序集打进 APK：默认 Fast Deployment 只经 adb 部署程序集，
+         侧载安装的 Debug 包打开即闪退（2026-12-19 b85c 版真机实证）。 -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,5 +38,4 @@
   <ItemGroup>
     <ProjectReference Include="..\Ynhuit\Ynhuit.csproj" />
   </ItemGroup>
-
 </Project>

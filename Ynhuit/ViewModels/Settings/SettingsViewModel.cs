@@ -10,10 +10,10 @@ namespace Ynhuit.ViewModels.Settings;
 /// </summary>
 public partial class SettingsViewModel : SettingsPageViewModel
 {
-    /// <summary>设置首页：按 参考客户端 设置页的分组平铺现有设置项（常规 / Ynhuit Premium / 语言设置 / 查看选项 /
+    /// <summary>设置首页：按设置页的分组平铺现有设置项（常规 / Ynhuit Premium / 语言设置 / 查看选项 /
     /// 数据使用情况 / 辅助功能 / 深色模式 / 高级 / 关于 / 支持 / 版本信息）。一项都没删：通知页（服务端同步复杂）
     /// 与账户页、Bots 仍以链接行进子页；其余简单行直接平铺，复用同一 UserSettings / ThemeService 后台；
-    /// 各子页本身保留（Open(key) 与 SettingsPages.* 直达入口都不动）。「参考客户端 Premium」分组在 Ynhuit 里叫「Ynhuit Premium」。</summary>
+    /// 各子页本身保留（Open(key) 与 SettingsPages.* 直达入口都不动）。「Ynhuit Premium」分组。</summary>
     public SettingsViewModel(AppServices app) : base(app, Loc.T("settings.title"))
     {
         var s = UserSettings.Current;
@@ -27,7 +27,7 @@ public partial class SettingsViewModel : SettingsPageViewModel
 
         // Ynhuit Premium
         Rows.Add(new SectionRow(Loc.T("settings.group.premium")));
-        Rows.Add(new LinkRow(Loc.T("settings.account.premium"), "Rx.Star", () => ComingSoon("Ynhuit Premium")));
+        Rows.Add(new LinkRow(Loc.T("settings.account.premium"), "Rx.Star", () => App.Toast("请到云湖官方客户端中订阅")));
 
         // 语言设置
         Rows.Add(new SectionRow(Loc.T("settings.group.language")));
@@ -42,6 +42,8 @@ public partial class SettingsViewModel : SettingsPageViewModel
         Rows.Add(new ToggleRow(Loc.T("settings.privacy.showNsfw"), "Rx.Avatar", () => s.ShowNsfw, v => s.ShowNsfw = v));
         Rows.Add(new ToggleRow(Loc.T("settings.privacy.blurNsfw"), "Rx.EyeClosed", () => s.BlurNsfw, v => s.BlurNsfw = v)
             { VisibleWhen = () => s.ShowNsfw, IsIndented = true });
+        Rows.Add(new ToggleRow(Loc.T("settings.privacy.showGlobalPinned"), "Rx.Star", () => s.ShowGlobalPinnedPost, v => s.ShowGlobalPinnedPost = v,
+            Loc.T("settings.privacy.showGlobalPinnedDesc")));
         Rows.Add(new ToggleRow(Loc.T("settings.privacy.showAchievements"), "Rx.Star", () => s.ShowAchievementsOnProfile, v => s.ShowAchievementsOnProfile = v,
             Loc.T("settings.privacy.showAchievementsDesc")));
         Rows.Add(new ToggleRow(Loc.T("settings.appearance.newTopBar"), "Rx.Rows", () => s.NewTopBarLayout, v => s.NewTopBarLayout = v,
@@ -90,9 +92,6 @@ public partial class SettingsViewModel : SettingsPageViewModel
             Loc.T("settings.privacy.achievementNotifyDesc")));
         Rows.Add(new LinkRow(Loc.T("settings.privacy.ads"), "Rx.Mix", () => App.Sheets.Show(new Ynhuit.ViewModels.Ads.AdPersonalizationSheetViewModel(App))));
         Rows.Add(new LinkRow(Loc.T("settings.notifications"), "Rx.Bell", () => Open("notifications"), subtitle: Loc.T("settings.home.notificationsDesc")));
-        Rows.Add(new LinkRow(Loc.T("settings.bots"), "Rx.Face", () => Open("bots"), subtitle: Loc.T("settings.home.botsDesc")));
-        Rows.Add(new LinkRow(Loc.T("settings.appearance.glass"), null, () => Open("glass")));
-        Rows.Add(new LinkRow(Loc.T("settings.help.exportVideoLog"), "Rx.InfoCircled", () => ComingSoon(Loc.T("settings.help.exportVideoLog"))));
 
         // 关于（帮助页「关于」分区的行平铺到首页；帮助页本身保留，仍可经 Open("help") 到达）
         Rows.Add(new SectionRow(Loc.T("settings.group.about")));
@@ -107,15 +106,68 @@ public partial class SettingsViewModel : SettingsPageViewModel
         Rows.Add(new SectionRow(Loc.T("settings.group.support")));
         Rows.Add(new LinkRow(Loc.T("settings.help.center"), "Rx.QuestionMarkCircled", () => ComingSoon(Loc.T("settings.help.center"))));
         Rows.Add(new LinkRow(Loc.T("settings.help.report"), "Rx.EnvelopeClosed", () => ComingSoon(Loc.T("settings.help.report"))));
-        Rows.Add(new LinkRow(Loc.T("settings.help.visit", "v/bugs"), "Rx.Code", () => ComingSoon("v/bugs")));
+        // 支持访问 v/bugs：真板块 yunhu://alley-detail?id=1112，按 id 拉资料进板块
+        Rows.Add(new LinkRow(Loc.T("settings.help.visit", "v/bugs"), "Rx.Code",
+            () => Community.CommunityViewModel.OpenById(App, "1112")));
 
-        // 版本信息（版本号在 Footer）
+        // APP 更新（关于/版本上方）：自动开关 / 频率 / 手动检查；GitHub 通道就绪，Gitee 镜像未就绪如实标注
+        Rows.Add(new SectionRow("APP 更新"));
+        Rows.Add(new ToggleRow("自动检查更新", "Rx.InfoCircled", () => s.AutoCheckUpdate, v => s.AutoCheckUpdate = v));
+        Rows.Add(new LinkRow("检查频率", "Rx.InfoCircled", () => ShowOptions("检查频率",
+            new[] { new OptionItem("每天", value: "每天"), new OptionItem("每周", value: "每周"), new OptionItem("手动", value: "手动") },
+            s.UpdateFrequency, v => s.UpdateFrequency = v), () => s.UpdateFrequency));
+        Rows.Add(new LinkRow("检查更新", "Rx.InfoCircled", () => _ = CheckUpdateAsync(manual: true),
+            subtitle: "GitHub 已就绪 · Gitee 镜像未就绪"));
+        if (s.AutoCheckUpdate && s.UpdateFrequency != "手动") _ = CheckUpdateAsync(manual: false);
+
+        // 版本信息（版本号行可点：Release 连点 5 次解锁开发者选项；Footer 保留）
         Rows.Add(new SectionRow(Loc.T("settings.group.version")));
+        Rows.Add(new LinkRow("关于 Ynhuit", "Rx.InfoCircled",
+            () => App.Nav.Push(new Shell.AboutViewModel(App)),
+            () => Branding.Brand.Version));
+        Rows.Add(new LinkRow(Loc.T("settings.group.version"), "Rx.InfoCircled", TapVersion,
+            () => Branding.Brand.Version) { ShowChevron = false });
+        Rows.Add(new LinkRow(Loc.T("settings.dev.title"), "Rx.Code",
+            () => App.Nav.Push(SettingsPages.Developer(App)))
+            { VisibleWhen = () => DevOptionsGate.IsVisible });
         Footer = Loc.T("common.version", Branding.Brand.Version);
     }
 
     /// <summary>设计器预览用。</summary>
     public SettingsViewModel() : this(new AppServices()) { }
+
+    private async System.Threading.Tasks.Task CheckUpdateAsync(bool manual)
+    {
+        var s = UserSettings.Current;
+        var now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if (!manual)
+        {
+            var interval = s.UpdateFrequency == "每周" ? 7 * 86400L : 86400L;
+            if (now - s.LastUpdateCheckAt < interval) return;
+        }
+        s.LastUpdateCheckAt = now;
+        if (manual) App.Toast("正在检查更新…");
+        var (update, message) = await AppUpdate.CheckAsync();
+        if (update is null) { if (manual) App.Toast(message); return; }
+        App.Toast(message + "，正在下载…");
+        var (path, dlMessage) = await AppUpdate.DownloadAndVerifyAsync(update);
+        if (path is null) { App.Toast(dlMessage); return; }
+        if (!Platform.ApkInstaller.Install(path)) App.Toast("已下载校验完成，但无法打开系统安装器");
+    }
+
+    private void TapVersion()
+    {
+        var left = DevOptionsGate.TapVersion();
+        if (left == 0)
+        {
+            Refresh();
+            App.Toast(Loc.T("settings.dev.unlocked"));
+        }
+        else if (left <= 2)
+        {
+            App.Toast(Loc.T("settings.dev.tapsLeft", left));
+        }
+    }
 
     /// <summary>退出登录：清除会话，MainViewModel 收到 SessionChanged 后回到开始界面。</summary>
     [RelayCommand] private Task SignOut() => App.Data.Auth.SignOutAsync();
@@ -130,7 +182,6 @@ public partial class SettingsViewModel : SettingsPageViewModel
             // 分类子页
             case "account": App.Nav.Push(SettingsPages.Account(App)); break;
             case "appearance": App.Nav.Push(SettingsPages.Appearance(App)); break;
-            case "glass": App.Nav.Push(SettingsPages.Glass(App)); break;
             case "dock-order": App.Nav.Push(new DockOrderViewModel(App)); break;
             case "notifications": App.Nav.Push(SettingsPages.Notifications(App)); break;
             case "privacy": App.Nav.Push(SettingsPages.Privacy(App)); break;

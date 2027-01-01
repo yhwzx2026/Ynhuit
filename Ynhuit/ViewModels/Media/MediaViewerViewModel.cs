@@ -30,7 +30,16 @@ public partial class MediaViewerViewModel : ViewModelBase, IDarkPage, IFullBleed
         _app = app;
         _post = post;
         _fromDetail = fromDetail;
-        Vote = vote ?? new VoteViewModel(post.Score, VoteViewModel.FromDir(post.MyVote), d => app.Vote(post.Id, d));
+        Vote = vote ?? new VoteViewModel(post.Score, VoteViewModel.FromDir(post.MyVote),
+            d => { post.MyVote = d; post.Score = Vote.Score; app.Vote(post.Id, d); }, post.Id);
+        var bus = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default;
+        CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<MediaViewerViewModel, PostVoteChangedMessage>(bus, this, (r, m) =>
+        {
+            if (m.PostId != r._post.Id) return;
+            r._post.MyVote = m.Dir;
+            r._post.Score = m.Score;
+            if (!ReferenceEquals(m.Source, r.Vote)) r.Vote.SyncFrom(m.Dir, m.Score);
+        });
         Images = ImagesOf(post);
         Index = Math.Clamp(startIndex, 0, Math.Max(0, Images.Count - 1));
         _frames = post.VideoFrames ?? new();
@@ -69,7 +78,7 @@ public partial class MediaViewerViewModel : ViewModelBase, IDarkPage, IFullBleed
     /// <summary>下滑关闭时背景和界面淡出（1 → 0.3）。</summary>
     [ObservableProperty] public partial double BackdropOpacity { get; set; } = 1;
 
-    public string Community => _post.IsDefaultBoard ? _post.Author : "v/" + _post.Subynhuit;
+    public string Community => !_post.HasKnownBoard ? _post.Author : "v/" + _post.Subynhuit;
     public string Title => _post.Title;
     public VoteViewModel Vote { get; }
     public string CommentText => Format.Count(_post.CommentCount);

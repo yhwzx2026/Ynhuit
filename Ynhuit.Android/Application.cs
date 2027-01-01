@@ -46,6 +46,17 @@ namespace Ynhuit.Android
                 SetAlias(isDark ? "com.ynhuit.duxiva.MainActivityDark" : "com.ynhuit.duxiva.MainActivityLight", true);
                 SetAlias(isDark ? "com.ynhuit.duxiva.MainActivityLight" : "com.ynhuit.duxiva.MainActivityDark", false);
             };
+            // 应用内更新：下载校验后的 APK 交系统安装器（FileProvider 授权读）
+            Ynhuit.Platform.ApkInstaller.PlatformInstall = apkPath =>
+            {
+                var file = new Java.IO.File(apkPath);
+                var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(this, "com.ynhuit.duxiva.fileprovider", file);
+                var intent = new Intent(Intent.ActionView);
+                intent.SetDataAndType(uri, "application/vnd.android.package-archive");
+                intent.AddFlags(ActivityFlags.NewTask | ActivityFlags.GrantReadUriPermission);
+                StartActivity(intent);
+                return true;
+            };
             // 默认字体 = 打包的 Noto Sans SC 子集，回退链见 Ynhuit/Platform/FontSetup.cs
             return base.CustomizeAppBuilder(builder)
             .WithInterFont()

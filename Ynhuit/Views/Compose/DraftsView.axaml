@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:vm="using:Ynhuit.ViewModels.Compose"
+             x:Class="Ynhuit.Views.Compose.DraftsView"
+             x:DataType="vm:DraftsViewModel"
+             x:Name="Self">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,8,16,6">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="10,0,0,0" Content="{StaticResource Ph.ArrowLeft}"
+                    Command="{Binding BackCommand}" />
+            <TextBlock Classes="title" Text="{Binding Heading}" Margin="16,6,0,6" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="暂无草稿" Margin="16" IsVisible="{Binding IsEmpty}"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <ItemsControl ItemsSource="{Binding Rows}" Classes="dx-content">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DraftRow">
+                        <DockPanel Margin="16,10">
+                            <Button DockPanel.Dock="Right" Content="删除" VerticalAlignment="Center"
+                                    Command="{Binding #Self.((vm:DraftsViewModel)DataContext).DeleteCommand}"
+                                    CommandParameter="{Binding}" />
+                            <Button Background="Transparent" BorderThickness="0" Padding="0"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding #Self.((vm:DraftsViewModel)DataContext).OpenCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="16" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="13"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </Button>
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

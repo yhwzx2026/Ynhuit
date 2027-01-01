@@ -42,7 +42,20 @@ public partial class LoadState : ObservableObject
         // 这里的加载都没有用户可取消的入口，超时就是一次失败，老实显示错误 + 重试。
         catch (OperationCanceledException) { Error = "请求超时，请检查网络后重试"; return false; }
         catch (Services.Data.ApiException e) { Error = e.Message; return false; }
-        catch (Exception) { Error = "加载失败，请稍后重试"; return false; }
+        // 网络层失败（DNS/断连/代理）以前和程序错误一起被吞成笼统“加载失败”，
+        // 用户和排障都分不清是网的问题还是代码的问题。分开报，程序错误记日志留证据。
+        catch (System.Net.Http.HttpRequestException e)
+        {
+            App.LogError("load-network", e);
+            Error = "网络连接失败，请检查网络后重试";
+            return false;
+        }
+        catch (Exception e)
+        {
+            App.LogError("load-failed", e);
+            Error = "加载失败，请稍后重试";
+            return false;
+        }
         finally { IsLoading = false; }
     }
 }

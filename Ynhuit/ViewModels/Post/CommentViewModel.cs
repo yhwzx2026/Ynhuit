@@ -171,7 +171,7 @@ public partial class CommentViewModel : ViewModelBase, IOriginalToggle
 
     /// <summary>评论下方奖章按钮 → 「给予奖励」弹窗。</summary>
     [RelayCommand]
-    private void Award() => _owner.App.Sheets.Show(new AwardSheetViewModel(_owner.App, Id));
+    private void Award() => _owner.App.Sheets.Show(new AwardSheetViewModel(_owner.App, new AwardTarget(_owner.ThingId, CommentId: Id)));
 
     /// <summary>点作者名 → 用户主页（App 提示 / 已删除作者不可点；按评论里的 senderId 查，不走昵称模糊搜）。</summary>
     [RelayCommand]

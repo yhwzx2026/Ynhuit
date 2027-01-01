@@ -21,7 +21,7 @@ public enum MascotMood
 public static class Brand
 {
     public const string AppName = "Ynhuit";
-    public const string Version = "2026.10240.234506";
+    public const string Version = "1.0.012";
 
     /// <summary>社区前缀（原 r/）。</summary>
     public const string CommunityPrefix = "v/";
@@ -31,7 +31,7 @@ public static class Brand
     public const string ScoreName = "Hrosto";
 
     /// <summary>开始页（注册 / 引导）标语。目前只有开始界面 WelcomeView 显示。</summary>
-    public static string Tagline { get; set; } = "人与AI和谐相处的社区";
+    public static string Tagline { get; set; } = "更自由的空间";
 
     /// <summary>
     /// 开始页全屏背景（为看板娘插画预留）。可以是 Assets/Images 下的文件名，也可以是 http(s) 地址（运营图由后端下发）。
@@ -57,7 +57,7 @@ public static class Brand
     /// 默认是矢量奔跑小人 <see cref="RunnerMascot"/>；换看板娘时例如：
     /// <code>Brand.MascotFactory = mood => new SpriteMascot { Source = $"avares://Ynhuit/Assets/Brand/Mascot/{mood}.png", Columns = 6, FrameCount = 24, Fps = 24 };</code>
     /// </summary>
-    public static Func<MascotMood, Control> MascotFactory { get; set; } = _ => new RunnerMascot();
+    public static Func<MascotMood, Control> MascotFactory { get; set; } = _ => new Controls.Spinner { Width = 36, Height = 36 };   // 加载吉祥物换简单转圈
 
     public static string Community(string name) => CommunityPrefix + name;
     public static string User(string name) => UserPrefix + name;

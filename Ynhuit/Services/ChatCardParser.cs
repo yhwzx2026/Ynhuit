@@ -38,6 +38,17 @@ yield return Normalize(m.FormJson);
 yield return Normalize(m.TipText);
 }
 
+/// <summary>任一载荷带云湖群链接（group/homepage 外部形式 / yhfx share 内部形式 / chat-add 深链）→ 群聊邀请卡。</summary>
+public static GroupLinkParser.GroupLink? TryGroupInvite(ChatMessage m)
+{
+foreach (var src in Sources(m))
+{
+if (src.Length == 0) continue;
+if (GroupLinkParser.TryFindInText(src) is { } link) return link;
+}
+return null;
+}
+
 /// <summary>任一载荷带 alley-detail 深链 → 板块邀请卡（粘贴分享文案进聊天同样识别）。</summary>
 public static BoardInvite? TryBoardInvite(ChatMessage m)
 {

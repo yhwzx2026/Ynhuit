@@ -136,10 +136,19 @@ public sealed partial class DocCardViewModel : ViewModelBase
         try
         {
             var result = await _app.DocCards.ResolveAsync(Embed, force);
-            if (result.Document is { } doc) { Document = doc; Error = DocFetchError.None; }
-            else Error = result.Error;
+            // 信息流小卡回填改高：滚动中攒到停稳再应用；详情卡（非 compact）直接应用
+            if (IsCompact)
+                ScrollGate.PostWhenIdle("doc-apply:" + Key, () => Apply(result));
+            else
+                Apply(result);
         }
         finally { IsFetching = false; }
+    }
+
+    private void Apply(DocFetchResult result)
+    {
+        if (result.Document is { } doc) { Document = doc; Error = DocFetchError.None; }
+        else Error = result.Error;
     }
 
     /// <summary>点卡：详情展开/收起（正文原生渲染或卡内 WebView）；链接本身坏了才直接打开原链接；

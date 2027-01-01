@@ -88,7 +88,7 @@
                     <StackPanel IsVisible="{Binding IsResultsTab}">
                     <ItemsControl ItemsSource="{Binding Results}">
                         <ItemsControl.DataTemplates>
-                            <!-- 帖子 / 媒体：参考客户端 搜索页样式的紧凑卡（标题、分区名 + 时间、赞同数 · 评论数，右侧缩略图） -->
+                            <!-- 帖子 / 媒体：搜索页样式的紧凑卡（标题、分区名 + 时间、赞同数 · 评论数，右侧缩略图） -->
                             <DataTemplate DataType="vm:SearchPostRow">
                                 <StackPanel>
                                     <Button Classes="dx-bare" Padding="16,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -224,8 +224,9 @@
                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
                         <Button DockPanel.Dock="Left" Classes="dx-bare hitpad" Padding="0" Margin="8,-6,0,-6" VerticalAlignment="Center"
                                 IsVisible="{Binding HasScope}" Command="{Binding ClearScopeCommand}" ToolTip.Tip="改为搜索全站">
-                            <Border CornerRadius="13" Padding="10,4,6,4" Background="{DynamicResource Dx.Brush.FillStrong}">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
+                            <!-- chip 胶囊形：高 26 不超过搜索框内高，圆角=高/2 同心；VerticalAlignment 防 hitpad 48 高拉满 -->
+                            <Border Height="26" CornerRadius="13" Padding="10,0,6,0" VerticalAlignment="Center" Background="{DynamicResource Dx.Brush.FillStrong}">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding ScopeText}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                                     <PathIcon Data="{StaticResource Ph.X}" Width="12" Height="12" />
                                 </StackPanel>

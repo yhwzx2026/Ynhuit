@@ -44,6 +44,8 @@ public sealed class DataServices
     public INotificationService Notifications { get; }
     /// <summary>版主后台：规则、队列、操作、封禁、日志。</summary>
     public IModerationService Moderation { get; }
+    /// <summary>云湖模式的共享客户端（API 密钥等云湖专有接口）；非云湖模式 null。</summary>
+    public YunhuApiClient? Yunhu { get; set; }
 
     /// <param name="sessions">会话存储；默认 Mock 用内存、Http 用本地文件。</param>
     public static DataServices Create(AppConfig config, ISessionStore? sessions = null)
@@ -73,7 +75,8 @@ public sealed class DataServices
             var yunhuAuth = new Auth.YunhuAuthService(yunhu, sessions ?? new FileSessionStore());
             return new DataServices(yunhuAuth, new YunhuFeedService(yunhu), new YunhuCommunityService(yunhu),
                 new YunhuAccountService(yunhu, yunhuAuth), new YunhuSearchService(yunhu), new YunhuInteractionService(yunhu), new YunhuComposeService(yunhu),
-                new YunhuPendingBotService(), new YunhuPendingBotChatService(), new YunhuPendingNotificationService(), new YunhuModerationService(yunhu), new YunhuUserChatService(yunhu));
+                new YunhuPendingBotService(), new YunhuPendingBotChatService(), new YunhuPendingNotificationService(), new YunhuModerationService(yunhu), new YunhuUserChatService(yunhu))
+            { Yunhu = yunhu };
         }
         // 登录接口用不带 Token 的客户端；业务接口用 auth 作为 Token 来源（过期 / 401 自动刷新）
         var httpAuth = new HttpAuthService(new ApiClient(config.ApiBaseUrl, new StaticTokenProvider(null), Handler()),

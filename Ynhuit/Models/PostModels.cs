@@ -13,6 +13,11 @@ public sealed class PostDto
     public long? BaId { get; set; }
     [JsonIgnore]
     public bool IsDefaultBoard => BaId == 0;
+    /// <summary>板块名已知才显示板块头部：baId=0（真主板块）与 baId&gt;0 但名字还没查到
+    /// （缓存未命中、补拉在路上）都不显示，卡片走作者头部、详情不显示板块名/订阅；
+    /// 补拉到真名经 BoardResolvedMessage 回填。永不回落假名“云湖”。</summary>
+    [JsonIgnore]
+    public bool HasKnownBoard => BaId != 0 && !string.IsNullOrWhiteSpace(Subynhuit);
     public string Subynhuit { get; set; } = "";
     public string? SubynhuitColor { get; set; }
     /// <summary>社区图标地址（http(s):// / avares:// / Assets/Images 下的文件名）。</summary>
@@ -58,11 +63,15 @@ public sealed class PostDto
     public string DisplayTitle => Services.BoardCarrierCodec.StripMarker(Title);
     public string? Flair { get; set; }
     public string? Image { get; set; }
-    public double ImageAspect { get; set; } = 1;
+    public double ImageAspect { get; set; } // 0=未知（占位按 4:3 估算，勿用 1 冒充正方形）
     /// <summary>多图帖：按顺序的图片地址（JSON 字段 gallery）。有 2 张及以上时卡片 / 详情显示可左右滑动的图集；
     /// 为空时退回单图 <see cref="Image"/>。</summary>
     public List<string>? Gallery { get; set; }
     public string? Body { get; set; }
+    /// <summary>卡片展示预建（数据到达时后台算好，见 Services.Perf.PostCardPrebuild）：
+    /// 展示正文/嵌入清单/runs 快照，卡片绑定只读不在实现帧解析。正文变了按 Body 引用失效。</summary>
+    [JsonIgnore]
+    public Services.Perf.PostCardPrebuild? PrebuiltCard { get; set; }
     /// <summary>标识（flair）：正文头零宽载体解码（Services.FlairCodec）；载体损坏/被列表摘要截断时为 null，
     /// 回落 Mock/原生后端的 <see cref="Flair"/> 字段（默认蓝）。按 Body 内容缓存，Body 变了重解。</summary>
     [JsonIgnore]
@@ -250,6 +259,8 @@ public sealed class CrosspostParent
     public long? BaId { get; set; }
     [JsonIgnore]
     public bool IsDefaultBoard => BaId == 0;
+    [JsonIgnore]
+    public bool HasKnownBoard => BaId != 0 && !string.IsNullOrWhiteSpace(Subynhuit);
     public string Subynhuit { get; set; } = "";
     public string? SubynhuitIcon { get; set; }
     public string Author { get; set; } = "";
@@ -297,3 +308,6 @@ public sealed class MediaUpload
     public string Id { get; set; } = "";
     public string Url { get; set; } = "";
 }
+
+/// <summary>板块名补拉成功广播（ba/info 或响应自带 ba 对象）：已显示的卡片/详情按 BaId 回填真名与头像。</summary>
+public sealed record BoardResolvedMessage(long BaId, string Name, string? Avatar);

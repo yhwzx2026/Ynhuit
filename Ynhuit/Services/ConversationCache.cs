@@ -21,6 +21,12 @@ public static class ConversationCache
     private const int MaxEntries = 200;
 
     private static readonly Dictionary<string, UserConversation> _memory = new(StringComparer.Ordinal);
+
+    // 本地已读水位：chat_id → 已读到的最后一条消息时间（Unix ms）。进会话清未读时记下，
+    // 服务端 dismiss-notification 之后 conversation/list 若仍回旧 unread_message（最终一致/
+    // 缓存旧行），只要会话最后消息时间不晚于水位就压成 0，不让红点刷回来；水位之后真有
+    // 新消息（最后消息时间变新）则未读照常显示。随会话缓存一起落盘，重启不回弹。
+    private static readonly Dictionary<string, long> _readMarks = new(StringComparer.Ordinal);
     private static string? _account;
     private static bool _loaded;
 
@@ -34,6 +40,7 @@ public static class ConversationCache
         lock (_gate)
         {
             EnsureLoaded(userId);
+            foreach (var c in _memory.Values) ApplyReadMark(c);
             return _memory.Values.ToList();
         }
     }
@@ -63,9 +70,40 @@ public static class ConversationCache
                 if (victim is null) break;
                 _memory.Remove(victim.ChatId);
             }
+            foreach (var c in _memory.Values) ApplyReadMark(c);
             SaveDisk();
             return _memory.Values.ToList();
         }
+    }
+
+    /// <summary>记已读水位（进会话/实时收到并已读时调）：乐观清掉缓存行未读并落盘。
+    /// readUpToMs 为已读到的最后一条消息时间；&lt;=0 时用缓存行最后消息时间，再没有用现在。</summary>
+    public static void MarkRead(string? userId, string chatId, long readUpToMs)
+    {
+        if (chatId.Length == 0) return;
+        lock (_gate)
+        {
+            EnsureLoaded(userId);
+            var mark = readUpToMs;
+            if (mark <= 0 && _memory.TryGetValue(chatId, out var row)) mark = CreatedMs(row);
+            if (mark <= 0) mark = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (!_readMarks.TryGetValue(chatId, out var old) || mark > old) _readMarks[chatId] = mark;
+            if (_memory.TryGetValue(chatId, out var c)) ApplyReadMark(c);
+            SaveDisk();
+        }
+    }
+
+    private static long CreatedMs(UserConversation c) =>
+        DateTimeOffset.TryParse(c.CreatedAt, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
+            ? t.ToUnixTimeMilliseconds() : 0;
+
+    private static void ApplyReadMark(UserConversation c)
+    {
+        if (!_readMarks.TryGetValue(c.ChatId, out var mark) || mark <= 0) return;
+        var last = CreatedMs(c);
+        // 最后消息不晚于水位 = 已读范围内没有新消息：服务端/缓存的旧未读一律压掉。
+        if (last > 0 && last <= mark) { c.UnreadCount = 0; c.HasMention = false; }
     }
 
     /// <summary>只给测试/截图场景用：往内存里塞几条旧会话（不写盘）。</summary>
@@ -90,6 +128,7 @@ public static class ConversationCache
         _loaded = true;
         _account = userId;
         _memory.Clear();
+        _readMarks.Clear();
         if (!UserSettings.PersistEnabled) return;
         var path = DefaultPath();
         if (path is null || !File.Exists(path)) return;
@@ -123,8 +162,12 @@ public static class ConversationCache
                     DoNotDisturb = L("dnd") != 0,
                 };
             }
+            if (root.TryGetProperty("readMarks", out var marks) && marks.ValueKind == JsonValueKind.Object)
+                foreach (var prop in marks.EnumerateObject())
+                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.GetInt64() > 0)
+                        _readMarks[prop.Name] = prop.Value.GetInt64();
         }
-        catch { _memory.Clear(); /* 文件损坏：用空值 */ }
+        catch { _memory.Clear(); _readMarks.Clear(); /* 文件损坏：用空值 */ }
     }
 
     private static void SaveDisk()
@@ -155,6 +198,9 @@ public static class ConversationCache
                 w.WriteEndObject();
             }
             w.WriteEndArray();
+            w.WriteStartObject("readMarks");
+            foreach (var (id, mark) in _readMarks) w.WriteNumber(id, mark);
+            w.WriteEndObject();
             w.WriteEndObject();
         }
         catch { /* 写盘失败不影响列表显示 */ }

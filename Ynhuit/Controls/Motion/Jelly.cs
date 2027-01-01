@@ -136,7 +136,7 @@ public static class Jelly
 
     /// <summary>按下：水滴压扁，原点在触点（相对 v 的坐标；null = 中心）。
     /// 按下那一下还震一记轻的（<see cref="Haptics.Tick"/>）：震动不是视觉动效，所以不跟随
-    /// <see cref="MotionPrefs.Reduced"/>——玻璃 Off 时 Reduced 恒为真、形变已退化，触感仍要给。
+    /// <see cref="MotionPrefs.Reduced"/>——减少动效时形变退化，触感仍要给。
     /// 拖拽拉伸（<see cref="Stretch"/> / <see cref="EndStretch"/>）、出现 / 消失不震动。</summary>
     public static void Press(Visual v, Point? at = null, bool haptic = true)
     {

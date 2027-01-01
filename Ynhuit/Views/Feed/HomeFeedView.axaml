@@ -10,12 +10,12 @@
         <!-- 滚到底自动加载下一页（code-behind 监听 FeedScroller.ScrollChanged）。
              内容铺满整页，从透明顶栏下面滚过；TopBarInset.PadTop 让第一张卡片从顶栏下方开始。
              2026-12-08：下拉刷新已阉割（修不好，用户拍板拿掉）——刷新走 dock 点按，见 TabBarViewModel.RequestRefreshAsync。 -->
-        <ScrollViewer Name="FeedScroller" c:FeedScroll.Enabled="True" c:DockInset.PadBottom="True" c:TopBarInset.PadTop="True">
+        <ScrollViewer Name="FeedScroller" c:FeedScroll.Enabled="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" IsScrollInertiaEnabled="True" c:DockInset.PadBottom="True" c:TopBarInset.PadTop="True">
             <StackPanel>
                 <!-- 缓存内容超过 1 小时：标“旧内容”，刷新完恢复新鲜即消失 -->
                 <TextBlock Text="{loc:Tr feed.staleCache}" FontSize="12" Foreground="{DynamicResource Dx.Brush.TextSecondary}"
                            HorizontalAlignment="Center" Margin="0,12,0,0" IsVisible="{Binding IsCacheStale}" />
-                <ItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
+                <c:FeedItemsControl Name="PostList" ItemsSource="{Binding Posts}" Classes="dx-content dx-feed" />
                 <!-- 加载完成但什么都没有：空状态页（带重试），放在滚动内容里、不盖顶栏 -->
                 <c:EmptyState IsVisible="{Binding IsEmpty}" Icon="{StaticResource Ph.Tray}"
                               Title="{loc:Tr empty.feedTitle}" Subtitle="{loc:Tr empty.feedSubtitle}"
@@ -32,7 +32,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- 首次加载：骨架屏占位（按卡片形状，顶栏留白和信息流一致），不再用奔跑小机器人。
+        <!-- 开屏门控：骨架屏盖到首屏+预载缓冲做完才揭开（顶栏留白和信息流一致），无进度读数。
              放在顶栏前面：顶栏的玻璃按钮/搜索胶囊始终盖在上面，加载中也能点 -->
         <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding Load.IsInitialLoading}" IsHitTestVisible="False">
             <ScrollViewer c:TopBarInset.PadTop="True" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" IsHitTestVisible="False">

@@ -33,7 +33,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.Divider}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
-        <!-- 上排短信/电子邮件（Framed）：白色实心圆底，深浅模式都白底（和 参考客户端 一致），
+        <!-- 上排短信/电子邮件（Framed）：白色实心圆底，深浅模式都白底（深浅一致），
              不然深色下透明底透出深色、和 QQ/微信满圆摆一起很怪。下排图标仍用透明 ring。 -->
         <Style Selector="Border.ring.framed-app">
             <Setter Property="Background" Value="White" />

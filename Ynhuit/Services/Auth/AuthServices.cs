@@ -124,7 +124,23 @@ public abstract class AuthServiceBase : IAuthService, IAuthTokenProvider
         Session = s;
         if (persist) _store.Save(s);
         if (s?.Account is { } a) OnActiveAccount(a);
-        SessionChanged?.Invoke(this, EventArgs.Empty);
+        // 登录请求在后台线程完成（ConfigureAwait(false)），SessionChanged 的订阅者
+        // 要切根页面等 UI 操作：必须回 UI 线程派发，否则跨线程抛错会被登录页
+        // 误报成「网络连接失败」（token 其实已落盘，清后台重进是已登录状态）。
+        // 单个订阅者抛错也不能把已成功的登录判失败，逐个隔离。
+        var handlers = SessionChanged?.GetInvocationList();
+        if (handlers is null) return;
+        void Fire()
+        {
+            foreach (var h in handlers)
+            {
+                try { ((EventHandler)h)(this, EventArgs.Empty); }
+                catch { /* 订阅者失败不回滚会话 */ }
+            }
+        }
+        var ui = Avalonia.Threading.Dispatcher.UIThread;
+        if (ui.CheckAccess()) Fire();
+        else ui.Post(Fire);
     }
 
     /// <summary>当前账户变化（Mock 用来同步 MockStore.Me）。</summary>

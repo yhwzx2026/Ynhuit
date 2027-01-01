@@ -33,7 +33,7 @@ public class MediaPager : Panel
         AvaloniaProperty.Register<MediaPager, int>(nameof(Index), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
     public static readonly StyledProperty<Stretch> StretchProperty =
-        AvaloniaProperty.Register<MediaPager, Stretch>(nameof(Stretch), Stretch.UniformToFill);
+        AvaloniaProperty.Register<MediaPager, Stretch>(nameof(Stretch), Stretch.Uniform);
 
     /// <summary>宽 / 高；&gt;0 时高度按宽度换算（卡片），否则占满给定空间（查看器）。</summary>
     public static readonly StyledProperty<double> AspectRatioProperty =
@@ -43,7 +43,7 @@ public class MediaPager : Panel
     public static readonly StyledProperty<bool> AutoAspectProperty =
         AvaloniaProperty.Register<MediaPager, bool>(nameof(AutoAspect));
 
-    public const double MinAspect = 0.8, MaxAspect = 2.0;
+    public const double MinAspect = 9.0 / 16, MaxAspect = 2.4; // 封顶只防极端长/宽图，9:16 与 16:9 都按真实比例
 
     public static readonly StyledProperty<bool> ZoomEnabledProperty =
         AvaloniaProperty.Register<MediaPager, bool>(nameof(ZoomEnabled));
@@ -58,10 +58,10 @@ public class MediaPager : Panel
     public static readonly StyledProperty<double> PageGapProperty =
         AvaloniaProperty.Register<MediaPager, double>(nameof(PageGap));
 
-    /// <summary>图片按此宽度解码（像素）：卡片默认 1080，详情 / 查看器 1440。
+    /// <summary>图片按此宽度解码（像素）：卡片默认 720（412dp×2 足够，解码量较 1080 降约 55%），详情 / 查看器 1440。
     /// 云湖原图常 4000px+，不限宽解码一张就几十 MB，首屏 20 帖并发直接 OOM 被系统杀掉（闪退排查头号嫌疑）。</summary>
     public static readonly StyledProperty<int> DecodeWidthProperty =
-        AvaloniaProperty.Register<MediaPager, int>(nameof(DecodeWidth), 1080);
+        AvaloniaProperty.Register<MediaPager, int>(nameof(DecodeWidth), 720);
 
     public int DecodeWidth { get => GetValue(DecodeWidthProperty); set => SetValue(DecodeWidthProperty, value); }
 
@@ -94,10 +94,13 @@ public class MediaPager : Panel
     // 懒加载记账：只给当前页及相邻页设了 Url 的页号（见 UpdateVisibleUrls）。
     private readonly HashSet<int> _urlSet = new();
     private int _loadedCenter = -1;
-    // 高度锁定（2026-12-17 滚动跳变）：AutoAspect 只在首帧排版前生效；一旦排过版，
-    // 首图后加载改比例不再改框高（图在框内 UniformToFill 裁切），上方卡片不顶跳视口。
+    // 框高按首图真实比例（封顶 MinAspect~MaxAspect），图片 Uniform 完整显示不裁切。
+    // 首图未加载时用 AspectRatio 估算占位、不锁定；首图到达后定版锁定，
+    // 后续页同框同规则。定版改高由 FeedScroll 锚定在 Idle 时补偿，不顶跳视口。
     private double _lockedAspect;
+    private double _cachedAspect; // 首图 aspect 缓存查一次（TryGetAspect 含 SHA1，每次 Measure 查是热路径分配）
     private string? _firstSource;
+    private object? _staleFirstSource; // 回收换帖时残留的旧首图位图，不参与比例/锁定
     // 点式分页器：滑动中按四舍五入的小数页位置实时更新（不等吸附结束）；不接收点击，点按仍交给翻页 / 打开查看器
     private readonly DotPager _dots = new() { Margin = new Thickness(0, 0, 0, 10), IsHitTestVisible = false };
     private Button? _prev, _next;
@@ -154,13 +157,20 @@ public class MediaPager : Panel
     {
         var src = Sources ?? Array.Empty<string>();
         var first = src.Count > 0 ? src[0] : null;
-        if (first != _firstSource) { _firstSource = first; _lockedAspect = 0; }
+        if (first != _firstSource)
+        {
+            _firstSource = first; _lockedAspect = 0; _cachedAspect = 0;
+            _staleFirstSource = _images.Count > 0 ? _images[0].Source : null;
+            if (first is not null)
+                _cachedAspect = Services.Images.ImageLoader.Current.TryGetAspect(first);
+        }
         if (src.Count == _images.Count)
         {
             // 数量不变（如视频切换静帧）：只换已加载页的地址，未加载的页等它进入当前±1 再加载
             for (var i = 0; i < src.Count; i++)
                 if (_urlSet.Contains(i) && RemoteImage.GetUrl(_images[i]) != src[i]) RemoteImage.SetUrl(_images[i], src[i]);
             UpdateVisibleUrls();
+            InvalidateMeasure();
             return;
         }
         foreach (var p in _pages) Children.Remove(p);
@@ -236,8 +246,9 @@ public class MediaPager : Panel
             Children.Add(_prev);
             Children.Add(_next);
         }
-        foreach (var c in new Control?[] { _dots, _prev, _next })
-            if (c is not null) { Children.Remove(c); Children.Add(c); } // 保持在最上层
+        Children.Remove(_dots); Children.Add(_dots); // 保持在最上层
+        if (_prev is not null) { Children.Remove(_prev); Children.Add(_prev); }
+        if (_next is not null) { Children.Remove(_next); Children.Add(_next); }
     }
 
     private Button MakeArrow(string icon, HorizontalAlignment side, int dir)
@@ -301,26 +312,47 @@ public class MediaPager : Panel
         var w = double.IsInfinity(available.Width) ? 400 : available.Width;
         var aspect = AspectRatio;
         if (_lockedAspect > 0) aspect = _lockedAspect;
-        else if (AutoAspect && _images.Count > 0 && _images[0].Source is { Size: { Width: > 0, Height: > 0 } sz })
+        else if (AutoAspect && _cachedAspect > 0)
+            // 暖盘时读图头记下的真实比例：首帧就定版框高，图片到达不再改高（消灭跳变源之一）
+            aspect = Math.Clamp(_cachedAspect, MinAspect, MaxAspect);
+        else if (AutoAspect && _images.Count > 0 && _firstSource is not null
+                 && RemoteImage.GetUrl(_images[0]) == _firstSource
+                 && _images[0].Source is { Size: { Width: > 0, Height: > 0 } sz })
             aspect = Math.Clamp(sz.Width / sz.Height, MinAspect, MaxAspect);
         var h = aspect > 0 ? w / aspect : double.IsInfinity(available.Height) ? w : available.Height;
         if (!double.IsInfinity(available.Height)) h = Math.Min(h, available.Height);
         var size = new Size(w, h);
-        foreach (var c in Children) c.Measure(c == _dots || c is Button ? available : size);
+        // 只 Measure 当前 ±1 页：远页不参与布局（页框尺寸由本控件统一给，远页 DesiredSize 无人用）
+        var cur = Math.Clamp((int)Math.Round(_pos), 0, Math.Max(0, _pages.Count - 1));
+        for (var i = 0; i < _pages.Count; i++)
+            if (Math.Abs(i - cur) <= 1) _pages[i].Measure(size);
+        _dots.Measure(available);
+        _prev?.Measure(available);
+        _next?.Measure(available);
         return size;
     }
 
     protected override Size ArrangeOverride(Size final)
     {
-        if (AutoAspect && _lockedAspect <= 0 && final.Width > 0 && final.Height > 0)
-            _lockedAspect = final.Width / final.Height;
+        // 只在首图位图确实属于当前首图 URL 时锁定：回收换帖后旧位图残留期间
+        // 锁定会把上一帖的比例带过来（时好时坏、第二页方）。
+        if (AutoAspect && _lockedAspect <= 0 && _images.Count > 0
+            && _images[0].Source is { Size: { Width: > 0, Height: > 0 } fsz }
+            && !ReferenceEquals(_images[0].Source, _staleFirstSource))
+        {
+            // 直接锁首图真实比例，不取 final 宽高比（占位帧排版会把占位比例锁死）
+            _lockedAspect = Math.Clamp(fsz.Width / fsz.Height, MinAspect, MaxAspect);
+            InvalidateMeasure();
+        }
         var w = final.Width;
         var stride = w + PageGap;
         for (var i = 0; i < _pages.Count; i++)
         {
             var x = (i - _pos) * stride;
+            var visible = x > -stride && x < stride;
+            _pages[i].IsVisible = visible;
+            if (!visible) continue; // 远页不 Arrange：滚动帧只排看得见的页
             var y = i == (int)Math.Round(_pos) ? _dismissY : 0;
-            _pages[i].IsVisible = x > -stride && x < stride;
             _pages[i].Arrange(new Rect(x, y, w, final.Height));
         }
         ArrangeAligned(_dots, final);

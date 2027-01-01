@@ -41,9 +41,13 @@ public partial class CreatePostViewModel : ViewModelBase, IBackHandler
     /// <summary>入口预选的板块（板块页点发帖）：与草稿冲突时预选优先，草稿标题/正文照常恢复。</summary>
     private readonly string? _preselectedCommunity;
 
-    public CreatePostViewModel(AppServices app, string? community = null, ComposeAttachment? attachment = null, bool communityPreselected = false)
+    internal string? DraftId { get; private set; }
+
+    public CreatePostViewModel(AppServices app, string? community = null, ComposeAttachment? attachment = null, bool communityPreselected = false, string? draftId = null)
     {
         _app = app;
+        DraftId = draftId;
+        Media.CollectionChanged += (_, _) => SaveDraftSoon();
         Attachment = attachment;
         _preselectedCommunity = communityPreselected ? community : null;
         Community = community ?? attachment?.SuggestedCommunity;
@@ -418,15 +422,20 @@ public partial class CreatePostViewModel : ViewModelBase, IBackHandler
     [RelayCommand]
     private void Close()
     {
-        if (HasContent) _app.Sheets.Show(new DiscardPostSheetViewModel(_app) { Title = IsEditing ? Loc.T("compose.discardEdit") : Loc.T("compose.discardPost") });
-        else _app.Nav.GoBack();
+        if (IsEditing && HasContent)
+        {
+            _app.Sheets.Show(new DiscardPostSheetViewModel(_app) { Title = Loc.T("compose.discardEdit") });
+            return;
+        }
+        SaveDraftNow();   // 退出保存草稿，不再丢弃
+        _app.Nav.GoBack();
     }
 
     public bool HandleBack()
     {
         if (_app.Sheets.IsOpen) { _app.Sheets.Close(); return true; }
-        if (!HasContent) return false;
-        Close();
+        if (IsEditing && !HasContent) return false;
+        Close();   // 非编辑：保存草稿后退栈
         return true;
     }
 }

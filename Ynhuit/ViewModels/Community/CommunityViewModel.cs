@@ -4,6 +4,7 @@ using Avalonia.Media;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Ynhuit.Models;
 using Ynhuit.Services;
 using Ynhuit.ViewModels.Feed;
@@ -34,21 +35,53 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
     public bool IsFullBleed => true;
 
     private readonly AppServices _app;
-    private readonly CommunityInfo _info;
+    private CommunityInfo _info;
+    private string? _postsRequestedFor;
 
     /// <summary>
-    /// 打开社区：先向 ICommunityService 拉取完整资料再进入页面；失败时用列表里已有的摘要（preview）兜底。
+    /// 打开社区：先用已知摘要（preview 或名字）即时进页（点击即时反馈+转场，
+    /// 不再等 ba/info 拉完才动，2026-12-31），完整资料回来后原地刷新头部；
+    /// 帖子列表按名字并行加载。拉取失败：有 preview 静默保留（同旧兜底），
+    /// 没 preview 报错提示但留在页面（帖子仍可按名字加载）。
     /// </summary>
     public static async void Open(AppServices app, string name, CommunityInfo? preview = null)
     {
-        CommunityInfo info;
-        try { info = await app.Data.Communities.GetCommunityAsync(name); }
-        catch (System.Exception e)
+        if (app.Nav.Current is CommunityViewModel cur
+            && string.Equals(cur.CommunityName, name, System.StringComparison.OrdinalIgnoreCase)) return;
+        var vm = new CommunityViewModel(app, preview ?? new CommunityInfo
         {
-            if (preview is null) { app.ReportError(e); return; }
-            info = preview;
-        }
-        app.Nav.Push(new CommunityViewModel(app, info));
+            Name = name,
+            IsSubscribed = BoardFollowState.TryGet(null, name) ?? false,
+        });
+        app.Nav.Push(vm);
+        try { vm.ApplyInfo(await app.Data.Communities.GetCommunityAsync(name)); }
+        catch (System.Exception e) { if (preview is null) app.ReportError(e); }
+    }
+
+    /// <summary>完整资料回来后原地刷新（预览进页的第二拍）：头部/订阅/标识/精华全换真值。</summary>
+    private void ApplyInfo(CommunityInfo info)
+    {
+        _info = info;
+        Ynhuit.ViewModels.Post.ModeratorRoles.Note(info);
+        IconBrush = SolidColorBrush.Parse(info.IsNew ? "#FFFFFF" : info.IconColor);
+        IsSubscribed = BoardFollowState.TryGet(
+            long.TryParse(info.Id, out var id) && id > 0 ? id : null, info.Name) ?? info.IsSubscribed;
+        _info.IsSubscribed = IsSubscribed;
+        Flairs = info.Flairs.Select(f => new FlairChip(f)).ToList();
+        if (Flairs.Count > 0) Flairs[0].IsSelected = true;
+        Essence.Clear();
+        foreach (var pin in info.Essence) Essence.Add(new PinnedCard(pin.Title, pin.Image, pin.PostId));
+        foreach (var prop in new[]
+        {
+            nameof(Name), nameof(CommunityName), nameof(ScrollKey), nameof(Description),
+            nameof(BannerUrl), nameof(IconUrl), nameof(HasIcon), nameof(IconBrush),
+            nameof(StatsLine), nameof(ActivityLine), nameof(HasStats), nameof(Topic),
+            nameof(HasTopic), nameof(IsModerator), nameof(IsMember), nameof(Flairs),
+            nameof(HasFlairs), nameof(HasEssence), nameof(BellIcon),
+        }) OnPropertyChanged(prop);
+        // 预览时名字未知没拉帖子（或名字变了）：现在按真名拉
+        if (!info.IsNew && info.Name.Length > 0 && _postsRequestedFor != info.Name)
+            _ = LoadPostsAsync(null);
     }
 
     public CommunityViewModel(AppServices app, CommunityInfo info)
@@ -57,7 +90,9 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
         _info = info;
         Ynhuit.ViewModels.Post.ModeratorRoles.Note(info);
         IconBrush = SolidColorBrush.Parse(info.IsNew ? "#FFFFFF" : info.IconColor);
-        IsSubscribed = info.IsSubscribed;
+        IsSubscribed = BoardFollowState.TryGet(
+            long.TryParse(info.Id, out var baId) && baId > 0 ? baId : null, info.Name) ?? info.IsSubscribed;
+        _info.IsSubscribed = IsSubscribed;
         Flairs = info.Flairs.Select(f => new FlairChip(f)).ToList();
         if (Flairs.Count > 0) Flairs[0].IsSelected = true;
         Essence = new(info.Essence.Select(p => new PinnedCard(p.Title, p.Image, p.PostId)));   // 精华索引载体（含旧置顶索引兼容）
@@ -68,7 +103,7 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
         Load.PropertyChanged += (_, _) => { OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(IsRefreshing)); OnPropertyChanged(nameof(ShowError)); };
         if (UserSettings.Current.GetCommunitySort(info.Name) is { } saved && SortOptions.Any(o => o.Key == saved.Sort))
             (_sort, _time) = (saved.Sort, saved.Sort == "top" ? saved.Time ?? "day" : null);
-        if (!info.IsNew) _ = LoadPostsAsync(null);
+        if (!info.IsNew && info.Name.Length > 0) _ = LoadPostsAsync(null);
         // 详情页里点订阅 / 取消订阅：同步回已打开的社区页（和 PostEditedMessage 同一套广播）
         var bus = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default;
         CommunityToolkit.Mvvm.Messaging.IMessengerExtensions.Register<CommunityViewModel, Ynhuit.ViewModels.Post.CommunityFollowChangedMessage>(bus, this,
@@ -98,6 +133,7 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
     private bool _postsLoadedOnce;
     private Task LoadPostsAsync(string? flair) => Load.RunAsync(async () =>
     {
+        _postsRequestedFor = _info.Name;
         // 主动刷新 / 换 flair 回顶部：清掉已存位置；构造时第一次加载不清（冷启动恢复要留着）
         if (_postsLoadedOnce && Posts.Count > 0) ScrollPositionStore.Clear(ScrollKey);
         _postsLoadedOnce = true;
@@ -175,7 +211,9 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
     public string BannerUrl => _info.Banner ?? "banner_default.png";
     public string? IconUrl => _info.Icon;
     public bool HasIcon => !string.IsNullOrEmpty(_info.Icon);
-    public IBrush IconBrush { get; }
+    public IBrush IconBrush { get; private set; }
+    /// <summary>板块 ba id（预览进页防重复打开用；Mock/原生为空）。</summary>
+    public string CommunityId => _info.Id;
     public string? StatsLine => _info.StatsLine;
     public string? ActivityLine => _info.ActivityLine;
     public bool HasStats => !string.IsNullOrEmpty(_info.StatsLine) && !IsModerator;
@@ -200,13 +238,24 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
     {
         info.IsSubscribed = target;
         changed();
+        // 即时同步：乐观广播给已打开的详情/社区页/关于页/搜索行/全部社区列表
+        CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(
+            new Ynhuit.ViewModels.Post.CommunityFollowChangedMessage(info.Name, target));
         try
         {
             await app.Data.Communities.SetSubscribedAsync(info.Name, target);
+            app.NotifyCommunitiesChanged();   // 抽屉「你的社区」即时刷新
             if (target && info.NotificationLevel == "off") app.Sheets.Show(new BestContentSheetViewModel(app, info, changed));
             else if (!target) app.Toast($"已退出 v/{info.Name}");
         }
-        catch (System.Exception e) { info.IsSubscribed = !target; changed(); app.ReportError(e); }
+        catch (System.Exception e)
+        {
+            info.IsSubscribed = !target;
+            changed();
+            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(
+                new Ynhuit.ViewModels.Post.CommunityFollowChangedMessage(info.Name, !target));
+            app.ReportError(e);
+        }
     }
 
     /// <summary>CommunityInfo 被其他页面 / 弹窗修改后刷新绑定。</summary>
@@ -236,15 +285,28 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
             ? $"yunhu://alley-detail?id={baId}"
             : $"https://www.ynhuit.com/v/{info.Name}/";
 
-    /// <summary>按 ba id 打开板块（alley-detail 深链）：拉 ba/info 再进，拉不到报错 toast 不白屏。</summary>
-    public static async void OpenById(AppServices app, string id)
+    /// <summary>按 ba id 打开板块（alley-detail 深链/卡片频道名）：先用已知名字/头像
+    /// 预览即时进页，ba/info 回来原地刷新；名字未知时先出骨架页，拉不到报错并退回。</summary>
+    public static async void OpenById(AppServices app, string id,
+        string? previewName = null, string? previewAvatar = null)
     {
-        try
+        if (app.Nav.Current is CommunityViewModel cur && cur.CommunityId == id && id.Length > 0) return;
+        var vm = new CommunityViewModel(app, new CommunityInfo
         {
-            var info = await app.Data.Communities.GetCommunityByIdAsync(id);
-            app.Nav.Push(new CommunityViewModel(app, info));
+            Id = id,
+            Name = previewName ?? "",
+            Icon = previewAvatar,
+            IsSubscribed = BoardFollowState.TryGet(
+                long.TryParse(id, out var baId) && baId > 0 ? baId : null, previewName) ?? false,
+        });
+        app.Nav.Push(vm);
+        try { vm.ApplyInfo(await app.Data.Communities.GetCommunityByIdAsync(id)); }
+        catch (System.Exception e)
+        {
+            app.ReportError(e);
+            if (string.IsNullOrEmpty(previewName) && ReferenceEquals(app.Nav.Current, vm))
+                app.Nav.GoBack();   // 名字都不知道的空页不留着
         }
-        catch (System.Exception e) { app.ReportError(e); }
     }
 
     /// <summary>板块分享文案：板块名 + 介绍 + alley-detail 深链（应用内粘贴识别进板块）；
@@ -347,7 +409,7 @@ public partial class CommunityViewModel : ViewModelBase, IFullBleedPage
     }
 
     // ---- 成员：筛选 / 置顶 / 帖子 ----
-    public List<FlairChip> Flairs { get; }
+    public List<FlairChip> Flairs { get; private set; }
     public bool HasFlairs => Flairs.Count > 0;
     public System.Collections.ObjectModel.ObservableCollection<PinnedCard> Pinned { get; } = new();
     public bool HasPinned => Pinned.Count > 0;

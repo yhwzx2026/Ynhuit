@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Settings"
+             x:Class="Ynhuit.Views.Settings.McpEnableSheet"
+             x:DataType="vm:McpEnableSheetViewModel">
+    <StackPanel Margin="20,14,20,22" Spacing="12">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CancelCommand}" />
+            <TextBlock Text="开启本地 MCP" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock Text="双重门控：输入你自己的云湖 ID，与当前登录账户一致才开启。服务仅绑定本机 127.0.0.1，agent 仍需配对码授权。"
+                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <TextBox Text="{Binding InputId}" PlaceholderText="你的云湖 ID" FontSize="16" AcceptsReturn="False" />
+        <TextBlock Text="{Binding ErrorText}" FontSize="13" Foreground="#E5484D" />
+        <Button Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch"
+                MinHeight="52" FontSize="16" Content="确认开启" Command="{Binding ConfirmCommand}" />
+    </StackPanel>
+</UserControl>

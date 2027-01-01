@@ -7,10 +7,10 @@ using Ynhuit.Platform;
 namespace Ynhuit.Views.Post;
 
 /// <summary>
-/// 分享面板。布局尺寸跟字号走（2026-12-13 用户真机对照 参考客户端 示范：字体调到最小「小」时
+/// 分享面板。布局尺寸跟字号走（2026-12-13 用户真机对照示范：字体调到最小「小」时
 /// 别处都缩小、分享框写死尺寸纹丝不动，比例大一圈）。基值是原写死值（tile 82、ring 64、
 /// 标题 margin 26 等），全部过 FontScale.Chrome()：默认档（1.0）不变，「小」档（0.9）ring
-/// 64→57.6、tile 82→73.8，与量测的 参考客户端 示范（圆圈 57.6dp、tile pitch 76.8dp）对齐。
+/// 64→57.6、tile 82→73.8，与量测的示范（圆圈 57.6dp、tile pitch 76.8dp）对齐。
 /// 字号本身已由 FontScale 全局缩放，这里只缩布局，别重复缩字。
 /// 做法照 CreatePostView.ApplyChrome + DrawerView 的 Tag 记基值（字号来回切不越缩越小）。
 /// </summary>

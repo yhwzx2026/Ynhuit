@@ -14,11 +14,14 @@ public partial class HomeFeedView : UserControl
         // 记住信息流位置：返回 / 切 Tab 后恢复到离开时的位置（View 每次导航重建，偏移只活在视觉树里）
         _scrollMemory = new ScrollMemory(FeedScroller, PostList, ViewModels.Feed.HomeFeedViewModel.ScrollKey,
             dc => (dc as ViewModels.Feed.PostCardViewModel)?.Id);
-        // 滚到底自动加载下一页（2026-12-08：PullRefresh 阉割后，加载更多改由这里触发；刷新走 dock 点按）
+        // 接近尾部才物化已缓冲的下一页（预载数据在后台缓冲里，不提前塞列表堵 UI）。
         FeedScroller.ScrollChanged += (_, _) =>
         {
-            if (DataContext is ViewModels.Feed.HomeFeedViewModel vm && FeedScroller.Extent.Height > 0
-                && FeedScroller.Offset.Y + FeedScroller.Viewport.Height >= FeedScroller.Extent.Height - 400)
+            if (DataContext is not ViewModels.Feed.HomeFeedViewModel vm) return;
+            var extent = FeedScroller.Extent.Height;
+            if (extent <= 0) return;
+            var remaining = extent - (FeedScroller.Offset.Y + FeedScroller.Viewport.Height);
+            if (remaining <= System.Math.Max(2400, FeedScroller.Viewport.Height * 4))
                 _ = vm.LoadMoreCommand.ExecuteAsync(null);
         };
         ApplyChrome();

@@ -1,13 +1,15 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Ynhuit.Controls">
     <!-- 自适应布局：手机上铺满；平板 / 桌面窗口变宽时内容列最宽 Dx.Size.ContentMax（720），居中
          （Stretch + MaxWidth 时 Avalonia 自动居中）。用法：Classes="dx-content" -->
-    <!-- 帖子列表虚拟化：ItemsPanel 换成 VirtualizingStackPanel，只实例化视口附近几张卡片。
-         嵌套在 ScrollViewer > StackPanel 里也有效（它按 EffectiveViewport 算可见区，无头实测 500 条只建 3~4 个容器），
-         所以骨架屏 / 空状态 / 列表尾部 / ScrollMemory（用 GetRealizedContainers 找锚点）都不用动。用法：Classes="dx-content dx-feed" -->
+    <!-- 帖子列表虚拟化：ItemsPanel 换成 RecyclingFeedPanel（常驻容器池，只换 DataContext 不 detach/attach，
+         避免 VirtualizingStackPanel 回收池每次重新挂树触发整棵子树 ApplyStyling；上下各缓存一屏）。
+         嵌套在 ScrollViewer > StackPanel 里也有效（按 ScrollViewer 偏移算可见区），
+         骨架屏 / 空状态 / 列表尾部 / ScrollMemory（用 GetRealizedContainers 找锚点）都不用动。用法：Classes="dx-content dx-feed" -->
     <Style Selector="ItemsControl.dx-feed">
         <Setter Property="ItemsPanel">
-            <ItemsPanelTemplate><VirtualizingStackPanel CacheLength="1" /></ItemsPanelTemplate>
+            <ItemsPanelTemplate><c:RecyclingFeedPanel /></ItemsPanelTemplate>
         </Setter>
     </Style>
 
@@ -52,6 +54,14 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+    <!-- 禁用只降透明度：Fluent 默认 :disabled 给 ContentPresenter 铺白/灰方底，
+         圆角按钮会被蒙成白方块（2026-12-17 搜索发送钮报）；底色保持按钮自己的圆角底 -->
+    <Style Selector="Button.dx-bare:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.dx-bare:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Button.dx-bare.hitpad">
         <Setter Property="Height" Value="48" />

@@ -24,6 +24,12 @@ public partial class DrawerViewModel : ObservableObject
             if (e.PropertyName == nameof(TabBarViewModel.ShowDiscover)) OnPropertyChanged(nameof(ShowDiscover));
         };
         app.CommunitiesChanged += (_, _) => { _ = LoadCommunitiesAsync(); };
+        // 开发者入口与设置开发者选项同门控：Release 未解锁隐藏，连点版本号解锁后即时出现
+        UserSettings.Current.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UserSettings.DeveloperOptionsUnlocked))
+                OnPropertyChanged(nameof(ShowDevHome));
+        };
         _ = LoadCommunitiesAsync();
     }
 
@@ -90,6 +96,8 @@ public partial class DrawerViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenDiscover() { _close(); _app.Tabs.Selected = AppTab.Discover; }
+
+    public bool ShowDevHome => DevOptionsGate.IsVisible;
 
     [RelayCommand]
     private void OpenDevHome() { _close(); _app.Nav.Push(new DevHomeViewModel(_app)); }

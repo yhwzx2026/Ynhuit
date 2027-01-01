@@ -242,10 +242,18 @@ public class MarkdownView : StackPanel
     }
 
     private bool _rebuildDirty;
+    private string? _builtText;
+    private (bool Md, bool Preview, double Font, double Line, IBrush? Fg, object? Footnotes) _builtSig;
 
     private void Rebuild()
     {
         if (!IsEffectivelyVisible) { _rebuildDirty = true; return; }
+        // 同签名跳过：回收重绑同一帖、Foreground/主题等属性连环通知时不重复解析建树
+        var sig = (IsMarkdown, IsPreview, FontSize, LineHeight, Foreground, (object?)FootnoteItems);
+        if (_builtOnce && _builtText == Text && _builtSig == sig
+            && Equals(_builtVariant, ActualThemeVariant) && Children.Count > 0)
+        { _rebuildDirty = false; return; }
+        _builtText = Text; _builtSig = sig;
         _rebuildDirty = false;
         _builtVariant = ActualThemeVariant; _builtOnce = true;
         try { RebuildCore(); }
@@ -279,6 +287,8 @@ public class MarkdownView : StackPanel
         }
         var text = Text ?? "";
         // 信息流预览：列表 content 常在图片/链接标记中间被截断，半截标记不露裸链接（全文由卡片后台补拉）
+        // 预览框高上限 132/最多 4 块：输入先截 2400 字，长帖不在实现帧里全量解析排版
+        if (IsPreview && text.Length > 2400) text = text[..2400];
         if (IsPreview) text = StripTruncatedTail(text);
         if (text.Length == 0) return;
         if (!IsMarkdown)
@@ -1950,6 +1960,9 @@ public class MarkdownView : StackPanel
     /// <summary>
     /// 行内链接：Avalonia 没有 Hyperlink 内联元素，用 InlineUIContainer 内嵌一个透明按钮
     /// （AiBadge 在帖子卡片里就是这么嵌的）。按钮去掉了最小高度与内边距，不撑高行高。
+    /// InlineUIContainer 是原子盒、不能跨行断开：长 URL 整段塞一个盒子会溢出与正文重叠
+    /// （2026-12-17 真机报）。长纯文本显示切成 ≤18 字符的小段、每段一个同 URL 按钮，
+    /// 文本布局在段间断行；含行内标记的显示文本不切（切了会拆坏标记），保持整段。
     /// </summary>
     private Inline LinkInline(string displayText, string url)
     {
@@ -1960,34 +1973,60 @@ public class MarkdownView : StackPanel
             AppendInlines(span.Inlines, displayText, allowLinks: false);
             return span;
         }
-        var inner = new TextBlock
+        Inline MakeChunk(string chunk, bool parseMarkup)
         {
-            FontSize = FontSize,
-            FontFamily = BodyFont,
-            Foreground = LinkBrush,
-            TextDecorations = TextDecorations.Underline,
-        };
-        if (BodyLineHeight > 0) inner.LineHeight = BodyLineHeight;
-        AppendInlines(inner.Inlines!, displayText, allowLinks: false);
-        var btn = new Button
+            var inner = new TextBlock
+            {
+                FontSize = FontSize,
+                FontFamily = BodyFont,
+                Foreground = LinkBrush,
+                TextDecorations = TextDecorations.Underline,
+            };
+            if (BodyLineHeight > 0) inner.LineHeight = BodyLineHeight;
+            if (parseMarkup) AppendInlines(inner.Inlines!, chunk, allowLinks: false);
+            else inner.Inlines!.Add(new Run(chunk) { FontFamily = BodyFont });
+            var btn = new Button
+            {
+                Content = inner,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(0),
+                Margin = new Thickness(0),
+                MinWidth = 0,
+                MinHeight = 0,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            btn.Click += (_, _) =>
+            {
+                // 云湖内部深链交给页面处理（跳帖子详情）；http(s) 仍走系统浏览器；其他 scheme 点按无动作。
+                if (url.StartsWith("yunhu://", StringComparison.OrdinalIgnoreCase) &&
+                    LinkTapCommand is { } cmd && cmd.CanExecute(url)) { cmd.Execute(url); return; }
+                OpenLink(url);
+            };
+            return new InlineUIContainer { Child = btn, BaselineAlignment = BaselineAlignment.Center };
+        }
+        // URL 里的 _ ~ 是字面字符不是标记，按纯文本切；非 URL 显示含标记才不切
+        bool plain = displayText.Contains("://") || displayText.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
+            || displayText.IndexOfAny(new[] { '*', '_', '~', '`', '[', '<', '$', '\\' }) < 0;
+        if (!plain || displayText.Length <= 18) return MakeChunk(displayText, parseMarkup: true);
+        var chunks = new Span();
+        int pos = 0;
+        while (pos < displayText.Length)
         {
-            Content = inner,
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(0),
-            Margin = new Thickness(0),
-            MinWidth = 0,
-            MinHeight = 0,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        btn.Click += (_, _) =>
-        {
-            // 云湖内部深链交给页面处理（跳帖子详情）；http(s) 仍走系统浏览器；其他 scheme 点按无动作。
-            if (url.StartsWith("yunhu://", StringComparison.OrdinalIgnoreCase) &&
-                LinkTapCommand is { } cmd && cmd.CanExecute(url)) { cmd.Execute(url); return; }
-            OpenLink(url);
-        };
-        return new InlineUIContainer { Child = btn, BaselineAlignment = BaselineAlignment.Center };
+            int len = Math.Min(18, displayText.Length - pos);
+            if (pos + len < displayText.Length)
+            {
+                // 优先在标点后断（/ . ? & = - # : ; , 与空格），断点太靠前就硬切
+                int best = -1;
+                for (int k = pos + 8; k < pos + len; k++)
+                    if (displayText[k] is '/' or '.' or '?' or '&' or '=' or '-' or '#' or ':' or ';' or ',' or ' ')
+                        best = k + 1;
+                if (best > pos) len = best - pos;
+            }
+            chunks.Inlines.Add(MakeChunk(displayText.Substring(pos, len), parseMarkup: false));
+            pos += len;
+        }
+        return chunks;
     }
 
     private static bool IsUrlTerminator(char c) => char.IsWhiteSpace(c) || c is ')' or ']' or '<' or '"' or '\'';

@@ -48,6 +48,14 @@ public sealed class UserSettings : INotifyPropertyChanged
     /// 关闭回到上一版本顶栏（独立圆钮 / 裸图标 / 板块名裸文字），旧布局代码保留在各页 XAML。</summary>
     public bool NewTopBarLayout { get => B(true); set => Set(value); }
     public bool LowDataMode { get => B(false); set => Set(value); }
+    /// <summary>开发者选项已解锁（连点版本号 5 次，2026-12-17）。Release 默认隐藏入口，Debug 默认可见。</summary>
+    public bool DeveloperOptionsUnlocked { get => B(false); set => Set(value); }
+    /// <summary>本地 MCP 开关（开发者隐藏区；仅回环 127.0.0.1，配对授权）。</summary>
+    public bool McpEnabled { get => B(false); set => Set(value); }
+    /// <summary>卡顿探针开关（开发者选项内，默认关；未解锁开发者选项时不启动、不露浮层）。</summary>
+    public bool StallProbeEnabled { get => B(false); set => Set(value); }
+    public string McpTokenHash { get => S(""); set => Set(value); }
+    public string McpScopes { get => S(""); set => Set(value); }
     /// <summary>胶囊 Dock 图标顺序（home / inbox / profile）。CapsuleDock 读取并订阅变化；旧存量里的 create / discover 由读取方忽略。</summary>
     public IReadOnlyList<string> DockOrder
     {
@@ -59,6 +67,12 @@ public sealed class UserSettings : INotifyPropertyChanged
     // ── 隐私与安全 ──
     public bool ShowNsfw { get => B(false); set => Set(value); }
     public bool BlurNsfw { get => B(true); set => Set(value); }
+    /// <summary>首页首位显示云湖全局置顶帖（id 1074）；关掉后不固定占位，按随机逻辑任意位置或不出现。默认开保持现状。</summary>
+    public bool ShowGlobalPinnedPost { get => B(true); set => Set(value); }
+    /// <summary>应用内更新：自动检查开关 / 频率（每天/每周/手动）/ 上次检查 Unix 秒。</summary>
+    public bool AutoCheckUpdate { get => B(true); set => Set(value); }
+    public string UpdateFrequency { get => S("每天"); set => Set(value); }   // i18n:keep 规范值
+    public long LastUpdateCheckAt { get => _values.TryGetValue(nameof(LastUpdateCheckAt), out var v) && v is long l ? l : 0; set => Set(value); }
     public bool SaveImageAttribution { get => B(true); set => Set(value); }
     /// <summary>在个人主页显示成就入口与成就区块（关闭后个人主页隐藏）。后端暂无成就接口，只存本地。</summary>
     public bool ShowAchievementsOnProfile { get => B(true); set => Set(value); }

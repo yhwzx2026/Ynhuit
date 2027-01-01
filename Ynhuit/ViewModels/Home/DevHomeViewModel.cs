@@ -34,6 +34,12 @@ public partial class DevHomeViewModel : ViewModelBase
 
 
     [RelayCommand]
+    private void OpenListKitTest() => _app.Nav.Push(new ListKitTestViewModel());
+
+    [RelayCommand]
+    private void OpenDrawnCardAb() => _app.Nav.Push(new DrawnCardAbViewModel(_app));
+
+    [RelayCommand]
     private void OpenSettings() => _app.Nav.Push(new SettingsViewModel(_app));
 
     [RelayCommand]

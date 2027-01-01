@@ -216,12 +216,14 @@ public static class VideoLinkResolver
                 HttpCompletionOption.ResponseHeadersRead, ct);
             var final = resp.RequestMessage?.RequestUri?.ToString() ?? "";
             var m = Regex.Match(final, @"bilibili\.com/video/(BV[0-9A-Za-z]+)", RegexOptions.IgnoreCase);
-            if (!m.Success || !embed.TryResolve(m.Groups[1].Value)) return false;
+            if (!m.Success || !embed.TryResolve(m.Groups[1].Value))
+            { App.LogVideo($"b23 resolve failed short={embed.ShortCode} status={(int)resp.StatusCode} final={final}"); return false; }
+            App.LogVideo($"b23 resolved short={embed.ShortCode} -> {m.Groups[1].Value}");
             // BV 号到手后顺手取封面（后台跑，不堵播放；取不到不影响“已解析”，卡片仍用兜底图 + 播放键）。
             _ = TryFetchCoverAsync(embed, ct);
             return true;
         }
-        catch { return false; }
+        catch (Exception ex) { App.LogVideo($"b23 resolve error short={embed.ShortCode} {ex.GetType().Name}: {ex.Message}"); return false; }
     }
 
     /// <summary>封面：B 站视频页取 hdslb 封面；niconico 嵌入页取签名缩略图（直链 .L 实测 404）；AcFun 移动页取 cover。
@@ -270,11 +272,14 @@ public static class VideoLinkResolver
             {
                 using var resp = await Http.GetAsync(embed.EmbedUrl!,
                     HttpCompletionOption.ResponseHeadersRead, token);
-                if (!resp.IsSuccessStatusCode) return false;
+                if (!resp.IsSuccessStatusCode)
+                { App.LogVideo($"cover failed platform={embed.Platform} id={embed.VideoId} status={(int)resp.StatusCode}"); return false; }
                 var page = await resp.Content.ReadAsStringAsync(token);
                 var cover = embed.Platform == VideoPlatform.Niconico
                     ? TryExtractNiconicoCover(page) : TryExtractAcFunCover(page);
-                return cover is not null && embed.SetCover(cover);
+                var okCover = cover is not null && embed.SetCover(cover);
+                App.LogVideo($"cover {(okCover ? "ok" : "miss")} platform={embed.Platform} id={embed.VideoId}");
+                return okCover;
             }
             // 1) 视频页 HTML（gzip 由 HttpClient 自动解压）
             using (var resp = await Http.GetAsync($"https://www.bilibili.com/video/{embed.VideoId}",
@@ -283,20 +288,24 @@ public static class VideoLinkResolver
                 if (resp.IsSuccessStatusCode)
                 {
                     var html = await resp.Content.ReadAsStringAsync(token);
-                    if (TryExtractCover(html) is { } url) return embed.SetCover(url);
+                    if (TryExtractCover(html) is { } url)
+                    { var okB = embed.SetCover(url); App.LogVideo($"cover {(okB ? "ok" : "miss")} platform=Bilibili id={embed.VideoId} via=page"); return okB; }
                 }
             }
             // 2) 备选：视图 API（返回 JSON 时 "pic" 就是封面；返回 HTML 出错页时解析不到，直接失败）
             using (var resp = await Http.GetAsync($"https://api.bilibili.com/x/web-interface/view?bvid={embed.VideoId}",
                 HttpCompletionOption.ResponseHeadersRead, token))
             {
-                if (!resp.IsSuccessStatusCode) return false;
+                if (!resp.IsSuccessStatusCode)
+                { App.LogVideo($"cover failed platform=Bilibili id={embed.VideoId} via=api status={(int)resp.StatusCode}"); return false; }
                 var json = await resp.Content.ReadAsStringAsync(token);
                 var m = Regex.Match(json, @"""pic""\s*:\s*""(https?://[^""]+)""");
-                return m.Success && embed.SetCover(m.Groups[1].Value.Replace("\\/", "/"));
+                var okApi = m.Success && embed.SetCover(m.Groups[1].Value.Replace("\\/", "/"));
+                App.LogVideo($"cover {(okApi ? "ok" : "miss")} platform=Bilibili id={embed.VideoId} via=api");
+                return okApi;
             }
         }
-        catch { return false; }
+        catch (Exception ex) { App.LogVideo($"cover error platform={embed.Platform} id={embed.VideoId} {ex.GetType().Name}: {ex.Message}"); return false; }
     }
 
     /// <summary>从视频页 HTML 里抽封面地址（优先 og:image → "pic" → 任意 bfs/archive jpg）。</summary>
@@ -373,14 +382,16 @@ public static class VideoLinkResolver
             cts.CancelAfter(TimeSpan.FromSeconds(15));
             using var resp = await Http.GetAsync(embed.EmbedUrl,
                 HttpCompletionOption.ResponseHeadersRead, cts.Token);
-            if (!resp.IsSuccessStatusCode) return null;
+            if (!resp.IsSuccessStatusCode)
+            { App.LogVideo($"acfun stream failed id={embed.VideoId} status={(int)resp.StatusCode}"); return null; }
             var html = await resp.Content.ReadAsStringAsync(cts.Token);
             var (_, cover, m3u8) = TryExtractAcFunStream(html);
             if (cover is not null) embed.SetCover(cover);
-            if (m3u8 is null) Console.Error.WriteLine($"[video] acfun stream parse miss status={(int)resp.StatusCode} len={html.Length}");
+            if (m3u8 is null) App.LogVideo($"acfun stream parse miss id={embed.VideoId} status={(int)resp.StatusCode} len={html.Length}");
+            else App.LogVideo($"acfun stream ok id={embed.VideoId} host={new Uri(m3u8).Host}");
             return m3u8;
         }
-        catch (Exception ex) { Console.Error.WriteLine($"[video] acfun stream fetch failed: {ex.GetType().Name} {ex.Message}"); return null; }
+        catch (Exception ex) { App.LogVideo($"acfun stream error id={embed.VideoId} {ex.GetType().Name}: {ex.Message}"); return null; }
     }
 
     /// <summary>AcFun 移动分享页 JSON 抽 cover（tx-free-imgs.acfun.cn）。</summary>

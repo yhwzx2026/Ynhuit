@@ -54,14 +54,14 @@ public partial class InfoPageViewModel : ViewModelBase
             using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
             return new(app, Loc.T($"info.{key}.title"), reader.ReadToEnd());
         }
-        var count = key switch { "rules" => 6, "privacy" => 4, "agreement" => 4, "credits" => 17, _ => 0 };
+        var count = key switch { "rules" => 6, "privacy" => 4, "agreement" => 4, "credits" => 18, _ => 0 };
         if (count == 0) return null;
         // 致谢的标题是项目名，不翻译；正文走 i18n info.credits.{n}.b，新增条目的协议按仓库实际的写，
         // 查不到的不编（yhchatAPI 仓库未附开源协议，只写仓库名 + 链接；GSAP Flip 只是思路参考，未直接用其代码）。
         string[] credits = { "Avalonia UI", "CommunityToolkit.Mvvm", "Phosphor Icons", "Radix Icons", "Inter",
             "yhchatAPI", "Murexide", "YunHuGram", "Yhchat_MD3", "YunHu_Lite", "Noto Color Emoji", "GSAP Flip",
             "Avalonia.Controls.WebView", "province-city-china", "Avalonia.Controls.ColorPicker",
-            "Xamarin.Google.MLKit.Translate", "CSharpMath" };
+            "Xamarin.Google.MLKit.Translate", "CSharpMath", "Telegram for Android" };
         string?[] creditLinks = { null, null, null, null, null,
             "https://github.com/yh-Tpdev/yhchatAPI",
             "https://github.com/murexide-project/Murexide",
@@ -74,7 +74,8 @@ public partial class InfoPageViewModel : ViewModelBase
             "https://github.com/uiwjs/province-city-china",
             "https://github.com/AvaloniaUI/Avalonia",
             "https://www.nuget.org/packages/Xamarin.Google.MLKit.Translate/",
-            "https://github.com/verybadcat/CSharpMath" };
+            "https://github.com/verybadcat/CSharpMath",
+            "https://github.com/TelegramMessenger/Telegram-Android" };
         var sections = new InfoSection[count];
         for (var i = 0; i < count; i++)
             sections[i] = new(key == "credits" ? credits[i] : Loc.T($"info.{key}.{i + 1}.h"), Loc.T($"info.{key}.{i + 1}.b"),

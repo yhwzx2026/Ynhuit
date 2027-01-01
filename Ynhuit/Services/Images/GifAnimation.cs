@@ -8,24 +8,42 @@ using SkiaSharp;
 namespace Ynhuit.Services.Images;
 
 /// <summary>
-/// 动态 GIF 多帧解码（用户 2026-12-15：头像/发图/板块头像动图不能只显首帧）。
-/// 现成库核查：AvaloniaUI/Avalonia.GIF 已弃用（官方指向 Avalonia.Labs）、
-/// NuGet AvaloniaGif-Fork 依赖 Avalonia 11，与本项目 Avalonia 12.2 不合，
-/// 故用已引入的 SkiaSharp（Avalonia.Skia 传递依赖，MIT，致谢已有 Avalonia）
-/// SKCodec 自做：逐帧合成（含 disposal/requiredFrame）、按显示宽缩放、
-/// 帧数/总像素上限防爆内存。动画播放由 RemoteImage 控制器驱动，
-/// 离屏（IsEffectivelyVisible=false）暂停、脱离视觉树停止。
+/// 动态 GIF 流式逐帧解码（2026-12-24 改：此前整段预解码全部帧成 WriteableBitmap
+/// 常驻——100 帧 720 宽 GIF 就是上百 MB，信息流几张 GIF 内存暴涨→GC 长停顿，
+/// 且逐帧换 Image.Source 在 UI 线程定时器驱动。现学 Telegram AnimatedFileDrawable
+/// 机制独立实现：只保留压缩字节+帧元数据，后台线程一次只解一帧，写进两张复用
+/// 位图轮换，内存恒定与帧数无关。）
+/// 现成库核查：AvaloniaUI/Avalonia.GIF 已弃用、AvaloniaGif-Fork 依赖 Avalonia 11，
+/// 故用已引入的 SkiaSharp（MIT，致谢已有 Avalonia）SKCodec 自做合成
+/// （disposal/requiredFrame 链）。播放由 RemoteImage 共享播放器驱动，
+/// 离屏暂停、脱离视觉树停止。
 /// </summary>
 public sealed class GifAnimation
 {
-    public required IReadOnlyList<Bitmap> Frames { get; init; }
-    public required IReadOnlyList<int> DelaysMs { get; init; }
-    public bool IsAnimated => Frames.Count > 1;
+    private readonly byte[] _bytes;
+    private readonly int[] _requiredFrames;
+
+    public int FrameCount { get; }
+    public IReadOnlyList<int> DelaysMs { get; }
+    public int Width { get; }
+    public int Height { get; }
+    public bool IsAnimated => FrameCount > 1;
+
+    private GifAnimation(byte[] bytes, int frameCount, int[] delays, int[] required, int w, int h)
+    {
+        _bytes = bytes;
+        FrameCount = frameCount;
+        DelaysMs = delays;
+        _requiredFrames = required;
+        Width = w;
+        Height = h;
+    }
 
     public static bool LooksLikeGif(byte[] b) =>
         b.Length > 6 && b[0] == (byte)'G' && b[1] == (byte)'I' && b[2] == (byte)'F' && b[3] == (byte)'8';
 
-    /// <summary>解码 GIF 全部帧；单帧/非 GIF/超限返回 null（调用方走静态图）。</summary>
+    /// <summary>只解析帧元数据（帧数/延迟/requiredFrame/目标尺寸），不解任何一帧像素；
+    /// 单帧/非 GIF 返回 null（调用方走静态图）。</summary>
     public static GifAnimation? Decode(byte[] bytes, int? decodeWidth)
     {
         if (!LooksLikeGif(bytes)) return null;
@@ -34,79 +52,122 @@ public sealed class GifAnimation
             using var data = SKData.CreateCopy(bytes);
             using var codec = SKCodec.Create(data);
             if (codec is null || codec.FrameCount <= 1) return null;
-            var frameCount = Math.Min(codec.FrameCount, 120);
+            var frameCount = codec.FrameCount;
             var srcW = codec.Info.Width;
             var srcH = codec.Info.Height;
             if (srcW <= 0 || srcH <= 0) return null;
-            // 动画帧逐帧上屏，解码宽封顶 720（详情 1440 的帧纹理逐帧上传是卡顿主因之一）；
-            // 无 DecodeWidth 的头像类默认 360，不再按 720 解小头像。
+            // 动画帧逐帧上屏，解码宽封顶 720；无 DecodeWidth 的头像类默认 360。
+            // 单帧像素封顶约 1M（双缓冲约 8MB 上限）：超高/超大 GIF 等比缩小，
+            // 不再按总帧数砍帧数（流式解码内存与帧数无关）。
             var targetW = decodeWidth is > 0 ? Math.Min(Math.Min(decodeWidth.Value, 720), srcW) : Math.Min(srcW, 360);
             var targetH = Math.Max(1, (int)Math.Round((double)srcH * targetW / srcW));
-            // 总像素上限：帧数 x 单帧像素 <= 64M（约 256MB 上限再砍半，低内存机优先）
-            while ((long)frameCount * targetW * targetH > 32_000_000 && targetW > 64)
+            while ((long)targetW * targetH > 1_000_000 && targetW > 64)
             {
-                targetW /= 2;
+                targetW = Math.Max(64, targetW * 3 / 4);
                 targetH = Math.Max(1, (int)Math.Round((double)srcH * targetW / srcW));
             }
-            if ((long)frameCount * targetW * targetH > 32_000_000) frameCount = (int)(32_000_000L / Math.Max(1, targetW * targetH));
-            if (frameCount <= 1) return null;
-
-            var info = new SKImageInfo(targetW, targetH, SKColorType.Bgra8888, SKAlphaType.Premul);
-            var frames = new List<Bitmap>(frameCount);
-            var delays = new List<int>(frameCount);
-            using var canvasBmp = new SKBitmap(info);
-            // 局部帧合成（闪烁根因修复）：SKCodec.GetPixels 的 RequiredFrame 约定是
-            // dst 里必须先有 requiredFrame 的合成结果，局部/透明帧只往上叠加。
-            // 旧实现每帧用全新空白 frameBmp 解码再清画布贴上，局部帧外区域全变透明，
-            // 播起来背景一闪一闪。正确做法：持久画布直接作 dst，requiredFrame 不是
-            // 上一帧时从该帧快照恢复，disposal 已编码进 RequiredFrame，不再手动清屏。
-            var snapshots = new List<SKBitmap?>(frameCount);
-            try
+            var delays = new int[frameCount];
+            var required = new int[frameCount];
+            for (var i = 0; i < frameCount; i++)
             {
-                for (var i = 0; i < frameCount; i++)
-                {
-                    var fi = codec.FrameInfo[i];
-                    if (fi.RequiredFrame < 0)
-                    {
-                        using var clear = new SKCanvas(canvasBmp);
-                        clear.Clear(SKColors.Transparent);
-                    }
-                    else if (fi.RequiredFrame != i - 1 && fi.RequiredFrame < snapshots.Count
-                             && snapshots[fi.RequiredFrame] is { } snap)
-                    {
-                        snap.CopyTo(canvasBmp);
-                    }
-                    var opts = new SKCodecOptions(i, fi.RequiredFrame);
-                    codec.GetPixels(info, canvasBmp.GetPixels(), opts);
-                    frames.Add(ToAvaloniaBitmap(canvasBmp));
-                    snapshots.Add(canvasBmp.Copy());
-                    // 延迟下限 50ms（20fps）：20-30ms 的高帧率 GIF 在列表里逐帧换纹理
-                    // 只会卡，钳到 50 平滑且省电；0/缺失按 100。
-                    delays.Add(fi.Duration > 0 ? Math.Clamp(fi.Duration, 50, 5000) : 100);
-                }
+                var fi = codec.FrameInfo[i];
+                // 延迟下限 50ms（20fps）：高帧率 GIF 在列表里逐帧换纹理只会卡；0/缺失按 100。
+                delays[i] = fi.Duration > 0 ? Math.Clamp(fi.Duration, 50, 5000) : 100;
+                required[i] = fi.RequiredFrame;
             }
-            finally
-            {
-                foreach (var snap in snapshots) snap?.Dispose();
-            }
-            return frames.Count > 1 ? new GifAnimation { Frames = frames, DelaysMs = delays } : null;
+            return new GifAnimation(bytes, frameCount, delays, required, targetW, targetH);
         }
         catch { return null; }
     }
 
-    private static Bitmap ToAvaloniaBitmap(SKBitmap sk)
+    public GifDecoder CreateDecoder() => new(this);
+
+    /// <summary>一张复用目标位图（播放器双缓冲各一张，尺寸与动画一致）。</summary>
+    public WriteableBitmap CreateBuffer() =>
+        new(new PixelSize(Width, Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+
+    /// <summary>
+    /// 逐帧解码会话（后台线程专用，非线程安全，同一会话只许一个解码在飞）：
+    /// 持久合成画布一张；顺序播放走快路径（required==上一帧直接叠加），
+    /// 跳帧/回绕/disposal 恢复时沿 requiredFrame 链从关键帧重合成——
+    /// 不再为每帧留快照。解好的帧拷贝进调用方的复用位图。
+    /// </summary>
+    public sealed class GifDecoder : IDisposable
     {
-        var wb = new WriteableBitmap(new PixelSize(sk.Width, sk.Height), new Vector(96, 96),
-            PixelFormat.Bgra8888, AlphaFormat.Premul);
-        using var fb = wb.Lock();
-        var src = sk.GetPixels();
-        var rowBytes = sk.Width * 4;
-        var buf = new byte[rowBytes];
-        for (var y = 0; y < sk.Height; y++)
+        private readonly GifAnimation _anim;
+        private readonly SKData _data;
+        private readonly SKCodec? _codec;
+        private readonly SKBitmap _canvas;
+        private readonly SKImageInfo _info;
+        private int _lastIndex = -1;
+
+        internal GifDecoder(GifAnimation anim)
         {
-            System.Runtime.InteropServices.Marshal.Copy(src + y * sk.RowBytes, buf, 0, rowBytes);
-            System.Runtime.InteropServices.Marshal.Copy(buf, 0, fb.Address + y * fb.RowBytes, rowBytes);
+            _anim = anim;
+            _data = SKData.CreateCopy(anim._bytes);
+            _codec = SKCodec.Create(_data);
+            _info = new SKImageInfo(anim.Width, anim.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            _canvas = new SKBitmap(_info);
         }
-        return wb;
+
+        /// <summary>解第 index 帧进 target（须与动画同尺寸）。失败返回 false，调用方保持上一帧。</summary>
+        public bool DecodeFrame(int index, WriteableBitmap target)
+        {
+            if (_codec is null || index < 0 || index >= _anim.FrameCount) return false;
+            try
+            {
+                var required = _anim._requiredFrames[index];
+                if (index == _lastIndex + 1 && (required == _lastIndex || required < 0))
+                {
+                    if (required < 0) ClearCanvas();
+                    _codec.GetPixels(_info, _canvas.GetPixels(), new SKCodecOptions(index, required));
+                }
+                else
+                {
+                    // 沿 requiredFrame 链回溯到关键帧，再顺序合成到目标帧
+                    var chain = new List<int>();
+                    for (var cur = index; cur >= 0; cur = _anim._requiredFrames[cur])
+                    {
+                        chain.Add(cur);
+                        if (chain.Count > _anim.FrameCount) return false; // 链成环的坏文件
+                    }
+                    chain.Reverse();
+                    ClearCanvas();
+                    foreach (var i in chain)
+                        _codec.GetPixels(_info, _canvas.GetPixels(),
+                            new SKCodecOptions(i, _anim._requiredFrames[i]));
+                }
+                _lastIndex = index;
+                CopyTo(target);
+                return true;
+            }
+            catch { _lastIndex = -1; return false; }
+        }
+
+        private void ClearCanvas()
+        {
+            using var c = new SKCanvas(_canvas);
+            c.Clear(SKColors.Transparent);
+        }
+
+        private void CopyTo(WriteableBitmap target)
+        {
+            using var fb = target.Lock();
+            var src = _canvas.GetPixels();
+            var rowBytes = _anim.Width * 4;
+            var buf = new byte[rowBytes];
+            for (var y = 0; y < _anim.Height; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(src + y * _canvas.RowBytes, buf, 0, rowBytes);
+                System.Runtime.InteropServices.Marshal.Copy(buf, 0, fb.Address + y * fb.RowBytes, rowBytes);
+            }
+        }
+
+        public void Dispose()
+        {
+            _canvas.Dispose();
+            _codec?.Dispose();
+            _data.Dispose();
+        }
     }
 }

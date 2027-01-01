@@ -10,8 +10,9 @@ using Xamarin.Google.MLKit.NL.Translate;
 namespace Ynhuit.Android;
 
 /// <summary>
-/// ML Kit 端侧翻译验证（2026-12-15）：下载英文→中文模型（约 30MB）+ 翻一句示例。
-/// 只在用户在设置里主动选了 ML Kit 引擎并点测试时才下载；不选不下载。
+/// ML Kit 端侧翻译（2026-12-15 验证下载/翻译通路，2026-12-31 接信息流卡片真翻译）：
+/// 英↔中，模型未下载时先下载（约 30MB/方向）。
+/// 只在用户在设置里主动选了 ML Kit 引擎后才下载；不选不下载。
 /// 绑定 Xamarin.Google.MLKit.Translate 117.0.3.9（Microsoft 绑定 MIT；Java 库 com.google.mlkit:translate 17.0.3 按 ML Kit 条款；
 /// 117.0.3.10 依赖 DataTransport 5.0 要求 minSdk 24，与本应用 minSdk 23 冲突，故用 .9）。
 /// </summary>
@@ -50,6 +51,39 @@ public sealed class MlKitTranslator : IOnDeviceTranslator
             return new TranslateTestResult(false, downloadMs, sw.ElapsedMilliseconds, null, Describe(ex));
         }
     }
+
+    /// <summary>真翻译（卡片标题/预览）：模型没下先下（用户已选引擎=已同意），失败抛系统原话。</summary>
+    public async Task<string> TranslateAsync(string text, string sourceLang, string targetLang,
+        System.Threading.CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return text;
+        var options = new TranslatorOptions.Builder()
+            .SetSourceLanguage(LangOf(sourceLang))
+            .SetTargetLanguage(LangOf(targetLang))
+            .Build();
+        using var translator = Translation.GetClient(options);
+        try
+        {
+            var conditions = new DownloadConditions.Builder().Build();
+            await AwaitTask(translator.DownloadModelIfNeeded(conditions), ct);
+            var output = await AwaitTask(translator.Translate(text), ct);
+            var result = output?.ToString();
+            if (string.IsNullOrEmpty(result))
+                throw new InvalidOperationException("ML Kit 返回了空译文");
+            return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not InvalidOperationException)
+        {
+            throw new InvalidOperationException(Describe(ex), ex);
+        }
+    }
+
+    private static string LangOf(string lang) => lang switch
+    {
+        "en" => TranslateLanguage.English,
+        "zh" => TranslateLanguage.Chinese,
+        _ => throw new NotSupportedException($"ML Kit 端侧暂只支持英↔中，不支持 {lang}"),
+    };
 
     private static string Describe(Exception ex) =>
         ex is Java.Lang.Exception java ? $"{java.Class?.SimpleName}: {java.Message}" : ex.Message;

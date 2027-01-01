@@ -83,6 +83,12 @@ public static class VideoPlayerWeb
             or "embed.nicovideo.jp" or "m.acfun.cn"
             or "com.ynhuit.duxiva") return true;
         // AcFun 移动分享页可能跳 www 的 /v/ 页（同站播放页）；其他 acfun 路径仍走外部。
+        // 音乐嵌入：网易云 outchain 播放器、Spotify embed（其余同站路径走外部）。
+        // 网易云 outchain 302 跳 /m/outchain/（2026-12-19 真机：没放行被守卫外跳浏览器、无声假进度）
+        if ((h is "music.163.com" or "y.music.163.com")
+            && (u.AbsolutePath.StartsWith("/outchain/", StringComparison.Ordinal)
+                || u.AbsolutePath.StartsWith("/m/outchain/", StringComparison.Ordinal))) return true;
+        if (h == "open.spotify.com" && u.AbsolutePath.StartsWith("/embed/", StringComparison.Ordinal)) return true;
         if ((h is "www.acfun.cn" or "acfun.cn") && u.AbsolutePath.StartsWith("/v/", StringComparison.Ordinal)) return true;
         // B 站嵌入页在移动端 UA 下自己跳到移动版播放器 mbplayer.html（同站跳转，不是外部链接）。
         if (h == "www.bilibili.com" && u.AbsolutePath.StartsWith("/blackboard/webplayer/", StringComparison.Ordinal)) return true;

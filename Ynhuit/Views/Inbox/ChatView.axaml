@@ -64,6 +64,10 @@
                         </StackPanel>
                     </DockPanel>
                 </Button>
+                <!-- 群聊右上：群详情入口（资料/分享） -->
+                <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.UsersThree}"
+                        Command="{Binding OpenGroupDetailCommand}" VerticalAlignment="Center"
+                        IsVisible="{Binding IsGroup}" ToolTip.Tip="群详情" />
             </DockPanel>
         </Border>
 
@@ -233,6 +237,21 @@
                                                             </StackPanel>
                                                         </Border>
                                                     </Button>
+<Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" MinWidth="240"
+                                                            Command="{Binding #Root.((vm:ChatViewModel)DataContext).OpenGroupInviteCommand}" CommandParameter="{Binding}"
+                                                            IsVisible="{Binding HasGroupCard}">
+                                                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource Dx.Brush.Background}" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                                <Border Width="44" Height="44" CornerRadius="8" Background="#2A4A9EFF" VerticalAlignment="Center">
+                                                                    <PathIcon Data="{StaticResource Ph.UsersThree}" Width="24" Height="24" Foreground="#4A9EFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding GroupCardName}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxWidth="190" />
+                                                                    <TextBlock Foreground="{DynamicResource Dx.Brush.TextSecondary}" Text="{Binding GroupCardSubtitle}" FontSize="13" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
                                                     <c:MarkdownView Text="{Binding Text}" IsMarkdown="True" FontSize="15" LineHeight="21" IsVisible="{Binding IsHtml}" />
                                                     <SelectableTextBlock Classes="msg" Text="{Binding FallbackText}" TextWrapping="Wrap" IsVisible="{Binding HasFallbackText}" />
                                                     <TextBlock Text="{Binding UnsupportedText}" FontSize="14"
@@ -315,6 +334,21 @@
                                                                 <StackPanel Spacing="3" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding BoardCardName}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxWidth="190" />
                                                                     <TextBlock Classes="dim mine" Text="{Binding BoardCardSubtitle}" FontSize="13" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
+<Button Classes="dx-bare" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" MinWidth="240"
+                                                            Command="{Binding #Root.((vm:ChatViewModel)DataContext).OpenGroupInviteCommand}" CommandParameter="{Binding}"
+                                                            IsVisible="{Binding HasGroupCard}">
+                                                        <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource Dx.Brush.Background}" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                                <Border Width="44" Height="44" CornerRadius="8" Background="#2A4A9EFF" VerticalAlignment="Center">
+                                                                    <PathIcon Data="{StaticResource Ph.UsersThree}" Width="24" Height="24" Foreground="#4A9EFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                                <StackPanel Spacing="3" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding GroupCardName}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxWidth="190" />
+                                                                    <TextBlock Classes="dim mine" Text="{Binding GroupCardSubtitle}" FontSize="13" />
                                                                 </StackPanel>
                                                             </StackPanel>
                                                         </Border>

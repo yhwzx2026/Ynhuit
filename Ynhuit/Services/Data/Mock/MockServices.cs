@@ -430,7 +430,10 @@ public sealed class MockCommunityService(MockStore store) : ICommunityService
             ?? store.FindCommunity(id) ?? throw new ApiException("板块不存在", 404), ct);
 
     public Task<List<CommunityInfo>> GetMyCommunitiesAsync(CancellationToken ct = default) =>
-        store.Reply(() => MockCatalog.AllCommunities().ToList(), ct);
+        store.Reply(() => MockCatalog.AllCommunities().Where(c => c.IsSubscribed).ToList(), ct);
+
+    public Task<PagedResult<CommunityInfo>> GetAllCommunitiesAsync(string? cursor = null, CancellationToken ct = default) =>
+        store.Reply(() => new PagedResult<CommunityInfo> { Items = MockCatalog.AllCommunities().ToList() }, ct);
 
     public Task SetSubscribedAsync(string name, bool subscribed, CancellationToken ct = default) =>
         store.Reply(() => { if (store.FindCommunity(name) is { } c) c.IsSubscribed = subscribed; }, ct);
@@ -767,10 +770,10 @@ public sealed class MockInteractionService(MockStore store) : IInteractionServic
     public Task<ShareLink> GetShareLinkAsync(string thingId, CancellationToken ct = default) =>
         store.Reply(() => new ShareLink { Url = "https://www.ynhuit.com/s/" + thingId.Replace("_", "") }, ct);
 
-    public Task<AwardCatalog> GetAwardsAsync(string thingId, CancellationToken ct = default) =>
+    public Task<AwardCatalog> GetAwardsAsync(AwardTarget target, CancellationToken ct = default) =>
         store.Reply(MockExtras.Awards, ct);
 
-    public Task GiveAwardAsync(string thingId, string awardId, string? message, CancellationToken ct = default) =>
+    public Task GiveAwardAsync(AwardTarget target, string awardId, string? message, CancellationToken ct = default) =>
         store.Reply(() => { }, ct);
 }
 

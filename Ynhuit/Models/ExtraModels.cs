@@ -10,17 +10,22 @@ public sealed class AwardDto
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Icon { get; set; } = "";
-    public int Cost { get; set; }
+    public double Cost { get; set; }
 }
 
 public sealed class AwardCatalog
 {
     /// <summary>当前账户的金币余额（弹窗左上角）。</summary>
-    public int Balance { get; set; }
+    public double Balance { get; set; }
+    /// <summary>云湖金币投币模式：奖励项是金币金额档位，无图标/附言。</summary>
+    public bool IsCoin { get; set; }
     public List<AwardDto> Awards { get; set; } = new();
     /// <summary>说明文案，如「该内容创作者不符合通过免费奖励赚取收益的条件。」</summary>
     public string? Notice { get; set; }
 }
+
+/// <summary>奖励目标：帖子（PostId+AuthorId）或评论（PostId+CommentId）。</summary>
+public sealed record AwardTarget(string PostId, string? AuthorId = null, string? CommentId = null);
 
 public sealed class GiveAwardRequest
 {
