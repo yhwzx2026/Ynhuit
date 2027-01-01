@@ -1,0 +1,589 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Ynhuit.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Compose"
+             xmlns:vmpost="using:Ynhuit.ViewModels.Post"
+             xmlns:models="using:Ynhuit.Models"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Compose.CreatePostView"
+             x:DataType="vm:CreatePostViewModel"
+             x:Name="Root">
+    <UserControl.Styles>
+        <Style Selector="Button.tool">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.tool PathIcon">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Button.tool.on">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <!-- Markdown 开关：名字/样子不变（底色必须走样式：按钮上写死 Background 本地值会压住 on 态） -->
+        <Style Selector="Button.md">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.md.on">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <Style Selector="Button.outline">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="53" />
+            <Setter Property="CornerRadius" Value="27" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox.bare">
+            <Setter Property="Theme" Value="{StaticResource Dx.BareTextBox}" />
+        </Style>
+        <!-- 插入小片：图标按钮（文字太密，用户要求图标化；名称走 ToolTip/无障碍） -->
+        <Style Selector="Button.chip">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.chip PathIcon">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <!-- 状态栏按钮：图标化，热区 36x32 -->
+        <Style Selector="Button.status">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.status PathIcon">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Button.status:disabled PathIcon">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <!-- MD 扩展栏单行图标（仿干净笔记编辑器底部单行：无底色小图标、间距匀、可横滑） -->
+        <Style Selector="Button.ext">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="42" />
+            <Setter Property="CornerRadius" Value="21" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.ext PathIcon">
+            <Setter Property="Width" Value="21" />
+            <Setter Property="Height" Value="21" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Button.ext:disabled">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.ext:disabled PathIcon">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- 顶栏：关闭 / 选择社区 / 发帖 -->
+        <DockPanel DockPanel.Dock="Top" Margin="10,3,18,0">
+            <Button Name="CloseButton" DockPanel.Dock="Left" Classes="outline" Width="53" Padding="0" HorizontalContentAlignment="Center"
+                    Command="{Binding CloseCommand}">
+                <PathIcon Name="CloseIcon" Data="{StaticResource Ph.X}" Width="24" Height="24" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+            </Button>
+            <Button Name="PostButton" DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" MinHeight="53" Height="53" Padding="18,0"
+                    FontSize="16" Command="{Binding PostCommand}">
+                <TextBlock Text="{Binding PostButtonText}" />
+            </Button>
+            <Button Name="CommunityButton" Classes="outline" Margin="11,0,0,0" Padding="18,0,14,0" HorizontalAlignment="Left"
+                    Command="{Binding PickCommunityCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding CommunityText}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"
+                               MaxWidth="170" TextTrimming="CharacterEllipsis" />
+                    <PathIcon Name="CaretIcon" Data="{StaticResource Ph.CaretUpDown}" Width="22" Height="22" IsVisible="{Binding CanChangeCommunity}"
+                              Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
+
+        <!-- 底栏：插入小片 + 状态栏（MD 模式）+ 工具栏（左格式横滑，右 Markdown 胶囊+预览固定） -->
+        <StackPanel DockPanel.Dock="Bottom">
+            <!-- MD 扩展栏单行：插入 + 撤销/重做/大纲/查找 + 字数/草稿，仿左图底部单行图标栏，可横滑 -->
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding ShowStatusBar}" Margin="10,2,10,0">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{loc:Tr compose.undo}" AutomationProperties.Name="{loc:Tr compose.undo}"><PathIcon Data="{StaticResource Ph.ArrowBendUpLeft}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{loc:Tr compose.redo}" AutomationProperties.Name="{loc:Tr compose.redo}"><PathIcon Data="{StaticResource Ph.ArrowBendUpRight}" /></Button>
+                    <Border Width="1" Height="22" Background="{DynamicResource Dx.Brush.Divider}" Margin="4,0" VerticalAlignment="Center" IsVisible="{Binding ShowInsertChips}" />
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertHeadingCommand}" ToolTip.Tip="{loc:Tr compose.insertHeading}" AutomationProperties.Name="{loc:Tr compose.insertHeading}"><PathIcon Data="{StaticResource Ph.TextH}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertListCommand}" ToolTip.Tip="{loc:Tr compose.insertList}" AutomationProperties.Name="{loc:Tr compose.insertList}"><PathIcon Data="{StaticResource Ph.ListBullets}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertTableCommand}" ToolTip.Tip="{loc:Tr compose.insertTable}" AutomationProperties.Name="{loc:Tr compose.insertTable}"><PathIcon Data="{StaticResource Ph.Table}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertCodeBlockCommand}" ToolTip.Tip="{loc:Tr compose.insertCode}" AutomationProperties.Name="{loc:Tr compose.insertCode}"><PathIcon Data="{StaticResource Ph.CodeBlock}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertFootnoteCommand}" ToolTip.Tip="{loc:Tr compose.insertFootnote}" AutomationProperties.Name="{loc:Tr compose.insertFootnote}"><PathIcon Data="{StaticResource Ph.Asterisk}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertFormulaCommand}" ToolTip.Tip="{loc:Tr compose.insertFormula}" AutomationProperties.Name="{loc:Tr compose.insertFormula}"><PathIcon Data="{StaticResource Ph.Function}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding AddImageCommand}" ToolTip.Tip="{loc:Tr compose.insertImage}" AutomationProperties.Name="{loc:Tr compose.insertImage}"><PathIcon Data="{StaticResource Ph.Image}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding AddImageCompareCommand}" ToolTip.Tip="{loc:Tr compose.insertImageCompare}" AutomationProperties.Name="{loc:Tr compose.insertImageCompare}"><PathIcon Data="{StaticResource Ph.Columns}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding InsertDocCommand}" ToolTip.Tip="{loc:Tr compose.insertDoc}" AutomationProperties.Name="{loc:Tr compose.insertDoc}"><PathIcon Data="{StaticResource Ph.Article}" /></Button>
+                    <Border Width="1" Height="22" Background="{DynamicResource Dx.Brush.Divider}" Margin="4,0" VerticalAlignment="Center" IsVisible="{Binding ShowInsertChips}" />
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding ToggleOutlineCommand}" ToolTip.Tip="{loc:Tr compose.outline}" AutomationProperties.Name="{loc:Tr compose.outline}"><PathIcon Data="{StaticResource Ph.List}" /></Button>
+                    <Button Classes="ext" IsVisible="{Binding ShowInsertChips}" Command="{Binding ToggleFindCommand}" ToolTip.Tip="{loc:Tr compose.find}" AutomationProperties.Name="{loc:Tr compose.find}"><PathIcon Data="{StaticResource Ph.MagnifyingGlass}" /></Button>
+                    <TextBlock Name="LargeDocNotice" Text="{loc:Tr compose.largeDocPlain}" FontSize="12" IsVisible="False"
+                               MaxWidth="110" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0,0,0"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    <TextBlock Text="{Binding WordCountText}" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    <TextBlock Text="{Binding DraftStateText}" FontSize="12" VerticalAlignment="Center" Margin="2,0,4,0" Foreground="#22D36B" />
+                </StackPanel>
+            </ScrollViewer>
+            <Border IsVisible="{Binding IsOutlineOpen}" Margin="14,4,14,0" Padding="10,6" CornerRadius="12"
+                    Background="{DynamicResource Dx.Brush.Fill}">
+                <ItemsControl ItemsSource="{Binding OutlineHeadings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Classes="status" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Command="{Binding #Root.((vm:CreatePostViewModel)DataContext).JumpOutlineCommand}"
+                                    CommandParameter="{Binding}">
+                                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <DockPanel IsVisible="{Binding IsFindOpen}" Margin="14,4,14,0">
+                <Button DockPanel.Dock="Right" Classes="chip" Width="NaN" Padding="14,0" Command="{Binding FindNextCommand}"><TextBlock Text="{loc:Tr compose.findNext}" /></Button>
+                <TextBox Text="{Binding FindText}" PlaceholderText="{loc:Tr compose.find}" FontSize="15" Margin="0,0,8,0" />
+            </DockPanel>
+            <Border Name="ToolbarBorder" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="0,1,0,0" Height="65">
+                <DockPanel>
+                    <!-- 右侧固定：Markdown 胶囊 + 预览/编辑，不被横滑带走 -->
+                    <StackPanel Name="FixedToolbar" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2"
+                                Margin="4,0,8,0" VerticalAlignment="Center">
+                        <Border Width="1" Height="28" Background="{DynamicResource Dx.Brush.Divider}" Margin="4,0" />
+                        <Button Classes="md" Classes.on="{Binding IsMarkdown}" Command="{Binding ToggleMarkdownCommand}"
+                                ToolTip.Tip="{loc:Tr compose.markdownHint}">
+                            <Border BorderBrush="{DynamicResource Dx.Brush.TextPrimary}" BorderThickness="0,0,0,2" Padding="1,0,1,1" CornerRadius="0,0,6,6">
+                                <TextBlock Text="Markdown" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                            </Border>
+                        </Button>
+                        <Button Classes="md" IsVisible="{Binding ShowPreviewButton}" Command="{Binding TogglePreviewCommand}">
+                            <TextBlock Text="{loc:Tr compose.preview}" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                        </Button>
+                        <Button Classes="md" Classes.on="{Binding IsPreview}" IsVisible="{Binding ShowEditButton}" Command="{Binding TogglePreviewCommand}">
+                            <TextBlock Text="{loc:Tr compose.edit}" FontSize="12" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                        </Button>
+                    </StackPanel>
+                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                        <Panel>
+                        <!-- 转载/编辑：文字格式 + 标识 -->
+                        <StackPanel Name="FormatToolbar" Orientation="Horizontal" Margin="8,0" Spacing="7" VerticalAlignment="Center" IsVisible="{Binding ShowFormatToolbar}">
+                            <Button Classes="tool" Command="{Binding BoldCommand}"><PathIcon Data="{StaticResource Ph.TextB}" Width="22" Height="22" /></Button>
+                            <Button Classes="tool" Command="{Binding ItalicCommand}"><PathIcon Data="{StaticResource Ph.TextItalic}" /></Button>
+                            <Button Classes="tool" Command="{Binding StrikeCommand}"><PathIcon Data="{StaticResource Ph.TextStrikethrough}" /></Button>
+                            <Button Classes="tool" Command="{Binding HeadingCommand}"><PathIcon Data="{StaticResource Ph.TextAa}" /></Button>
+                            <Button Classes="tool" Command="{Binding InsertLinkCommand}"><PathIcon Data="{StaticResource Ph.Link}" /></Button>
+                            <Button Classes="tool" Command="{Binding SpoilerCommand}"><PathIcon Data="{StaticResource Ph.SealWarning}" /></Button>
+                            <Button Classes="tool" Command="{Binding EditFlairCommand}"><PathIcon Data="{StaticResource Ph.Tag}" /></Button>
+                        </StackPanel>
+                        <!-- 简版：标题获焦（链接/图片/视频/列表） -->
+                        <StackPanel Name="SimpleToolbar" Orientation="Horizontal" Margin="8,0" Spacing="7" VerticalAlignment="Center" IsVisible="{Binding ShowSimpleToolbar}">
+                            <Button Classes="tool" Classes.on="{Binding IsLink}" Command="{Binding ToggleLinkCommand}"><PathIcon Data="{StaticResource Ph.Link}" /></Button>
+                            <Button Classes="tool" Command="{Binding AddImageCommand}"><PathIcon Data="{StaticResource Ph.Image}" /></Button>
+                            <Button Classes="tool" Command="{Binding AddVideoCommand}"><PathIcon Data="{StaticResource Ph.Video}" /></Button>
+                            <Button Classes="tool" Classes.on="{Binding IsPoll}" Command="{Binding AddPollCommand}"><PathIcon Data="{StaticResource Ph.ListBullets}" /></Button>
+                        </StackPanel>
+                        <!-- 完整版：正文获焦 -->
+                        <StackPanel Name="NormalToolbar" Orientation="Horizontal" Margin="8,0" Spacing="7" VerticalAlignment="Center" IsVisible="{Binding ShowFullToolbar}">
+                            <Button Classes="tool" Classes.on="{Binding IsLink}" Command="{Binding ToggleLinkCommand}"><PathIcon Data="{StaticResource Ph.Link}" /></Button>
+                            <Button Classes="tool" Command="{Binding AddImageCommand}"><PathIcon Data="{StaticResource Ph.Image}" /></Button>
+                            <Button Classes="tool" Command="{Binding AddVideoCommand}"><PathIcon Data="{StaticResource Ph.Video}" /></Button>
+                            <Button Classes="tool" Classes.on="{Binding IsPoll}" Command="{Binding AddPollCommand}"><PathIcon Data="{StaticResource Ph.ListBullets}" /></Button>
+                            <Button Classes="tool" Command="{Binding BoldCommand}"><PathIcon Data="{StaticResource Ph.TextB}" Width="22" Height="22" /></Button>
+                            <Button Classes="tool" Command="{Binding ItalicCommand}"><PathIcon Data="{StaticResource Ph.TextItalic}" /></Button>
+                            <Button Classes="tool" Command="{Binding StrikeCommand}"><PathIcon Data="{StaticResource Ph.TextStrikethrough}" /></Button>
+                            <Button Classes="tool" Command="{Binding HeadingCommand}"><PathIcon Data="{StaticResource Ph.TextAa}" /></Button>
+                            <Button Classes="tool" Command="{Binding SpoilerCommand}"><PathIcon Data="{StaticResource Ph.SealWarning}" /></Button>
+                            <Button Classes="tool" Command="{Binding EditFlairCommand}"><PathIcon Data="{StaticResource Ph.Tag}" /></Button>
+                            <Button Classes="tool" Command="{Binding InsertDocCommand}" ToolTip.Tip="{loc:Tr compose.insertDoc}" AutomationProperties.Name="{loc:Tr compose.insertDoc}"><PathIcon Data="{StaticResource Ph.Article}" /></Button>
+                            <Button Classes="tool" Classes.on="{Binding IsAma}" Command="{Binding ToggleAmaCommand}">
+                                <Border BorderBrush="{DynamicResource Dx.Brush.TextPrimary}" BorderThickness="0,0,0,2" Padding="1,0,1,1" CornerRadius="0,0,6,6">
+                                    <TextBlock Text="ama" FontSize="13" FontWeight="Black" Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                                </Border>
+                            </Button>
+                        </StackPanel>
+                        </Panel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <Panel>
+        <ScrollViewer Name="EditorScroller">
+            <StackPanel Margin="18,12,18,16" Classes="dx-content">
+                <TextBox Name="TitleBox" Classes="bare" Text="{Binding Title}" PlaceholderText="{Binding TitlePlaceholder}"
+                         FontSize="{Binding TitleFontSize}" FontWeight="Bold"
+                         FontFamily="{StaticResource Dx.Font.BodyText}"
+                         TextWrapping="Wrap" AcceptsReturn="False" MaxLength="300" IsReadOnly="{Binding IsEditing}" />
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0" IsVisible="{Binding IsEditing}">
+                    <PathIcon Data="{StaticResource Ph.Lock}" Width="16" Height="16" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    <TextBlock Text="{loc:Tr compose.titleLocked}" FontSize="14" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                </StackPanel>
+                <!-- 标识胶囊（点开编辑，× 移除）；没标识时不占位，入口在工具栏 Tag 钮 -->
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,10,0,0" IsVisible="{Binding HasFlair}">
+                    <Button Classes="dx-bare" Command="{Binding EditFlairCommand}">
+                        <Border Background="{Binding FlairBrush}" CornerRadius="12" Padding="12,4">
+                            <TextBlock Text="{Binding FlairText}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{Binding FlairForeground}" TextWrapping="Wrap" MaxLines="2"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Border>
+                    </Button>
+                    <Button Theme="{StaticResource Dx.IconButton}" Classes="sm" Content="{StaticResource Ph.X}"
+                            Command="{Binding RemoveFlairCommand}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock IsVisible="{Binding IsCrosspost}" Text="{loc:Tr compose.crosspostHint}" FontSize="13" Margin="0,6,0,0"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                <Border IsVisible="{Binding IsCrosspost}" Margin="0,10,0,0" Padding="12,10,12,12" CornerRadius="12"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Width="112" Height="112" CornerRadius="10" ClipToBounds="True" Margin="12,0,0,0"
+                                IsVisible="{Binding Attachment.HasThumb}" VerticalAlignment="Top">
+                            <Image c:RemoteImage.Url="{Binding Attachment.ThumbUrl}" Stretch="UniformToFill" />
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Attachment.MetaLine}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{Binding Attachment.Title}" FontSize="16" TextWrapping="Wrap" LineHeight="23"
+                                       MaxLines="3" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <TextBox Classes="bare" Text="{Binding Url}" PlaceholderText="{loc:Tr compose.url}" FontSize="16" Margin="0,10,0,0"
+                         IsVisible="{Binding IsLink}" />
+
+                <!-- 普通模式（日常发帖）：正文分段，图片附件块竖排，高级结构收卡片 -->
+                <Panel Margin="0,16,0,0" IsVisible="{Binding !IsMarkdown}">
+                <TextBlock Text="{loc:Tr compose.bodyOptional}" FontSize="16" IsHitTestVisible="False"
+                           Foreground="{DynamicResource Dx.Brush.TextSecondary}"
+                           IsVisible="{Binding ShowBodyPlaceholder}" />
+                <ItemsControl Name="SegmentList" ItemsSource="{Binding Segments}">
+                    <ItemsControl.DataTemplates>
+                        <DataTemplate DataType="vm:ComposeTextSegmentViewModel">
+                            <TextBox Classes="bare segment" Text="{Binding Text}" FontSize="16"
+                                     FontFamily="{StaticResource Dx.Font.BodyText}"
+                                     TextWrapping="Wrap" AcceptsReturn="True" MinHeight="28" />
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:ComposeImageSegmentViewModel">
+                            <Border CornerRadius="14" Background="{DynamicResource Dx.Brush.Fill}" Padding="14,10,6,10" Margin="0,6">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                            Content="{StaticResource Ph.X}" Command="{Binding RemoveCommand}"
+                                            VerticalAlignment="Center" />
+                                    <Button Classes="dx-bare" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <PathIcon Data="{StaticResource Ph.Image}" Width="22" Height="22" VerticalAlignment="Center" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="15" MaxWidth="240"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{loc:Tr compose.uploading}" FontSize="12" IsVisible="{Binding IsUploading}"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                <TextBlock Text="{loc:Tr compose.uploadFailed}" FontSize="12" IsVisible="{Binding IsFailed}"
+                                                           Foreground="#EB001F" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button DockPanel.Dock="Right" Classes="chip" Width="NaN" Padding="14,0" Command="{Binding RetryCommand}"
+                                            IsVisible="{Binding IsFailed}" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Tr compose.retry}" />
+                                    </Button>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:ComposeDocSegmentViewModel">
+                            <Border CornerRadius="14" Background="{DynamicResource Dx.Brush.Fill}" Padding="14,10,6,10" Margin="0,6">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                            Content="{StaticResource Ph.X}" Command="{Binding RemoveCommand}"
+                                            VerticalAlignment="Center" />
+                                    <Button Classes="dx-bare" Command="{Binding EditCommand}" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Border Width="28" Height="28" CornerRadius="8" Background="{Binding BadgeBrush}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding BadgeText}" FontSize="14" FontWeight="Bold" Foreground="White"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding PlatformName}" FontSize="15" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Url}" FontSize="12" MaxWidth="240"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:ComposeAdvancedSegmentViewModel">
+                            <Button Classes="dx-bare" Command="{Binding EditCommand}" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" Margin="0,6">
+                                <Border CornerRadius="14" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1"
+                                        Padding="14,10">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding KindLabel}" FontSize="13" FontWeight="Bold" Foreground="#22D36B" />
+                                        <TextBlock Text="{Binding PreviewLine}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                </ItemsControl>
+                </Panel>
+
+                <!-- MD 模式（全功能编辑器）：纯正文无框融入页面（仿干净笔记编辑器），语法高亮/当前行/行号列保留 -->
+                <Border Name="MdEditorBorder" IsVisible="{Binding IsMarkdown}" Margin="0,10,0,0"
+                        Background="Transparent" BorderThickness="0" Padding="0,2">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <!-- 行号列与高亮层都逐行一个 TextBlock：大文档只重排改动行，不全量重建 -->
+                        <StackPanel Name="MdGutter" Margin="0,0,8,0" IsVisible="False" UseLayoutRounding="False" />
+                        <Panel Grid.Column="1">
+                            <!-- 关布局取整：逐行高度 25.3 被取整成 26 会逐行累计错位（字号系数!=1 时） -->
+                            <StackPanel Name="MdHighlight" UseLayoutRounding="False" />
+                            <TextBox Name="BodyBox" Classes="bare" Text="{Binding Body}" PlaceholderText="{loc:Tr compose.bodyOptional}"
+                                     FontSize="15" LineHeight="22" FontFamily="{StaticResource Dx.Font.BodyText}"
+                                     Foreground="Transparent" CaretBrush="#22D36B"
+                                     IsVisible="{Binding !IsPreview}"
+                                     TextWrapping="Wrap" AcceptsReturn="True" MinHeight="240" />
+                        </Panel>
+                    </Grid>
+                </Border>
+                <!-- Markdown 预览：与详情同路径切段，%[平台](链接) 渲染文档卡原地，不裸露 % -->
+                <Border IsVisible="{Binding IsPreview}" Margin="0,12,0,0" Padding="0" BorderThickness="0">
+                    <ItemsControl ItemsSource="{Binding PreviewSegments}">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="vmpost:BodyTextSegmentViewModel">
+                                <c:MarkdownView Text="{Binding Text}" IsMarkdown="True" FontSize="16" LineHeight="23" />
+                            </DataTemplate>
+                            <DataTemplate DataType="models:VideoEmbed">
+                                <c:VideoEmbedCard Embed="{Binding}" Margin="0,8,0,8" />
+                            </DataTemplate>
+                            <DataTemplate DataType="vmpost:BodyFootnoteSegmentViewModel">
+                                <c:MarkdownView FootnoteItems="{Binding Footnotes}" IsMarkdown="True" FontSize="15" LineHeight="21" Margin="0,6,0,0" />
+                            </DataTemplate>
+                            <DataTemplate DataType="vmpost:DocCardViewModel">
+                                <Border Margin="0,8,0,8" CornerRadius="12" ClipToBounds="True"
+                                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                                    <StackPanel>
+                                        <Border Height="140" ClipToBounds="True" IsVisible="{Binding HasCover}">
+                                            <Image c:RemoteImage.Url="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <Button Classes="dx-bare" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch" Command="{Binding ToggleCommand}">
+                                            <StackPanel Margin="12,10" Spacing="4">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="8"
+                                                            Background="{Binding BadgeBrush}" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding BadgeText}" FontSize="14" FontWeight="Bold" Foreground="White"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PlatformName}" FontSize="12"
+                                                               Margin="8,0,0,0" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                    <TextBlock Text="{Binding TitleText}" FontSize="16" FontWeight="SemiBold"
+                                                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <DockPanel IsVisible="{Binding HasSummary}">
+                                                    <Border DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10"
+                                                            ClipToBounds="True" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                            Background="{DynamicResource Dx.Brush.Fill}" IsVisible="{Binding HasIconUrl}">
+                                                        <Image c:RemoteImage.Url="{Binding IconUrl}" Width="20" Height="20" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding SummaryText}" FontSize="13" MaxLines="2"
+                                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                </DockPanel>
+                                                <StackPanel Spacing="6" IsVisible="{Binding IsLoading}">
+                                                    <Border Height="12" CornerRadius="6" Background="{DynamicResource Dx.Brush.Fill}" />
+                                                    <Border Height="12" CornerRadius="6" Margin="0,0,80,0" Background="{DynamicResource Dx.Brush.Fill}" />
+                                                    <TextBlock Text="{loc:Tr doc.loading}" FontSize="12"
+                                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding ErrorText}" FontSize="13" IsVisible="{Binding IsFailed}"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                <TextBlock Text="{loc:Tr doc.webLoginHint}" FontSize="13" TextWrapping="Wrap"
+                                                           IsVisible="{Binding HasWebLoginHint}"
+                                                           Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <c:MarkdownView Text="{Binding ExpandedMarkdown}" IsMarkdown="True" FontSize="15" LineHeight="21"
+                                                        Margin="12,0,12,10" IsVisible="{Binding ShowMarkdown}" />
+                                                                                <!-- WebView 降级层：正文抓不到时卡内加载分享页（共用单宿主，feed 不加载） -->
+                                        <c:DocWebViewCard Url="{Binding Embed.Url}" IsActive="{Binding ShowWebView}"
+                                                          IgnoreLoginWall="{Binding WebViewForce}"
+                                                          FailedCommand="{Binding MarkWebBlockedCommand}"
+                                                          Height="{Binding WebViewHeight}" Margin="12,0,12,10"
+                                                          IsVisible="{Binding ShowWebView}" />
+                                        <StackPanel Margin="12,0,12,10" Spacing="8" IsVisible="{Binding ShowWebFallback}">
+                                            <TextBlock Text="{Binding WebBlockedText}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                            <Button Classes="chip" Width="NaN" Padding="12,0" HorizontalAlignment="Left"
+                                                    Command="{Binding RetryWebViewCommand}">
+                                                <TextBlock Text="{loc:Tr doc.retryInCard}" FontSize="13" />
+                                            </Button>
+                                        </StackPanel>
+                                        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="12,0,12,10" IsVisible="{Binding ShowActions}">
+                                            <Button Classes="chip" Width="NaN" Padding="12,0" HorizontalAlignment="Left"
+                                                    Command="{Binding ToggleCommand}">
+                                                <TextBlock Text="{Binding ExpandText}" FontSize="13" />
+                                            </Button>
+                                            <Button Classes="chip" Width="NaN" Padding="12,0"
+                                                    Command="{Binding OpenOriginalCommand}">
+                                                <TextBlock Text="{loc:Tr doc.openOriginal}" FontSize="13" />
+                                            </Button>
+                                            <Button Classes="chip" Width="NaN" Padding="12,0"
+                                                    Command="{Binding RefreshCommand}">
+                                                <TextBlock Text="{loc:Tr doc.refresh}" FontSize="13" />
+                                            </Button>
+                                            <Button Classes="chip" Width="NaN" Padding="12,0"
+                                                    IsVisible="{Binding ShowWebView}" Command="{Binding ToggleTallCommand}">
+                                                <TextBlock Text="{Binding TallText}" FontSize="13" />
+                                            </Button>
+                                            <Button Classes="chip" Width="NaN" Padding="12,0"
+                                                    IsVisible="{Binding ShowLoginInCard}" Command="{Binding RetryWebViewCommand}">
+                                                <TextBlock Text="{loc:Tr doc.loginInCard}" FontSize="13" />
+                                            </Button>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </Border>
+
+                <!-- 投票编辑区 -->
+                <Border IsVisible="{Binding IsPoll}" Margin="0,12,0,0" Padding="14,10,8,12" CornerRadius="16"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                    Content="{StaticResource Ph.X}" Command="{Binding RemovePollCommand}" />
+                            <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left"
+                                    Command="{Binding PickPollDurationCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{Binding PollDurationText}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <PathIcon Data="{StaticResource Ph.CaretDown}" Width="18" Height="18"
+                                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </Button>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding PollOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PollOption">
+                                    <DockPanel Margin="0,0,0,8">
+                                        <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                                Content="{StaticResource Ph.X}"
+                                                Command="{Binding #Root.((vm:CreatePostViewModel)DataContext).RemovePollOptionCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Border Height="46" CornerRadius="23" Background="{DynamicResource Dx.Brush.InputFill}" Padding="16,0">
+                                            <TextBox Classes="bare" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+                                                     FontSize="16" VerticalAlignment="Center" MaxLength="120" />
+                                        </Border>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Background="Transparent" BorderThickness="0" Padding="4,0" HorizontalAlignment="Left"
+                                Command="{Binding AddPollOptionCommand}" IsVisible="{Binding CanAddPollOption}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource Ph.Plus}" Width="18" Height="18" />
+                                <TextBlock Text="{loc:Tr compose.addOption}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- 已上传媒体 -->
+                <ItemsControl ItemsSource="{Binding Media}" Margin="0,12,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MediaChip">
+                            <Border CornerRadius="16" Background="{DynamicResource Dx.Brush.Fill}" Padding="12,6,4,6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <PathIcon Data="{StaticResource Ph.Image}" Width="18" Height="18" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{loc:Tr compose.uploading}" VerticalAlignment="Center" IsVisible="{Binding IsUploading}"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <Button Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm" Content="{StaticResource Ph.X}"
+                                            Command="{Binding #Root.((vm:CreatePostViewModel)DataContext).RemoveMediaCommand}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 引用的评论 / 转载的帖子 -->
+                <Border IsVisible="{Binding IsQuote}" Margin="0,8,0,0" Padding="14,10,6,14" CornerRadius="16"
+                        BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button Margin="-6" Height="48" Width="48" DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                                    Content="{StaticResource Ph.X}" Command="{Binding RemoveAttachmentCommand}" />
+                            <Border Width="26" Height="26" CornerRadius="13" ClipToBounds="True" Background="{DynamicResource Dx.Brush.Fill}">
+                                <Image c:RemoteImage.Url="{Binding Attachment.AvatarUrl}" Stretch="UniformToFill" />
+                            </Border>
+                            <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="14" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding Attachment.Header}" FontWeight="Bold" />
+                                <Run Text="{Binding Attachment.Age}" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            </TextBlock>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Attachment.Title}" IsVisible="{Binding Attachment.HasTitle}" FontSize="16"
+                                   FontWeight="Bold" TextWrapping="Wrap" Margin="0,6,8,0" />
+                        <TextBlock Text="{Binding Attachment.Body}" IsVisible="{Binding Attachment.HasBody}" FontSize="15" LineHeight="21"
+                                   TextWrapping="Wrap" MaxLines="5" TextTrimming="CharacterEllipsis" Margin="0,6,8,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <!-- MD 模式左侧位置进度指示器：贴品牌绿线，静止超窄胶囊，拖动变圆 + 左侧行号，拖动跳转文档位置 -->
+        <Canvas Name="MdScrubberLayer" IsVisible="False">
+            <Border Name="MdScrubberHit" Width="44" Height="52" Background="Transparent">
+                <Border Name="MdScrubberThumb" Width="5" Height="30" CornerRadius="2.5" Background="#22D36B"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4.5,0,0,0" />
+            </Border>
+            <Border Name="MdScrubberLabel" IsVisible="False" Background="#22D36B" CornerRadius="10" Padding="8,3">
+                <TextBlock Name="MdScrubberLine" FontSize="13" FontWeight="Bold" Foreground="White" />
+            </Border>
+        </Canvas>
+        </Panel>
+    </DockPanel>
+</UserControl>

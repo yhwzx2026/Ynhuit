@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ynhuit.Controls.BrandLogo"
+             Width="44" Height="44">
+    <!-- 圆形品牌图标（耳廓狐）：浅色模式浅色版、深色模式深色版，code-behind 按主题切换。
+         LowerShadow=True 时圆圈下半部分加浅阴影区分层级（主页搜索框圆圈用）。 -->
+    <Panel>
+        <Image Name="Img" Stretch="Uniform" />
+        <Border Name="LowerShade" IsVisible="False" IsHitTestVisible="False" CornerRadius="999">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0.45" Color="#00000000" />
+                    <GradientStop Offset="1" Color="#2E000000" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+    </Panel>
+</UserControl>

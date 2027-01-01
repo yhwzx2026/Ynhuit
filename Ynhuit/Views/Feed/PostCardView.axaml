@@ -1,0 +1,293 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Ynhuit.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:g="using:Ynhuit.Controls.Glass"
+             xmlns:vm="using:Ynhuit.ViewModels.Feed"
+             x:Class="Ynhuit.Views.Feed.PostCardView"
+             x:DataType="vm:PostCardViewModel" ClipToBounds="True">
+    <UserControl.Styles>
+        <!-- NSFW 虚化 -->
+        <Style Selector="Image.nsfw, c|MediaPager.nsfw">
+            <Setter Property="Effect" Value="blur(36)" />
+        </Style>
+        <!-- 翻译按钮：默认链接色，已译变品牌色（再点切回原文）；翻译中禁用变淡 -->
+        <Style Selector="Button.card-translate">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Link}" />
+        </Style>
+        <Style Selector="Button.card-translate.translated">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Button.nsfw-cover">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Name="CardRoot">
+        <!-- 紧凑视图：标题 + 右侧缩略图，下方一行元信息 -->
+        <Button Name="CompactRoot" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="16,10,8,10"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Command="{Binding OpenCommand}" IsVisible="{Binding IsCompact}">
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Width="64" Height="64" CornerRadius="10" ClipToBounds="True" Margin="10,0,0,0"
+                        VerticalAlignment="Top" Background="Black" IsVisible="{Binding ShowCompactThumb}">
+                    <Panel>
+                        <Image c:RemoteImage.Url="{Binding ImageUrl}" Stretch="UniformToFill" Classes.nsfw="{Binding IsMediaBlurred}" />
+                        <TextBlock Text="18+" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" IsVisible="{Binding IsMediaBlurred}" />
+                        <PathIcon IsVisible="{Binding IsVideo}" Data="{StaticResource Ph.PlayCircleFill}" Width="26" Height="26"
+                                  Foreground="#E6FFFFFF" />
+                    </Panel>
+                </Border>
+                <StackPanel>
+                    <TextBlock FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dx.Brush.TextSecondary}">
+                        <Run Text="{Binding Header}" /><Run Text=" • " /><Run Text="{Binding Age}" /><InlineUIContainer BaselineAlignment="Center"><c:AiBadge IsVisible="{Binding AuthorIsBot}" /></InlineUIContainer>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2"
+                               FontFamily="{StaticResource Dx.Font.BodyText}"
+                               TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="-8,2,0,-6">
+                        <c:VoteButton Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm vote-up"
+                                Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                        <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}" Classes.down="{Binding Vote.IsDown}"
+                                   Text="{Binding Vote.ScoreText}" VerticalAlignment="Center" />
+                        <c:VoteButton Margin="-6" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm vote-down"
+                                Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                        <PathIcon Data="{StaticResource Ph.ChatCircle}" Width="18" Height="18" Margin="8,0,0,0"
+                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <TextBlock Classes="score" Text="{Binding CommentText}" VerticalAlignment="Center" />
+                        <Button Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="sm" Margin="0,-6,-6,-6"
+                                Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+        </Button>
+
+        <StackPanel Name="FullRoot" IsVisible="{Binding !IsCompact}">
+        <!-- 自绘头部（正式信息流）：频道行/标题拆两段各自按压弹簧（2026-12-31），
+             高度之和与原整段逐像素相同。头像图/翻译/菜单保留真控件交互岛叠在频道行；
+             头像图与自绘头像圆/首字/频道名同段缩放（code-behind 同步变换，锚点头像中心），
+             翻译/菜单不动。点按分区在 code-behind：频道行进社区/主页，标题进详情。 -->
+        <Panel>
+            <c:DrawnPostDisplay Name="ChannelDrawn" Mode="Channel" Item="{Binding Drawn}" />
+            <Border Name="ChannelAvatarIcon" Width="28" Height="28" CornerRadius="14" ClipToBounds="True" Margin="16,12,0,0"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
+                    IsVisible="{Binding HasIcon}">
+                <Image c:RemoteImage.Url="{Binding IconUrl}" />
+            </Border>
+            <!-- 右侧交互岛：订阅白胶囊（参考布局，仅板块头部卡）+ 翻译真按钮 + 菜单。
+                 订阅：未订阅白底「订阅」，已订阅 secondary「已订阅」，态由关注列表/ba/info 回填；
+                 翻译：接 ML Kit 真翻译标题/预览，没选引擎提示引导开启，不再是装饰图标。 -->
+            <StackPanel Orientation="Horizontal" Margin="0,2,10,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Height="48" Margin="0,0,2,0" Theme="{StaticResource Dx.PillButton}"
+                        MinHeight="32" Padding="14,0" FontSize="14"
+                        IsVisible="{Binding ShowSubscribeCapsule}"
+                        Classes.secondary="{Binding IsSubscribed}"
+                        Content="{Binding SubscribeText}" Command="{Binding ToggleSubscribeCommand}" />
+                <Button Height="48" Width="48" Margin="-4,0" Theme="{StaticResource Dx.IconButton}"
+                        Classes="sm card-translate" Classes.translated="{Binding IsTranslated}"
+                        IsEnabled="{Binding !IsTranslating}"
+                        Content="{StaticResource Ph.Translate}" Command="{Binding TranslateCardCommand}" />
+                <Button Height="48" Width="48" Margin="0" Theme="{StaticResource Dx.IconButton}" Classes="sm"
+                        Content="{StaticResource Ph.DotsThree}" Command="{Binding OpenMenuCommand}" />
+            </StackPanel>
+        </Panel>
+        <c:DrawnPostDisplay Name="TitleDrawn" Mode="Title" Item="{Binding Drawn}" />
+
+        <!-- 媒体：点图片 / 视频直接打开全屏查看器（不进帖子详情；标题和正文仍打开帖子）。
+             图片帖用 MediaPager：多图左右滑动吸附翻页，底部点式分页器，超过 7 张显示「1/N」 -->
+        <Border CornerRadius="16" ClipToBounds="True" Margin="16,10,16,0" MaxHeight="680" Background="Black"
+                IsVisible="{Binding ShowImagePager}">
+            <Panel>
+                <!-- 卡片定版：图片框固定 3:2（2026-12-31 密度收紧，原 4:3；与 CardMetrics.ImageAspect 同步，
+                     不再 AutoAspect 跟随首图改高），多图轮播同框 -->
+                <c:MediaPager Sources="{Binding Images}" Index="{Binding MediaIndex}" AspectRatio="1.5"
+                              TapCommand="{Binding OpenMediaCommand}" Classes.nsfw="{Binding IsMediaBlurred}" />
+                <!-- NSFW 虚化遮罩（设置 › 隐私与安全 › 虚化成人图像和媒体）：点一下显示 -->
+                <Button Classes="dx-bare nsfw-cover" IsVisible="{Binding IsMediaBlurred}" Command="{Binding RevealMediaCommand}">
+                    <Border Background="#66000000"><StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource Ph.Warning}" Width="28" Height="28" Foreground="White" />
+                        <TextBlock Text="{loc:Tr feed.nsfw}" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                        <TextBlock Text="{loc:Tr feed.tapToView}" FontSize="13" Foreground="#CCFFFFFF" HorizontalAlignment="Center" />
+                    </StackPanel></Border>
+                </Button>
+            </Panel>
+        </Border>
+        <Button Classes="dx-bare" Margin="16,10,16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                IsVisible="{Binding IsVideo}" Command="{Binding OpenVideoCommand}">
+            <Border CornerRadius="16" ClipToBounds="True" MaxHeight="360" Background="Black">
+                <Panel>
+                    <!-- 竖屏视频：两侧用同一帧模糊铺满 -->
+                    <Image c:RemoteImage.Url="{Binding ImageUrl}" Stretch="UniformToFill"
+                           Effect="blur(28)" Opacity="0.85" />
+                    <Image c:RemoteImage.Url="{Binding ImageUrl}" Stretch="Uniform" Height="300" Classes.nsfw="{Binding IsMediaBlurred}" />
+                    <Border Background="#99000000" CornerRadius="10" Padding="8,2"
+                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10">
+                        <TextBlock Text="{Binding DurationText}" FontSize="13" FontWeight="Bold" Foreground="White" />
+                    </Border>
+                    <PathIcon Data="{StaticResource Ph.PlayCircleFill}" Width="52" Height="52"
+                              Foreground="#E6FFFFFF" IsVisible="{Binding !IsMediaBlurred}" />
+                    <Button Classes="dx-bare nsfw-cover" IsVisible="{Binding IsMediaBlurred}" Command="{Binding RevealMediaCommand}">
+                        <Border Background="#66000000"><StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource Ph.Warning}" Width="28" Height="28" Foreground="White" />
+                            <TextBlock Text="{loc:Tr feed.nsfw}" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                            <TextBlock Text="{loc:Tr feed.tapToView}" FontSize="13" Foreground="#CCFFFFFF" HorizontalAlignment="Center" />
+                        </StackPanel></Border>
+                    </Button>
+                </Panel>
+            </Border>
+        </Button>
+
+        <!-- 正文预览：放在轮播下面，卡片顺序为 标题 → 图片轮播 → 正文 → 转帖（与详情页一致）。
+             Markdown 按块渲染（图片已交给上面的轮播，最多 4 块、超高渐隐裁切，代码块折成一行标签，链接只着色不抢点击）；点正文打开帖子 -->
+        <!-- 自绘正文预览：runs 快照（VM 创建时解析）一个控件画完，最多 4 块/132 高渐隐，
+             点正文进详情（code-behind Tapped）。 -->
+        <c:DrawnPostDisplay Name="BodyDrawn" Mode="Body" Item="{Binding Drawn}"
+                            IsVisible="{Binding HasDisplayBody}" />
+
+        <!-- 视频嵌入：正文里的 B 站 / YouTube 链接抽出来渲染成 16:9 可播放卡片（预览态，不点不挂 WebView） -->
+        <ItemsControl ItemsSource="{Binding VideoEmbeds}" IsVisible="{Binding HasVideoEmbeds}" Margin="16,10,16,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <c:VideoEmbedCard Embed="{Binding}" Margin="0,0,0,10"
+                        OpenExternalCommand="{Binding $parent[UserControl].((vm:PostCardViewModel)DataContext).OpenVideoExternalCommand}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 音乐裸链接卡：封面/歌名/播放，卡内展开播（不能播的降级外部打开） -->
+        <ItemsControl ItemsSource="{Binding MusicEmbeds}" IsVisible="{Binding HasMusicEmbeds}" Margin="16,10,16,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <c:MusicEmbedCard Embed="{Binding}" Margin="0,0,0,10"
+                        OpenExternalCommand="{Binding $parent[UserControl].((vm:PostCardViewModel)DataContext).OpenVideoExternalCommand}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 文档嵌入小卡：引用块形态（绿竖线无边框，同详情），点卡进详情展开 -->
+        <ItemsControl ItemsSource="{Binding DocCards}" IsVisible="{Binding HasDocCards}" Margin="16,10,16,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Classes="dx-bare" Margin="0,0,0,10" MinHeight="56" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Command="{Binding $parent[UserControl].((vm:PostCardViewModel)DataContext).OpenCommand}">
+                        <Grid ColumnDefinitions="3,*">
+                            <Border Grid.Column="0" CornerRadius="1.5" Background="{StaticResource Dx.Brush.Brand}" />
+                            <DockPanel Grid.Column="1" Margin="12,0,0,0">
+                                <Border DockPanel.Dock="Right" Width="56" Height="56" CornerRadius="8" ClipToBounds="True"
+                                        Margin="12,0,0,0" VerticalAlignment="Center" IsVisible="{Binding HasCover}">
+                                    <Image c:RemoteImage.Url="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                </Border>
+                                <Border DockPanel.Dock="Left" Width="24" Height="24" CornerRadius="7"
+                                        Background="{Binding BadgeBrush}" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding BadgeText}" FontSize="13" FontWeight="Bold" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding PlatformName}" FontSize="12"
+                                                   Margin="8,0,0,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                        <TextBlock Text="{Binding TitleText}" FontSize="15" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <DockPanel IsVisible="{Binding HasSummary}">
+                                        <Border DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="9"
+                                                ClipToBounds="True" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                Background="{DynamicResource Dx.Brush.Fill}" IsVisible="{Binding HasIconUrl}">
+                                            <Image c:RemoteImage.Url="{Binding IconUrl}" Width="18" Height="18" Stretch="UniformToFill" />
+                                        </Border>
+                                        <TextBlock Text="{Binding SummaryText}" FontSize="13" MaxLines="1"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    </DockPanel>
+                                    <TextBlock Text="{loc:Tr doc.loading}" FontSize="12" IsVisible="{Binding IsLoading}"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                    <TextBlock Text="{Binding ErrorText}" FontSize="12" IsVisible="{Binding IsFailed}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 转帖：嵌入的原帖小卡片（点开原帖） -->
+        <Button Classes="dx-bare" Margin="16,10,16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                IsVisible="{Binding HasCrosspost}" Command="{Binding OpenCrosspostCommand}">
+            <Border Name="CrosspostCard" Padding="12,10" CornerRadius="12" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="1"
+                    ClipToBounds="True">
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" Width="72" Height="72" CornerRadius="8" ClipToBounds="True" Margin="12,0,0,0"
+                            VerticalAlignment="Top" IsVisible="{Binding HasCrosspostThumb}">
+                        <Image c:RemoteImage.Url="{Binding Crosspost.Thumb}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Spacing="4">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.ArrowsClockwise}" Width="14" Height="14" Margin="0,0,6,0"
+                                      Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                            <TextBlock Text="{Binding CrosspostMeta}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding CrosspostTitleText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding CrosspostStats}" FontSize="13" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Button>
+
+        <!-- 操作栏（2026-12-13 对齐示范）：投票+评论靠左，转载+分享圆钮靠右，中间弹性留空。
+             转载图标与分享面板下排同款 Ph.ArrowsClockwise，点按直接进转帖发帖页。 -->
+        <DockPanel Margin="16,10,16,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <g:ActionLens Magnify="1.06">
+                <Border Classes="action-pill">
+                    <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowsClockwise}"
+                            Command="{Binding CrosspostPostCommand}" />
+                </Border>
+                </g:ActionLens>
+                <g:ActionLens Magnify="1.06">
+                <Border Classes="action-pill">
+                    <Button Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ShareFat}"
+                            Command="{Binding ShareCommand}" />
+                </Border>
+                </g:ActionLens>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+            <g:ActionLens>
+            <Border Classes="action-pill">
+                <StackPanel Orientation="Horizontal">
+                    <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="vote-up"
+                            Classes.on="{Binding Vote.IsUp}" Command="{Binding Vote.UpCommand}" />
+                    <c:RollingNumber Classes="score" Classes.up="{Binding Vote.IsUp}"
+                               Classes.down="{Binding Vote.IsDown}" Text="{Binding Vote.ScoreText}" />
+                    <Border Width="1" Height="16" Margin="10,0,0,0" Background="{DynamicResource Dx.Brush.Divider}" />
+                    <c:VoteButton Margin="-4" Height="48" Width="48" Theme="{StaticResource Dx.IconButton}" Classes="vote-down"
+                            Classes.on="{Binding Vote.IsDown}" Command="{Binding Vote.DownCommand}" />
+                </StackPanel>
+            </Border>
+            </g:ActionLens>
+            <g:ActionLens>
+            <Button Theme="{StaticResource Dx.ActionPillButton}" Command="{Binding OpenCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource Ph.ChatCircle}" Width="20" Height="20" />
+                    <TextBlock Classes="score" Foreground="{DynamicResource Dx.Brush.TextPrimary}" Text="{Binding CommentText}" />
+                </StackPanel>
+            </Button>
+            </g:ActionLens>
+            </StackPanel>
+        </DockPanel>
+        </StackPanel>
+        <!-- 卡间分隔线（2026-12-31 恢复）：左右内缩 16 与卡内容对齐、不通屏；
+             上移进操作栏底部 12 间距里（Margin 上 -6 下 6，净占高仍 1 = CardMetrics.DividerH，
+             定版卡高不变），不贴卡底边缘，免被定高裁切/分数像素抹掉看不见。 -->
+        <Border Name="CardDivider" Height="1" Margin="16,-6,16,6" Background="{DynamicResource Dx.Brush.Divider}" />
+    </StackPanel>
+</UserControl>

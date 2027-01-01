@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:g="using:Ynhuit.Controls.Glass"
+             xmlns:shell="using:Ynhuit.Views.Shell"
+             xmlns:svc="using:Ynhuit.Services"
+             xmlns:perf="using:Ynhuit.Services.Perf"
+             x:Class="Ynhuit.Views.MainView"
+             x:DataType="vm:MainViewModel"
+>
+    <!-- ThemeScope：当前页面实现 ILightPage 时切到浅色主题（编辑个人资料） -->
+    <ThemeVariantScope Name="ThemeScope">
+    <Grid RowDefinitions="Auto,*">
+        <!-- 桌面端品牌化标题条（沉浸式）：只在经典桌面 lifetime 下显示，Android / iOS 没有 -->
+        <shell:TitleBar Name="TitleBar" Grid.Row="0" IsVisible="False" />
+    <Panel Name="Root" Grid.Row="1" Background="{DynamicResource Dx.Brush.Background}"
+           TextElement.Foreground="{DynamicResource Dx.Brush.TextPrimary}">
+        <!-- 页面宿主：官方 NavigationPage，VM 栈由 NavigationService 适配层镜像进来；
+             每个 VM 的 View 用薄 ContentPage 包一层（见 NavigationService.Wrap） -->
+        <NavigationPage Name="PageHost" IsGestureEnabled="False" Background="Transparent" />
+        <!-- 帧率浮层（开发版可选，默认关；DevHome「帧率浮层」开关）：渲染循环测帧 -->
+        <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8,8,0,0" Padding="8,4"
+                Background="#CC000000" CornerRadius="8" IsHitTestVisible="False"
+                IsVisible="{Binding IsEnabled, Source={x:Static svc:FrameStats.Current}}">
+            <TextBlock FontSize="12" Foreground="White"
+                       Text="{Binding Text, Source={x:Static svc:FrameStats.Current}}" />
+        </Border>
+        <!-- 卡顿探针浮层：仅开发者选项解锁且探针开关打开时显示，正式界面不露 -->
+        <Border VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="6,34,6,0" Padding="6,3"
+                Background="#D0000000" CornerRadius="6" IsHitTestVisible="False"
+                IsVisible="{Binding IsEnabled, Source={x:Static perf:StallProbe.Current}}">
+            <TextBlock FontSize="10" Foreground="#FFFFE066" TextWrapping="Wrap"
+                       Text="{Binding Text, Source={x:Static perf:StallProbe.Current}}" />
+        </Border>
+        <!-- 底部弹窗层（覆盖在页面之上，含状态栏区域的遮罩） -->
+        <c:BottomSheetHost Name="SheetHost" Sheet="{Binding Sheets.Current, Mode=TwoWay}" />
+        <!-- 轻提示（AppServices.Toast / ReportError） -->
+        <!-- 轻提示：液态玻璃胶囊（出现 = Jelly.Appear 水滴弹入，消失 = 收缩 + 淡出；玻璃 Off → 不透明实色） -->
+        <g:OverlayGlass Name="ToastHost" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                        Margin="24,0,24,96" MaxWidth="560" CornerRadius="999" TintAlpha="206" Refraction="0.45" ShadowOpacity="0.6"
+                        Background="Transparent">
+            <DockPanel Margin="20,13">
+                <!-- 操作按钮（撤销等）：只有 Toast(text, actionText, action) 时显示 -->
+                <Button Name="ToastAction" DockPanel.Dock="Right" IsVisible="False" Classes="dx-bare hitpad" Padding="16,0,0,0"
+                        VerticalAlignment="Center" Click="OnToastAction">
+                    <TextBlock Name="ToastActionText" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Brand}" />
+                </Button>
+                <TextBlock Name="ToastText" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+            </DockPanel>
+        </g:OverlayGlass>
+    </Panel>
+    </Grid>
+    </ThemeVariantScope>
+</UserControl>

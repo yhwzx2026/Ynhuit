@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Settings"
+             x:Class="Ynhuit.Views.Settings.ApiKeySheet"
+             x:DataType="vm:ApiKeySheetViewModel">
+    <StackPanel Margin="20,14,20,22" Spacing="12">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Classes="filled"
+                    Background="{DynamicResource Dx.Brush.Fill}" Foreground="{DynamicResource Dx.Brush.TextPrimary}"
+                    Content="{StaticResource Ph.X}" Command="{Binding CancelCommand}" />
+            <TextBlock Text="API 密钥" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock Text="账号安全：为不同工具分别生成密钥。完整密钥只在生成后显示一次，列表只显示掩码；撤销后立即失效。"
+                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Margin="8,0,0,0"
+                    MinHeight="44" Padding="18,0" FontSize="15" Content="生成密钥"
+                    IsEnabled="{Binding !Busy}" Command="{Binding GenerateCommand}" />
+            <TextBox Text="{Binding Remark}" PlaceholderText="密钥备注名称（如：我的机器人）" FontSize="15" AcceptsReturn="False" />
+        </DockPanel>
+        <Border IsVisible="{Binding HasNewKey}" CornerRadius="12" Padding="12"
+                Background="{DynamicResource Dx.Brush.Fill}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="完整密钥（只显示这一次）" FontSize="13" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding NewKey}" FontSize="13" TextWrapping="Wrap" />
+                <Button Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch"
+                        MinHeight="44" FontSize="15" Content="复制完整密钥" Command="{Binding CopyNewKeyCommand}" />
+            </StackPanel>
+        </Border>
+        <TextBlock Text="{Binding StatusText}" FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <ItemsControl ItemsSource="{Binding Keys}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ApiKeyItem">
+                    <DockPanel Margin="0,4">
+                        <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}"
+                                MinHeight="36" Padding="14,0" FontSize="13" Content="撤销"
+                                Command="{Binding $parent[ItemsControl].((vm:ApiKeySheetViewModel)DataContext).RevokeCommand}"
+                                CommandParameter="{Binding}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Remark}" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Masked}" FontSize="12.5"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </StackPanel>
+                    </DockPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

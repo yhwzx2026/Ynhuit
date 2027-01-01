@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:vm="using:Ynhuit.ViewModels.Shell"
+             x:Class="Ynhuit.Views.Shell.AboutView"
+             x:DataType="vm:AboutViewModel">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,8,16,6">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="10,0,0,0" Content="{StaticResource Ph.ArrowLeft}"
+                    Command="{Binding BackCommand}" />
+            <TextBlock Classes="title" Text="关于" Margin="16,6,0,6" VerticalAlignment="Center" />
+        </DockPanel>
+        <StackPanel Margin="24,32" Spacing="10" HorizontalAlignment="Center">
+            <c:BrandLogo Width="88" Height="88" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding AppName}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Version, StringFormat='版本 {0}'}" FontSize="14" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            <TextBlock Text="{Binding Author, StringFormat='作者 {0}'}" FontSize="14" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            <Button Content="GitHub 仓库 yhwzx2026/Ynhuit" Command="{Binding OpenRepoCommand}" HorizontalAlignment="Center" Margin="0,16,0,0" />
+            <Button Content="云湖群 632378685" Command="{Binding OpenGroupCommand}" HorizontalAlignment="Center" />
+        </StackPanel>
+    </DockPanel>
+</UserControl>

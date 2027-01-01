@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Inbox"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Inbox.GroupShareView"
+             x:DataType="vm:GroupShareViewModel">
+    <!-- 群分享页/群详情：胶囊 UI；长胶囊「申请加群」上方斜置邀请人名片（渐变圆角）；
+         群头像/名/简介/分类框；不显成员数/建群时间/二维码（用户 2026-12-31 定）。 -->
+    <DockPanel>
+        <!-- 顶栏：返回 + 分享胶囊 -->
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Dx.Brush.Divider}" BorderThickness="0,0,0,1">
+            <DockPanel Height="60" Margin="6,0,12,0">
+                <Button DockPanel.Dock="Left" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}"
+                        Command="{Binding BackCommand}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ShareFat}"
+                        Command="{Binding ShareCommand}" VerticalAlignment="Center" ToolTip.Tip="分享群聊" />
+                <TextBlock Text="群聊" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </DockPanel>
+        </Border>
+
+        <!-- 底部：邀请人名片（斜置）+ 长胶囊申请加群 -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="20,8,20,20" Spacing="14">
+            <Border IsVisible="{Binding HasInviter}" CornerRadius="20" Padding="16,12" Margin="24,0,0,0"
+                    HorizontalAlignment="Left" RenderTransformOrigin="0,1">
+                <Border.RenderTransform>
+                    <RotateTransform Angle="-3" />
+                </Border.RenderTransform>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Offset="0" Color="#7C6CF0" />
+                        <GradientStop Offset="1" Color="#4A9EFF" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Panel Width="44" Height="44" VerticalAlignment="Center">
+                        <Border CornerRadius="22" Background="#33FFFFFF">
+                            <TextBlock Text="{Binding InviterInitial}" FontSize="17" FontWeight="Bold" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border CornerRadius="22" ClipToBounds="True" IsVisible="{Binding HasInviterAvatar}">
+                            <Image c:RemoteImage.Url="{Binding InviterAvatarUrl}" Stretch="UniformToFill" />
+                        </Border>
+                    </Panel>
+                    <TextBlock Text="{Binding InviterText}" FontSize="16" FontWeight="Bold" Foreground="White"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                </StackPanel>
+            </Border>
+            <Button Theme="{StaticResource Dx.PillButton}" HorizontalAlignment="Stretch" MinHeight="56" Height="56"
+                    CornerRadius="28" FontSize="17" FontWeight="Bold"
+                    Content="{Binding JoinButtonText}" Command="{Binding JoinCommand}"
+                    IsEnabled="{Binding CanJoin}" />
+        </StackPanel>
+
+        <Panel>
+            <c:MascotLoader IsVisible="{Binding Load.IsInitialLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <StackPanel IsVisible="{Binding Load.HasError}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
+                <TextBlock Text="{Binding Load.Error}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" />
+                <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                        Command="{Binding RetryLoadCommand}" />
+                <Button Classes="dx-bare hitpad" HorizontalAlignment="Center" Command="{Binding OpenOriginalPageCommand}">
+                    <TextBlock Text="查看原分享页" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Link}" Margin="8,6" />
+                </Button>
+            </StackPanel>
+
+            <ScrollViewer IsVisible="{Binding !Load.HasError}">
+                <StackPanel Margin="20,20,20,8" Spacing="18">
+                    <!-- 群头像 + 名 + ID -->
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <Panel Width="76" Height="76" VerticalAlignment="Center">
+                            <Border CornerRadius="38" Background="#2A4A9EFF">
+                                <TextBlock Text="{Binding Initial}" FontSize="30" FontWeight="Bold" Foreground="#4A9EFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border CornerRadius="38" ClipToBounds="True" IsVisible="{Binding HasAvatar}">
+                                <Image c:RemoteImage.Url="{Binding AvatarUrl}" Stretch="UniformToFill" />
+                            </Border>
+                        </Panel>
+                        <StackPanel VerticalAlignment="Center" Spacing="4">
+                            <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" MaxWidth="240" />
+                            <TextBlock Text="{Binding GroupIdText}" FontSize="13"
+                                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- 简介框 -->
+                    <StackPanel Spacing="8" IsVisible="{Binding HasIntroduction}">
+                        <TextBlock Text="群聊简介" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <Border CornerRadius="16" Padding="16,14" Background="{DynamicResource Dx.Brush.Fill}">
+                            <TextBlock Text="{Binding Introduction}" FontSize="15" LineHeight="22" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 分类框 -->
+                    <StackPanel Spacing="8" IsVisible="{Binding HasCategory}">
+                        <TextBlock Text="分类" FontSize="14" Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <Border CornerRadius="16" Padding="16,14" Background="{DynamicResource Dx.Brush.Fill}">
+                            <TextBlock Text="{Binding CategoryName}" FontSize="15" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+
+                    <Button Classes="dx-bare hitpad" HorizontalAlignment="Left" Command="{Binding OpenOriginalPageCommand}">
+                        <TextBlock Text="查看原分享页" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Dx.Brush.Link}" Margin="0,6" />
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Moderation"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Moderation.CarrierEditView"
+             x:DataType="vm:CarrierEditViewModel">
+    <!-- 编辑板块介绍 / 社区规则：内容存载体帖正文（Markdown） -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Ynhuit/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*,Auto" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="{Binding Heading}" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="{Binding Title}" Classes="secondary" />
+            </StackPanel>
+            <Button Margin="0,-4" Grid.Column="2" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="40" Content="保存" Command="{Binding SaveCommand}" />
+        </Grid>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content" Margin="0,0,0,12" Spacing="8">
+                <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,24,32,0" Spacing="10" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                            Command="{Binding LoadCommand}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding Load.HasLoaded}" Spacing="8">
+                    <TextBlock Text="{Binding Hint}" Classes="secondary" TextWrapping="Wrap" Margin="0,6,0,4" />
+                    <Border Classes="mod-card" Padding="14,10">
+                        <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding Body}"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="280" FontSize="16" LineHeight="23" />
+                    </Border>
+                    <TextBlock Text="预览" Classes="label" Margin="0,8,0,0" />
+                    <Border Classes="mod-card" Padding="14,12">
+                        <c:MarkdownView Text="{Binding Body}" IsMarkdown="True" FontSize="16" LineHeight="22" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Moderation"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Moderation.BaManagersView"
+             x:DataType="vm:BaManagersViewModel">
+    <!-- 管理员管理：成员列表、搜昵称、设 / 取消管理员（云湖 ba/follower-list + ba/manage-setting） -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Ynhuit/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="管理员管理" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="{Binding Title}" Classes="secondary" />
+            </StackPanel>
+        </Grid>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content" Margin="0,0,0,12" Spacing="8">
+                <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,24,32,0" Spacing="10" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                            Command="{Binding LoadCommand}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding Load.HasLoaded}" Spacing="8">
+                    <DockPanel Margin="0,6,0,0">
+                        <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="40"
+                                Content="搜索" Margin="8,0,0,0" Command="{Binding SearchCommand}" />
+                        <Border Classes="field">
+                            <TextBox Theme="{StaticResource Dx.BareTextBox}" Text="{Binding SearchText}"
+                                     Watermark="搜索成员昵称" />
+                        </Border>
+                    </DockPanel>
+                    <TextBlock Text="{Binding CountText}" Classes="secondary" />
+                    <TextBlock Text="还没有成员" Classes="secondary" HorizontalAlignment="Center" Margin="0,24,0,0"
+                               IsVisible="{Binding IsEmpty}" />
+                    <ItemsControl ItemsSource="{Binding Followers}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BaFollowerRow">
+                                <Border Classes="mod-card" Padding="14,12">
+                                    <DockPanel>
+                                        <Border Width="40" Height="40" CornerRadius="20" DockPanel.Dock="Left"
+                                                Background="{DynamicResource Dx.Brush.Fill}" Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.PillButton}" Classes="small"
+                                                MinHeight="36" Content="{Binding ActionText}" VerticalAlignment="Center"
+                                                IsEnabled="{Binding !IsBusy}" Command="{Binding ToggleCommand}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Nickname}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding LevelText}" Classes="secondary" FontSize="13" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="加载更多" HorizontalAlignment="Center"
+                            IsVisible="{Binding HasMore}" IsEnabled="{Binding !IsLoadingMore}" Command="{Binding LoadMoreCommand}" />
+                    <TextBlock Text="加载中…" Classes="secondary" HorizontalAlignment="Center" IsVisible="{Binding IsLoadingMore}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

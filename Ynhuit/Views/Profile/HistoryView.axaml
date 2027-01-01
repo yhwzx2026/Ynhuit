@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:vm="using:Ynhuit.ViewModels.Profile"
+             x:Class="Ynhuit.Views.Profile.HistoryView"
+             x:DataType="vm:HistoryViewModel"
+             x:Name="Self">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,8,16,6">
+            <Button Theme="{StaticResource Dx.IconButton}" Margin="10,0,0,0" Content="{StaticResource Ph.ArrowLeft}"
+                    Command="{Binding BackCommand}" />
+            <TextBlock Classes="title" Text="{Binding Heading}" Margin="16,6,0,6" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Content="全选" VerticalAlignment="Center" Command="{Binding SelectAllCommand}" />
+            <Button DockPanel.Dock="Right" Content="删除所选" VerticalAlignment="Center" Margin="0,0,8,0"
+                    Command="{Binding DeleteSelectedCommand}" />
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="暂无历史记录" Margin="16" IsVisible="{Binding IsEmpty}"
+                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <ItemsControl ItemsSource="{Binding Rows}" Classes="dx-content">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HistoryRow">
+                        <DockPanel Margin="16,6">
+                            <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Button Background="Transparent" BorderThickness="0" Padding="0"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding #Self.((vm:HistoryViewModel)DataContext).OpenCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="15" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="12"
+                                               Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                </StackPanel>
+                            </Button>
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

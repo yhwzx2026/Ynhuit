@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Home"
+             xmlns:feed="using:Ynhuit.ViewModels.Feed"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:v="using:Ynhuit.Views.Feed"
+             x:Class="Ynhuit.Views.Home.DrawnCardAbView"
+             x:DataType="vm:DrawnCardAbViewModel">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="16,12,16,8" Spacing="8">
+            <TextBlock Classes="title" Text="自绘展示区 A/B" />
+            <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" FontSize="13"
+                       Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Name="RunBtn" Content="跑 A/B 测帧" />
+                <Button Name="BtnA" Content="看 A 现卡片" />
+                <Button Name="BtnB" Content="看 B 自绘" />
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer Name="Scroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                      IsScrollInertiaEnabled="True">
+            <Panel>
+                <ItemsControl Classes="dx-feed" ItemsSource="{Binding CardsA}" IsVisible="{Binding !ShowB}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="feed:PostCardViewModel">
+                            <v:PostCardView />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl Classes="dx-feed" ItemsSource="{Binding CardsB}" IsVisible="{Binding ShowB}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="c:DrawnPostSnapshot">
+                            <c:DrawnPostDisplay Item="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Panel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

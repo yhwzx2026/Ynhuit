@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Shell"
+             x:Class="Ynhuit.Views.Shell.CapsuleDock"
+             x:DataType="vm:TabBarViewModel">
+    <UserControl.Styles>
+        <!-- 选中指示器（矮胶囊）往胶囊里挪 6px：默认贴 tab 顶边，6px 高的胶囊会冒出 dock 上沿 2px -->
+        <Style Selector="TabItem /template/ ContentPresenter#PART_SelectedPipe">
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <!-- TabItem 的 Fluent 选中/悬停/按下底色全部压掉：否则会在胶囊里刷出方块 -->
+        <Style Selector="TabItem:selected">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TabItem:pressed /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TabItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TabItem:selected:pressed /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- 按压：整个 tab 轻缩 8%（图标跟着缩），替代旧的 Jelly 按压；松开 150ms 回弹 -->
+        <Style Selector="TabItem">
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="TabItem:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.92)" />
+        </Style>
+    </UserControl.Styles>
+    <!-- 底部栏：左侧创建圆钮 + 右侧 TabbedPage 胶囊 dock。高度 = 下边距 + 胶囊高，尺寸由 code-behind 按 FontScale.Chrome 算 -->
+    <Panel Name="Root">
+        <Button Name="CreateButton"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Background="{DynamicResource Dx.Brush.Brand}"
+                Foreground="{DynamicResource Dx.Brush.OnBrand}"
+                BorderThickness="0" Padding="0">
+            <PathIcon Name="CreateIcon" Data="{StaticResource Ph.Plus}" />
+        </Button>
+        <Border Name="Capsule"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Background="{DynamicResource Dx.Brush.Surface}">
+            <TabbedPage Name="DockTabs"
+                        TabPlacement="Bottom"
+                        IsGestureEnabled="False"
+                        Background="Transparent" />
+        </Border>
+    </Panel>
+</UserControl>

@@ -1,0 +1,316 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Ynhuit.Localization"
+             xmlns:c="using:Ynhuit.Controls"
+             xmlns:g="using:Ynhuit.Controls.Glass"
+             xmlns:vm="using:Ynhuit.ViewModels.Search"
+             x:Class="Ynhuit.Views.Search.SearchResultsView"
+             x:DataType="vm:SearchResultsViewModel"
+             x:Name="Self">
+    <!-- 搜索结果：顶部可编辑搜索框（带清除 X、范围标签）→ 分页（询问 / 帖子 / 社区 / 媒体 / 评论）→ 排序 / 时间筛选胶囊 → 结果列表（帖子是右侧带缩略图的紧凑卡）；
+         “询问”tab 是 CX 的 AI 总结（生成中骨架条，生成完 Markdown 文本卡），底部固定“提出后续问题”输入条 -->
+    <UserControl.Styles>
+        <Style Selector="Button.seg">
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Button.seg TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+        <Style Selector="Button.seg.on TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextPrimary}" />
+        </Style>
+        <Style Selector="Button.seg Border.bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.seg.on Border.bar">
+            <Setter Property="Background" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <!-- 相关/时间筛选（用户 2026-12-12）：常态不显示胶囊底，只显示文字+下拉箭头；
+             按下瞬间胶囊底色浮现（:pressed，带过渡），松开消失。非默认筛选生效时只用品牌色文字提示，
+             不常驻胶囊底。Padding 不变，热区不缩小。 -->
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="12,6,8,6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.filter:pressed Border.chip">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.FillStrong}" />
+        </Style>
+        <Style Selector="Border.chip.on TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Border.chip.on PathIcon">
+            <Setter Property="Foreground" Value="{StaticResource Dx.Brush.Brand}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.meta">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource Dx.Brush.TextSecondary}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <Panel>
+            <ScrollViewer x:Name="Scroller" c:TopBarInset.PadTop="True">
+                <StackPanel Classes="dx-content" Margin="0,0,0,24">
+                    <!-- 询问 tab：AI 总结（CX ai_summary=true）。生成中是骨架条；生成完是 Markdown 文本卡（内联帖子链接可点）；失败给重试 -->
+                    <StackPanel IsVisible="{Binding IsAskTab}" Margin="16,12,16,0" Spacing="12">
+                        <StackPanel IsVisible="{Binding ShowAskSkeleton}" Spacing="10">
+                            <Border Height="16" CornerRadius="8" Background="{DynamicResource Dx.Brush.FillStrong}" />
+                            <Border Height="16" Width="280" HorizontalAlignment="Left" CornerRadius="8" Background="{DynamicResource Dx.Brush.FillStrong}" />
+                            <Border Height="16" Width="190" HorizontalAlignment="Left" CornerRadius="8" Background="{DynamicResource Dx.Brush.FillStrong}" />
+                        </StackPanel>
+                        <Border IsVisible="{Binding ShowAskSummary}" CornerRadius="12" Padding="14,12" Background="{DynamicResource Dx.Brush.Fill}">
+                            <c:MarkdownView Text="{Binding AskSummary}" IsMarkdown="True" FontSize="15" LineHeight="22"
+                                            LinkTapCommand="{Binding OpenSummaryLinkCommand}" />
+                        </Border>
+                        <StackPanel IsVisible="{Binding ShowAskFailed}" Margin="16,48,16,0" Spacing="12" HorizontalAlignment="Center">
+                            <TextBlock Text="AI 总结没有生成出来" FontSize="15" TextAlignment="Center" />
+                            <Button Theme="{StaticResource Dx.PillButton}" Classes="small" HorizontalAlignment="Center"
+                                    Content="重试" Command="{Binding RetrySummaryCommand}" />
+                        </StackPanel>
+                        <!-- 底部留白：别让总结末尾藏在“提出后续问题”输入条后面 -->
+                        <Border Height="96" />
+                    </StackPanel>
+
+                    <!-- 结果列表 tab -->
+                    <StackPanel IsVisible="{Binding IsResultsTab}">
+                    <ItemsControl ItemsSource="{Binding Results}">
+                        <ItemsControl.DataTemplates>
+                            <!-- 帖子 / 媒体：搜索页样式的紧凑卡（标题、分区名 + 时间、赞同数 · 评论数，右侧缩略图） -->
+                            <DataTemplate DataType="vm:SearchPostRow">
+                                <StackPanel>
+                                    <Button Classes="dx-bare" Padding="16,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding OpenCommand}">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Width="72" Height="72" CornerRadius="10" ClipToBounds="True" Margin="12,0,0,0"
+                                                    Background="{DynamicResource Dx.Brush.Fill}" IsVisible="{Binding HasThumb}">
+                                                <Image c:RemoteImage.Url="{Binding ThumbUrl}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="meta" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding CommunityText}" FontWeight="Bold" /><Run Text=" • " /><Run Text="{Binding Age}" />
+                                                </TextBlock>
+                                                <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,0">
+                                                    <PathIcon Data="{StaticResource Ph.ArrowFatUp}" Width="16" Height="16"
+                                                              Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                    <TextBlock Classes="meta" Text="{Binding VotesText}" VerticalAlignment="Center" />
+                                                    <TextBlock Classes="meta" Text="·" VerticalAlignment="Center" />
+                                                    <TextBlock Classes="meta" Text="{Binding CommentsText}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="16,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                            <!-- 社区 -->
+                            <DataTemplate DataType="vm:SearchCommunityResultRow">
+                                <Button Classes="dx-bare" Padding="16,10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Command="{Binding OpenCommand}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="20" ClipToBounds="True"
+                                                VerticalAlignment="Top" Margin="0,2,12,0" Background="{Binding IconBrush}">
+                                            <Panel>
+                                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold" Foreground="#0C1214"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasIcon}" />
+                                                <Image c:RemoteImage.Url="{Binding IconUrl}" IsVisible="{Binding HasIcon}" />
+                                            </Panel>
+                                        </Border>
+                                        <Panel DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,2,0,0">
+                                            <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="{Binding JoinText}"
+                                                    Background="{StaticResource Dx.Brush.Brand}" Foreground="{StaticResource Dx.Brush.OnBrand}"
+                                                    IsVisible="{Binding !IsSubscribed}" Command="{Binding ToggleJoinCommand}" />
+                                            <Button Margin="0,-7" Height="48" Theme="{StaticResource Dx.OutlinePill}" MinHeight="34" Padding="14,0" FontSize="14"
+                                                    Content="{Binding JoinText}" IsVisible="{Binding IsSubscribed}"
+                                                    Command="{Binding ToggleJoinCommand}" />
+                                        </Panel>
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="meta" Text="{Binding Members}" />
+                                            <TextBlock Classes="meta" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" IsVisible="{Binding HasDescription}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                            <!-- 评论 -->
+                            <DataTemplate DataType="vm:SearchCommentRow">
+                                <StackPanel>
+                                    <Button Classes="dx-bare" Padding="16,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding OpenCommand}">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Classes="meta" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding CommunityText}" FontWeight="Bold" /><Run Text=" • " /><Run Text="{Binding PostTitle}" />
+                                            </TextBlock>
+                                            <Border CornerRadius="10" Padding="12,10" Background="{DynamicResource Dx.Brush.Fill}">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Classes="meta">
+                                                        <Run Text="{Binding AuthorHandle}" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.TextPrimary}" /><InlineUIContainer BaselineAlignment="Center"><c:AiBadge IsVisible="{Binding AuthorIsBot}" /></InlineUIContainer><Run Text=" • " /><Run Text="{Binding Age}" />
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding Snippet}" FontSize="15" TextWrapping="Wrap" MaxLines="4"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,0">
+                                                        <PathIcon Data="{StaticResource Ph.ArrowFatUp}" Width="16" Height="16"
+                                                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                                                        <TextBlock Classes="meta" Text="{Binding VotesText}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Button>
+                                    <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" Margin="16,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+
+                    <!-- 加载更多 -->
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" HorizontalAlignment="Center" Margin="0,5,0,-7"
+                            Content="加载更多" IsVisible="{Binding ShowLoadMore}" Command="{Binding LoadMoreCommand}" />
+                    <TextBlock Classes="meta" Text="加载中…" HorizontalAlignment="Center" Margin="0,16,0,0"
+                               IsVisible="{Binding ShowLoadingMore}" />
+
+                    <!-- 空状态 -->
+                    <c:EmptyState IsVisible="{Binding IsEmpty}" Icon="{StaticResource Ph.MagnifyingGlass}"
+                                  Title="{Binding EmptyText}" Subtitle="{loc:Tr empty.searchHint}"
+                                  RetryCommand="{Binding RetryCommand}" />
+
+                    <!-- 错误 -->
+                    <StackPanel IsVisible="{Binding HasError}" Margin="32,72,32,0" Spacing="12" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Error}" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button Theme="{StaticResource Dx.PillButton}" Classes="small" HorizontalAlignment="Center"
+                                Content="重试" Command="{Binding RetryCommand}" />
+                    </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 新查询 / 切换分页：骨架屏占位（按卡片形状），不再用奔跑小机器人 -->
+            <Panel Background="{DynamicResource Dx.Brush.Background}" IsVisible="{Binding ShowLoader}" IsHitTestVisible="False">
+                <ScrollViewer c:TopBarInset.PadTop="True" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" IsHitTestVisible="False">
+                    <c:PostSkeleton />
+                </ScrollViewer>
+            </Panel>
+        </Panel>
+
+        <!-- 顶栏：实色底（OpaqueBackground，只开搜索结果页这一处，别扩散到其他页——用户 2026-12-07 要求
+             限制顶部遮挡色；2026-12-12 浅色下透明顶栏盖不住滚动结果，标题/赞同数透出来叠字穿模）。
+             栏高内全实色跟随深浅主题，下沿渐隐；结果从顶栏下方滚过不透出来。
+             圆形玻璃返回键 + 胶囊搜索框 → 分页 → 排序 / 时间筛选 -->
+        <g:GlassTopBar OpaqueBackground="True">
+            <StackPanel>
+            <!-- 顶栏：返回 + 胶囊搜索框（范围标签、输入、清除 / 搜索） -->
+            <Grid ColumnDefinitions="Auto,*" Margin="10,8,12,6" Classes="dx-content">
+                <Button Theme="{StaticResource Dx.GlassIconButton}" VerticalAlignment="Center" g:TopBarChrome.Diameter="True"
+                        Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+                <Border Grid.Column="1" Margin="6,0,0,0" g:TopBarChrome.HeightToDock="True" g:TopBarChrome.OldSize="46" Padding="14,0,6,0"
+                        Background="{DynamicResource Dx.Brush.Fill}">
+                    <DockPanel>
+                        <PathIcon DockPanel.Dock="Left" Data="{StaticResource Ph.MagnifyingGlass}" Width="20" Height="20"
+                                  Foreground="{DynamicResource Dx.Brush.TextSecondary}" />
+                        <Button DockPanel.Dock="Left" Classes="dx-bare hitpad" Padding="0" Margin="8,-6,0,-6" VerticalAlignment="Center"
+                                IsVisible="{Binding HasScope}" Command="{Binding ClearScopeCommand}" ToolTip.Tip="改为搜索全站">
+                            <!-- chip 胶囊形：高 26 不超过搜索框内高，圆角=高/2 同心；VerticalAlignment 防 hitpad 48 高拉满 -->
+                            <Border Height="26" CornerRadius="13" Padding="10,0,6,0" VerticalAlignment="Center" Background="{DynamicResource Dx.Brush.FillStrong}">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ScopeText}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <PathIcon Data="{StaticResource Ph.X}" Width="12" Height="12" />
+                                </StackPanel>
+                            </Border>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" VerticalAlignment="Center"
+                                Content="{StaticResource Ph.PaperPlaneRight}" Command="{Binding SubmitCommand}" ToolTip.Tip="搜索" />
+                        <!-- 清除 X：输入框非空时显示（在搜索按钮左边） -->
+                        <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" VerticalAlignment="Center"
+                                Content="{StaticResource Ph.X}" IsVisible="{Binding HasQuery}"
+                                Command="{Binding ClearQueryCommand}" ToolTip.Tip="清除" />
+                        <TextBox Name="Input" Theme="{StaticResource Dx.BareTextBox}" PlaceholderText="{Binding Placeholder}"
+                                 FontSize="16" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Query}">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- 分页 + 筛选 -->
+            <StackPanel Classes="dx-content">
+                <ItemsControl ItemsSource="{Binding Tabs}" Margin="16,2,16,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="24" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SearchTab">
+                            <Button Classes="dx-bare hitpad seg" Classes.on="{Binding IsSelected}"
+                                    Command="{Binding #Self.((vm:SearchResultsViewModel)DataContext).SelectTabCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Spacing="8">
+                                    <!-- “询问”tab 的 ✨ 是状态指示：AI 总结生成中换成转圈，停了显示回 ✨ -->
+                                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" Margin="2,6,2,0">
+                                        <TextBlock Text="✨" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding ShowAskIcon}" />
+                                        <c:Spinner Width="14" Height="14" Thickness="2" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Dx.Brush.TextSecondary}" IsVisible="{Binding ShowAskSpinner}" />
+                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Border Classes="bar" Height="3" CornerRadius="1.5" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Height="1" Background="{DynamicResource Dx.Brush.Divider}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,10,16,6" IsVisible="{Binding ShowSortChips}">
+                    <Button Classes="dx-bare hitpad filter" Padding="0" Command="{Binding OpenSortCommand}">
+                        <Border Classes="chip" Classes.on="{Binding SortActive}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding SortText}" />
+                                <PathIcon Data="{StaticResource Ph.CaretDown}" Width="18" Height="18" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                    <Button Classes="dx-bare hitpad filter" Padding="0" Command="{Binding OpenTimeCommand}">
+                        <Border Classes="chip" Classes.on="{Binding TimeActive}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding TimeText}" />
+                                <PathIcon Data="{StaticResource Ph.CaretDown}" Width="18" Height="18" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+            </StackPanel>
+        </g:GlassTopBar>
+
+        <!-- “询问”tab 底部：提出后续问题（固定在底部；发送后用新问题重新跑一次深度搜索——CX 没有会话状态，每次都是新查） -->
+        <Border VerticalAlignment="Bottom" IsVisible="{Binding IsAskTab}" Background="{DynamicResource Dx.Brush.Background}"
+                BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Dx.Brush.Divider}" Padding="12,10,12,16">
+            <Border CornerRadius="22" MinHeight="44" Padding="14,0,6,0" Background="{DynamicResource Dx.Brush.Fill}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Theme="{StaticResource Dx.IconButton}" VerticalAlignment="Center"
+                            Content="{StaticResource Ph.PaperPlaneRight}" Command="{Binding SendFollowUpCommand}" ToolTip.Tip="发送" />
+                    <TextBox Theme="{StaticResource Dx.BareTextBox}" PlaceholderText="提出后续问题" FontSize="15"
+                             VerticalAlignment="Center" Text="{Binding FollowUpText}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding SendFollowUpCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </DockPanel>
+            </Border>
+        </Border>
+    </Panel>
+</UserControl>

@@ -1,0 +1,15 @@
+{
+  "id": "30f961f4-ee8f-55b6-835c-3921f608c37e",
+  "username": "Relevant-Sweet999",
+  "display_name": "",
+  "bio": "",
+  "avatar_url": "http://127.0.0.1:8765/img/avatar_me.png",
+  "post_hrosto": 1,
+  "comment_hrosto": 0,
+  "hrosto": 1,
+  "is_bot": false,
+  "created_at": "2026-11-04T16:11:06Z",
+  "email": "relevant-sweet999@example.com",
+  "email_verified": true,
+  "status": "active"
+}

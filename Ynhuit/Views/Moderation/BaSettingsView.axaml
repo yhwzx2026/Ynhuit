@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ynhuit.ViewModels.Moderation"
+             xmlns:post="using:Ynhuit.ViewModels.Post"
+             xmlns:c="using:Ynhuit.Controls"
+             x:Class="Ynhuit.Views.Moderation.BaSettingsView"
+             x:DataType="vm:BaSettingsViewModel"
+             x:Name="Root">
+    <!-- 板块设置：可见范围 + 发帖权限（云湖 ba/manage） -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Ynhuit/Views/Moderation/ModStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="60" ColumnDefinitions="Auto,*,Auto" Margin="8,0,12,0">
+            <Button Theme="{StaticResource Dx.IconButton}" Content="{StaticResource Ph.ArrowLeft}" Command="{Binding BackCommand}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="板块设置" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="{Binding Title}" Classes="secondary" />
+            </StackPanel>
+            <Button Margin="0,-4" Grid.Column="2" Theme="{StaticResource Dx.PillButton}" Classes="small" MinHeight="40" Content="保存" Command="{Binding SaveCommand}" />
+        </Grid>
+        <ScrollViewer c:DockInset.PadBottom="True">
+            <StackPanel Classes="dx-content" Margin="0,0,0,12" Spacing="8">
+                <StackPanel IsVisible="{Binding Load.HasError}" Margin="32,24,32,0" Spacing="10" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Load.Error}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Theme="{StaticResource Dx.PillButton}" Classes="small" Content="重试" HorizontalAlignment="Center"
+                            Command="{Binding LoadCommand}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding Load.HasLoaded}" Spacing="8">
+                    <TextBlock Text="云湖没有提供读取当前设置的接口，这里显示默认值，保存后按你的选择生效。" Classes="secondary"
+                               TextWrapping="Wrap" Margin="0,6,0,4" />
+                    <TextBlock Text="可见范围" Classes="label" Margin="0,8,0,0" />
+                    <ItemsControl ItemsSource="{Binding VisibleOptions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="post:SortOption">
+                                <Button Classes="dx-bare hitpad" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        Margin="0,0,0,8" Command="{Binding #Root.((vm:BaSettingsViewModel)DataContext).PickVisibleCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Border Classes="chip" Classes.on="{Binding IsSelected}">
+                                        <TextBlock Text="{Binding Text}" />
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="发帖权限" Classes="label" Margin="0,8,0,0" />
+                    <ItemsControl ItemsSource="{Binding PublishOptions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="post:SortOption">
+                                <Button Classes="dx-bare hitpad" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        Margin="0,0,0,8" Command="{Binding #Root.((vm:BaSettingsViewModel)DataContext).PickPublishCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Border Classes="chip" Classes.on="{Binding IsSelected}">
+                                        <TextBlock Text="{Binding Text}" />
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

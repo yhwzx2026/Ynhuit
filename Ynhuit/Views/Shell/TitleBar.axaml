@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
+             x:Class="Ynhuit.Views.Shell.TitleBar" Height="40">
+    <!-- 桌面端品牌化自定义标题条（沉浸式）：App.axaml.cs 里 ExtendClientAreaToDecorationsHint
+         把内容画进装饰区，这里自己画标题条；系统不再画标题栏。
+         条本身标 TitleBar（拖动区），三个按钮标 User（自己处理点击，不参与拖动），
+         所以 Click 处理在各平台都生效，不依赖系统对角色按钮的原生处理。 -->
+    <UserControl.Styles>
+        <Style Selector="Button.titlebtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.titlebtn:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Fill}" />
+        </Style>
+        <Style Selector="Button.titlebtn.close:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Dx.Brush.Danger}" />
+        </Style>
+    </UserControl.Styles>
+    <Border Background="{DynamicResource Dx.Brush.Background}"
+            chrome:WindowDecorationProperties.ElementRole="TitleBar">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="14,0,0,0" VerticalAlignment="Center">
+                <Border Width="10" Height="10" CornerRadius="5" Background="{StaticResource Dx.Brush.Brand}" VerticalAlignment="Center" />
+                <TextBlock Text="Ynhuit" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Dx.Brush.TextPrimary}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Name="MinButton" Classes="titlebtn" Width="46" Height="40"
+                        chrome:WindowDecorationProperties.ElementRole="User" Click="OnMinimize" ToolTip.Tip="最小化">
+                    <Rectangle Width="12" Height="2" Fill="{DynamicResource Dx.Brush.TextPrimary}" />
+                </Button>
+                <Button Name="MaxButton" Classes="titlebtn" Width="46" Height="40"
+                        chrome:WindowDecorationProperties.ElementRole="User" Click="OnMaximizeRestore" ToolTip.Tip="最大化 / 还原">
+                    <Panel>
+                        <PathIcon Name="MaxIcon" Data="{StaticResource Ph.Square}" Width="14" Height="14"
+                                  Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                        <PathIcon Name="RestoreIcon" Data="{StaticResource Ph.Copy}" Width="14" Height="14"
+                                  Foreground="{DynamicResource Dx.Brush.TextPrimary}" IsVisible="False" />
+                    </Panel>
+                </Button>
+                <Button Name="CloseButton" Classes="titlebtn close" Width="46" Height="40"
+                        chrome:WindowDecorationProperties.ElementRole="User" Click="OnClose" ToolTip.Tip="关闭">
+                    <PathIcon Data="{StaticResource Ph.X}" Width="16" Height="16"
+                              Foreground="{DynamicResource Dx.Brush.TextPrimary}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
